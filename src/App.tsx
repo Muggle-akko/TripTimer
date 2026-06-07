@@ -191,6 +191,29 @@ export function App() {
     setSelectedId(copy.id);
   }
 
+  function createPreset() {
+    const draftStart = formatClock(Math.ceil((now.getHours() * 60 + now.getMinutes() + 10) / 15) * 15);
+    const draftCode = nextDraftServiceCode(presets, selectedPreset.visual.vehicle);
+    const draftPreset: JourneyPreset = {
+      id: crypto.randomUUID(),
+      name: `${draftCode} 新班次号`,
+      description: "新建班次，按发车和抵达时间自动运行。",
+      startsAt: draftStart,
+      endsAt: formatClock(parseTime(draftStart) + 90),
+      breaks: [],
+      reminders: [
+        { kind: "water", everyMinutes: 45, enabled: true },
+        { kind: "stand", everyMinutes: 90, enabled: true },
+      ],
+      visual: { ...selectedPreset.visual },
+    };
+
+    setPresets((items) => [...items, draftPreset]);
+    setSelectedId(draftPreset.id);
+    setJourneyExpanded(true);
+    setActiveSheet("settings");
+  }
+
   function deletePreset() {
     if (presets.length <= 1) {
       setToast("至少保留一个预设");
@@ -277,6 +300,7 @@ export function App() {
             setNow(new Date());
             setActiveSheet(null);
           }}
+          onCreate={createPreset}
           onDuplicate={duplicatePreset}
           onDelete={deletePreset}
           onReset={resetDefaults}
@@ -337,6 +361,7 @@ type PresetPanelProps = {
   presets: JourneyPreset[];
   selectedId: string;
   onSelect: (id: string) => void;
+  onCreate: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
   onReset: () => void;
@@ -346,6 +371,7 @@ function PresetPanel({
   presets,
   selectedId,
   onSelect,
+  onCreate,
   onDuplicate,
   onDelete,
   onReset,
@@ -377,6 +403,10 @@ function PresetPanel({
       </div>
 
       <div className="panel-actions">
+        <button type="button" onClick={onCreate}>
+          <Plus size={16} />
+          新增
+        </button>
         <button type="button" onClick={onDuplicate}>
           <Copy size={16} />
           复制
@@ -589,8 +619,28 @@ function serviceCode(preset: JourneyPreset) {
   }
 
   const seed = [...preset.id, ...preset.name].reduce((sum, char) => sum + char.charCodeAt(0), 0);
-  const prefix = preset.visual.vehicle === "spark" ? "C" : preset.visual.vehicle === "dot" ? "D" : "G";
+  const prefix = servicePrefix(preset.visual.vehicle);
   return `${prefix}${(seed % 900) + 100}次`;
+}
+
+function nextDraftServiceCode(presets: JourneyPreset[], vehicle: JourneyPreset["visual"]["vehicle"]) {
+  const prefix = servicePrefix(vehicle);
+  const usedCodes = new Set(presets.map((preset) => serviceCode(preset).replace("次", "")));
+  const seed = presets.length * 37 + 101;
+
+  for (let offset = 0; offset < 900; offset += 1) {
+    const code = `${prefix}${((seed + offset) % 900) + 100}`;
+
+    if (!usedCodes.has(code)) {
+      return code;
+    }
+  }
+
+  return `${prefix}${(Date.now() % 900) + 100}`;
+}
+
+function servicePrefix(vehicle: JourneyPreset["visual"]["vehicle"]) {
+  return vehicle === "spark" ? "C" : vehicle === "dot" ? "D" : "G";
 }
 
 type EditorPanelProps = {

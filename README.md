@@ -37,6 +37,7 @@ npm run desktop:dev
 - Click-to-expand controls for service list, configuration, notifications, and desktop window actions
 - Hidden train-service and settings sheets
 - Workday, Vibe Coding, and Deep Focus service presets
+- New service creation from the service sheet
 - Local preset persistence
 - Selected preset persistence
 - Departure/arrival time editing
@@ -50,6 +51,10 @@ npm run desktop:dev
 - Transparent macOS floating window config for the island shell
 - Tauri-only window minimize/close controls
 - Desktop window width syncs with the compact width setting
+
+## Iteration Reports
+
+Version reports and screenshots live in [docs/iterations](docs/iterations).
 
 ## Next Desktop Step
 
