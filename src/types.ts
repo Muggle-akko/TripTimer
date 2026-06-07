@@ -7,7 +7,7 @@ export type BreakWindow = {
   endsAt: string;
 };
 
-export type ReminderKind = "water" | "stand";
+export type ReminderKind = "water" | "stand" | "custom";
 
 export type JourneyLine = {
   id: string;
@@ -17,6 +17,7 @@ export type JourneyLine = {
 };
 
 export type ReminderRule = {
+  id?: string;
   kind: ReminderKind;
   label: string;
   everyMinutes: number;
@@ -62,6 +63,7 @@ export type JourneyPreset = {
 };
 
 export type ReminderDue = {
+  id: string;
   kind: ReminderKind;
   label: string;
   dueAtActiveMinute: number;
@@ -71,7 +73,7 @@ export type ReminderDue = {
 export type TimelineEvent = {
   id: string;
   label: string;
-  type: "break" | "water" | "stand" | "checkpoint";
+  type: "break" | "water" | "stand" | "custom" | "checkpoint";
   position: number;
   rangeEnd?: number;
 };

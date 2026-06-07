@@ -5,6 +5,7 @@ import {
   JourneyPreset,
   MotionMode,
   ReminderKind,
+  ReminderRule,
   SceneryMode,
   VisualConfig,
   VisualMode,
@@ -165,22 +166,25 @@ function sanitizeCheckpoint(value: unknown) {
 
 function sanitizeReminders(value: unknown): JourneyPreset["reminders"] {
   const source = Array.isArray(value) ? value : [];
-  const reminders = source
+  const reminders: ReminderRule[] = source
     .map((item) => {
       if (!isRecord(item)) {
         return null;
       }
 
-      const kind: ReminderKind = item.kind === "stand" ? "stand" : "water";
+      const rawKind = readString(item.kind);
+      const kind: ReminderKind = rawKind === "stand" || rawKind === "custom" ? rawKind : "water";
+      const id = kind === "custom" ? readString(item.id) ?? crypto.randomUUID() : readString(item.id);
 
       return {
+        ...(id ? { id } : {}),
         kind,
-        label: readString(item.label) ?? (kind === "stand" ? "站立" : "喝水"),
-        everyMinutes: clampNumber(item.everyMinutes, 0, 240, kind === "stand" ? 90 : 45),
+        label: readString(item.label) ?? defaultReminderLabel(kind),
+        everyMinutes: clampNumber(item.everyMinutes, 0, 240, defaultReminderMinutes(kind)),
         enabled: typeof item.enabled === "boolean" ? item.enabled : true,
       };
     })
-    .filter((item): item is JourneyPreset["reminders"][number] => Boolean(item));
+    .filter((item): item is ReminderRule => Boolean(item));
 
   if (!reminders.some((item) => item.kind === "water")) {
     reminders.push({ kind: "water", label: "喝水", everyMinutes: 45, enabled: true });
@@ -191,6 +195,14 @@ function sanitizeReminders(value: unknown): JourneyPreset["reminders"] {
   }
 
   return reminders;
+}
+
+function defaultReminderLabel(kind: ReminderKind) {
+  return kind === "water" ? "喝水" : kind === "stand" ? "站立" : "提醒";
+}
+
+function defaultReminderMinutes(kind: ReminderKind) {
+  return kind === "stand" ? 90 : kind === "custom" ? 60 : 45;
 }
 
 function sanitizeVisual(value: unknown): VisualConfig {

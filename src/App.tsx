@@ -36,6 +36,7 @@ import {
   isOvernightService,
   parseTime,
   reminderLabel,
+  reminderRuleId,
 } from "./lib/time";
 import { fetchLocalWeather } from "./lib/weather";
 import type { WeatherLayer, WeatherReport } from "./lib/weather";
@@ -56,7 +57,7 @@ import {
   saveSelectedPresetId,
   saveWeatherReport,
 } from "./lib/storage";
-import { BreakWindow, Checkpoint, JourneyLine, JourneyPreset, ReminderKind, VisualConfig, WeatherMode } from "./types";
+import { BreakWindow, Checkpoint, JourneyLine, JourneyPreset, VisualConfig, WeatherMode } from "./types";
 
 const accentSwatches = ["#2f6f5e", "#e85d4f", "#267c8d", "#d59a22", "#6b5b95", "#222222"];
 type WeatherSyncStatus = "idle" | "loading" | "ready" | "error";
@@ -457,7 +458,7 @@ export function App() {
       .forEach((rule) => {
         const dueSlot = Math.floor(snapshot.elapsedActiveMinutes / rule.everyMinutes) * rule.everyMinutes;
         const secondsSinceDue = (snapshot.elapsedActiveMinutes - dueSlot) * 60;
-        const key = `${selectedPreset.id}-${rule.kind}-${dueSlot}`;
+        const key = `${selectedPreset.id}-${reminderRuleId(rule)}-${dueSlot}`;
 
         if (dueSlot <= 0 || secondsSinceDue > 3 || lastNotificationKey.current === key) {
           return;
@@ -595,14 +596,32 @@ export function App() {
     });
   }
 
-  function updateReminder(
-    kind: ReminderKind,
-    patch: { label?: string; everyMinutes?: number; enabled?: boolean }
-  ) {
+  function addReminder() {
+    patchSelectedPreset({
+      reminders: [
+        ...selectedPreset.reminders,
+        {
+          id: crypto.randomUUID(),
+          kind: "custom",
+          label: "新提醒",
+          everyMinutes: 60,
+          enabled: true,
+        },
+      ],
+    });
+  }
+
+  function updateReminder(id: string, patch: { label?: string; everyMinutes?: number; enabled?: boolean }) {
     patchSelectedPreset({
       reminders: selectedPreset.reminders.map((item) =>
-        item.kind === kind ? { ...item, ...patch } : item
+        reminderRuleId(item) === id ? { ...item, ...patch } : item
       ),
+    });
+  }
+
+  function removeReminder(id: string) {
+    patchSelectedPreset({
+      reminders: selectedPreset.reminders.filter((item) => reminderRuleId(item) !== id || item.kind !== "custom"),
     });
   }
 
@@ -984,7 +1003,9 @@ export function App() {
           onAddCheckpoint={addCheckpoint}
           onUpdateCheckpoint={updateCheckpoint}
           onRemoveCheckpoint={removeCheckpoint}
+          onAddReminder={addReminder}
           onUpdateReminder={updateReminder}
+          onRemoveReminder={removeReminder}
         />
       </Sheet>
 
@@ -1289,7 +1310,7 @@ function JourneyWidget({
   const breakEvents = snapshot.events.filter((event) => event.type === "break");
   const markerEvents = snapshot.events.filter((event) => event.type !== "break");
   const nextReminderEventId = snapshot.nextReminder
-    ? `${snapshot.nextReminder.kind}-${snapshot.nextReminder.dueAtActiveMinute}`
+    ? `${snapshot.nextReminder.id}-${snapshot.nextReminder.dueAtActiveMinute}`
     : "";
   const timelineLabels = snapshot.events
     .filter((event) => event.type === "break" || event.type === "checkpoint" || event.id === nextReminderEventId)
@@ -1566,10 +1587,12 @@ type EditorPanelProps = {
   onAddCheckpoint: () => void;
   onUpdateCheckpoint: (id: string, patch: Partial<Checkpoint>) => void;
   onRemoveCheckpoint: (id: string) => void;
+  onAddReminder: () => void;
   onUpdateReminder: (
-    kind: ReminderKind,
+    id: string,
     patch: { label?: string; everyMinutes?: number; enabled?: boolean }
   ) => void;
+  onRemoveReminder: (id: string) => void;
 };
 
 function EditorPanel({
@@ -1590,10 +1613,13 @@ function EditorPanel({
   onAddCheckpoint,
   onUpdateCheckpoint,
   onRemoveCheckpoint,
+  onAddReminder,
   onUpdateReminder,
+  onRemoveReminder,
 }: EditorPanelProps) {
   const waterRule = preset.reminders.find((item) => item.kind === "water");
   const standRule = preset.reminders.find((item) => item.kind === "stand");
+  const customReminderRules = preset.reminders.filter((item) => item.kind === "custom");
   const visualMode = preset.visual.mode ?? "rail";
   const sceneryMode = preset.visual.scenery ?? (visualMode === "scenic" ? "low" : "off");
   const motionMode = preset.visual.motion ?? "normal";
@@ -1773,6 +1799,15 @@ function EditorPanel({
       <section className="editor-section">
         <div className="section-title">
           <span>提醒</span>
+          <button
+            className="icon-button small"
+            type="button"
+            onClick={onAddReminder}
+            title="添加"
+            aria-label="添加自定义提醒"
+          >
+            <Plus size={16} />
+          </button>
         </div>
         <ReminderRow
           icon={<Droplets size={16} />}
@@ -1788,6 +1823,21 @@ function EditorPanel({
           everyMinutes={standRule?.everyMinutes ?? 0}
           onChange={(patch) => onUpdateReminder("stand", patch)}
         />
+        {customReminderRules.map((rule) => {
+          const id = reminderRuleId(rule);
+
+          return (
+            <ReminderRow
+              icon={<Bell size={16} />}
+              key={id}
+              label={rule.label}
+              enabled={rule.enabled}
+              everyMinutes={rule.everyMinutes}
+              onChange={(patch) => onUpdateReminder(id, patch)}
+              onRemove={() => onRemoveReminder(id)}
+            />
+          );
+        })}
       </section>
 
       <section className="editor-section">
@@ -1942,11 +1992,12 @@ type ReminderRowProps = {
   enabled: boolean;
   everyMinutes: number;
   onChange: (patch: { label?: string; everyMinutes?: number; enabled?: boolean }) => void;
+  onRemove?: () => void;
 };
 
-function ReminderRow({ icon, label, enabled, everyMinutes, onChange }: ReminderRowProps) {
+function ReminderRow({ icon, label, enabled, everyMinutes, onChange, onRemove }: ReminderRowProps) {
   return (
-    <div className="reminder-row">
+    <div className="reminder-row" data-removable={Boolean(onRemove)}>
       <label className="toggle">
         <input
           type="checkbox"
@@ -1974,6 +2025,11 @@ function ReminderRow({ icon, label, enabled, everyMinutes, onChange }: ReminderR
         aria-label={`${label}间隔`}
       />
       <small>min</small>
+      {onRemove ? (
+        <button className="icon-button small" type="button" onClick={onRemove} title="删除">
+          <Trash2 size={15} />
+        </button>
+      ) : null}
     </div>
   );
 }

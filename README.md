@@ -70,6 +70,7 @@ npm run test:weather
 - Custom route checkpoints with labels and exact times
 - Effective progress excluding break time
 - Water and stand reminder intervals with editable display names
+- Custom recurring reminders in addition to the default water/stand suggestions
 - Next reminder label on the route
 - Minimal, rail, and scenic visual modes
 - Scenic density control: off, small station, or village ambience

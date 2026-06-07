@@ -5,6 +5,7 @@ import {
   JourneySnapshot,
   ReminderDue,
   ReminderKind,
+  ReminderRule,
   TimelineEvent,
 } from "../types";
 
@@ -119,7 +120,11 @@ export function createPresetCopy(preset: JourneyPreset): JourneyPreset {
 }
 
 export function reminderLabel(kind: ReminderKind, label?: string): string {
-  return label?.trim() || (kind === "water" ? "喝水" : "站立");
+  return label?.trim() || (kind === "water" ? "喝水" : kind === "stand" ? "站立" : "提醒");
+}
+
+export function reminderRuleId(rule: ReminderRule): string {
+  return rule.id ?? rule.kind;
 }
 
 function normalizeEndMinute(startMinute: number, endMinute: number): number {
@@ -194,7 +199,7 @@ function createTimelineEvents(
       for (let activeMinute = rule.everyMinutes; activeMinute < totalActiveMinutes; activeMinute += rule.everyMinutes) {
         const wallMinute = activeMinuteToWallMinute(activeMinute, startMinute, breaks);
         events.push({
-          id: `${rule.kind}-${activeMinute}`,
+          id: `${reminderRuleId(rule)}-${activeMinute}`,
           label: reminderLabel(rule.kind, rule.label),
           type: rule.kind,
           position: clamp((wallMinute - startMinute) / wallDuration, 0, 1),
@@ -216,6 +221,7 @@ function createNextReminder(
       const dueAtActiveMinute =
         Math.floor(elapsedActiveMinutes / rule.everyMinutes + 1) * rule.everyMinutes;
       return {
+        id: reminderRuleId(rule),
         kind: rule.kind,
         label: reminderLabel(rule.kind, rule.label),
         dueAtActiveMinute,

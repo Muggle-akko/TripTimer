@@ -1,5 +1,5 @@
 import { defaultLines, defaultPresets } from "../data/defaultPresets";
-import { JourneyLine, JourneyPreset } from "../types";
+import { JourneyLine, JourneyPreset, ReminderRule } from "../types";
 import type { WeatherLayer, WeatherReport } from "./weather";
 
 const STORAGE_KEY = "time-journey.presets.v1";
@@ -155,10 +155,7 @@ function migratePresets(presets: JourneyPreset[]): JourneyPreset[] {
     ...preset,
     lineId: preset.lineId ?? inferLineId(preset),
     checkpoints: preset.checkpoints ?? [],
-    reminders: preset.reminders.map((rule) => ({
-      ...rule,
-      label: rule.label ?? defaultReminderLabel(rule.kind),
-    })),
+    reminders: preset.reminders.map(migrateReminderRule),
     visual: {
       ...preset.visual,
       mode: preset.visual.mode ?? "rail",
@@ -202,8 +199,19 @@ function inferLineId(preset: JourneyPreset) {
   return "work";
 }
 
+function migrateReminderRule(rule: ReminderRule): ReminderRule {
+  const kind = rule.kind === "stand" || rule.kind === "custom" ? rule.kind : "water";
+
+  return {
+    ...rule,
+    id: kind === "custom" ? rule.id ?? crypto.randomUUID() : rule.id,
+    kind,
+    label: rule.label ?? defaultReminderLabel(kind),
+  };
+}
+
 function defaultReminderLabel(kind: JourneyPreset["reminders"][number]["kind"]) {
-  return kind === "water" ? "喝水" : "站立";
+  return kind === "water" ? "喝水" : kind === "stand" ? "站立" : "提醒";
 }
 
 function defaultScenery(mode: JourneyPreset["visual"]["mode"] | undefined) {

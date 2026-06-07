@@ -365,6 +365,13 @@ V1.25 adds weather mapping smoke coverage:
 - `npm run test:weather` verifies the current weather resolver maps clear, cloud, fog, rain, snow, and cold precipitation correctly.
 - The smoke test keeps Open-Meteo code handling from silently regressing as more ambience layers are added.
 
+V1.26 adds custom recurring reminders:
+
+- Water and stand remain the default recommended reminder rows.
+- Users can add and remove extra recurring reminders with custom names and intervals.
+- Custom reminders receive stable ids so timeline labels and notification de-duplication do not collide.
+- Import, storage migration, and the time engine all preserve custom reminder rules.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA.

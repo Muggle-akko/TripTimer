@@ -79,4 +79,23 @@ const afterArrival = createSnapshot(overnightPreset, at(2, 0));
 assert.equal(afterArrival.state, "complete");
 assert.equal(afterArrival.vehiclePosition, 1);
 
+const customReminderPreset = {
+  ...overnightPreset,
+  id: "custom-reminder-service",
+  startsAt: "09:00",
+  endsAt: "10:40",
+  breaks: [],
+  reminders: [
+    { id: "stretch", kind: "custom", label: "伸展", everyMinutes: 25, enabled: true },
+  ],
+};
+const customReminderSnapshot = createSnapshot(customReminderPreset, at(9, 10));
+assert.equal(customReminderSnapshot.nextReminder?.id, "stretch");
+assert.equal(customReminderSnapshot.nextReminder?.label, "伸展");
+assert.equal(customReminderSnapshot.nextReminder?.dueAtLabel, "15m");
+
+const customReminderEvent = customReminderSnapshot.events.find((event) => event.id === "stretch-25");
+assert.equal(customReminderEvent?.type, "custom");
+assert.equal(Math.round((customReminderEvent?.position ?? 0) * 1000), 250);
+
 console.log("time engine smoke tests passed");
