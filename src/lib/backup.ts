@@ -23,7 +23,7 @@ type BackupInput = Record<string, unknown>;
 
 const vehicles = ["train", "dot", "spark"] as const;
 const visualModes: VisualMode[] = ["rail", "orbit", "calm", "scenic"];
-const weatherModes: WeatherMode[] = ["off", "rain"];
+const weatherModes: WeatherMode[] = ["off", "rain", "auto"];
 const sceneryModes: SceneryMode[] = ["off", "low", "full"];
 
 export function createJourneyBackup(

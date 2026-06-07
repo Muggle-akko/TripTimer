@@ -163,6 +163,7 @@ Official references:
 - Electron BrowserWindow: https://www.electronjs.org/docs/latest/api/browser-window
 - Tauri Window customization: https://v2.tauri.app/learn/window-customization/
 - MDN Notification API: https://developer.mozilla.org/en-US/docs/Web/API/Notification
+- Open-Meteo Forecast API: https://open-meteo.com/en/docs
 
 ## 10. V1 Scope
 
@@ -250,6 +251,14 @@ V1.8 improves scenic and weather controls:
 - The compact island can show a tiny train, station/house/tree decoration, and subtle rain without exposing those controls on the main surface.
 - Reminder ticks are visually retained but no longer produce repeated accessible text noise.
 - Weather remains a manual ambience setting in V1.8; automatic region-weather switching is a future permissioned integration.
+
+V1.9 adds the first permissioned weather-follow path:
+
+- Weather settings now include `无天气`, `小雨`, and `跟随`.
+- Selecting `跟随` does not immediately request location access.
+- The user can tap `同步天气` to request browser geolocation and fetch current conditions from Open-Meteo.
+- Rain ambience is enabled only when current weather code or precipitation indicates rain.
+- The app keeps weather as an optional visual ambience layer, not a required timer dependency.
 
 Remaining desktop work:
 

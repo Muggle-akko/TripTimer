@@ -60,6 +60,7 @@ npm run desktop:dev
 - Minimal, rail, and scenic visual modes
 - Scenic density control: off, small station, or village ambience
 - Optional light rain layer for scenic mode
+- Optional local-weather follow mode with explicit manual sync before location access
 - Browser notification permission button
 - Compact width setting for future floating-window use
 - Tauri v2 desktop shell scaffold
@@ -91,4 +92,5 @@ Recommended desktop sequence:
 - Scenic mode: add an optional small train, trees, houses, and low-density station decoration.
 - Weather layer: V9 includes a manual light-rain toggle; later versions can read the user's region weather and switch ambience automatically.
 - V16 separates scenic density from weather, so users can keep a clean rail display, add small station/village decoration, or turn rain ambience on independently.
+- V17 adds an optional `跟随` weather mode backed by a manual local-weather sync entry. It is designed for Open-Meteo's current forecast API and only asks for browser location when the user taps sync.
 - All scenic and weather effects should be toggleable so the floating window can stay quiet during work.

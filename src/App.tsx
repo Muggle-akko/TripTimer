@@ -32,6 +32,8 @@ import {
   parseTime,
   reminderLabel,
 } from "./lib/time";
+import { fetchLocalWeather } from "./lib/weather";
+import type { WeatherReport } from "./lib/weather";
 import {
   loadDesktopWindowPosition,
   loadExpandedState,
@@ -49,6 +51,7 @@ import {
 import { BreakWindow, Checkpoint, JourneyLine, JourneyPreset, ReminderKind, VisualConfig } from "./types";
 
 const accentSwatches = ["#2f6f5e", "#e85d4f", "#267c8d", "#d59a22", "#6b5b95", "#222222"];
+type WeatherSyncStatus = "idle" | "loading" | "ready" | "error";
 
 const statusText = {
   upcoming: "待发车",
@@ -81,6 +84,8 @@ export function App() {
   const [toast, setToast] = useState<string | null>(null);
   const [isImportPanelOpen, setImportPanelOpen] = useState(false);
   const [pendingImport, setPendingImport] = useState<JourneyBackup | null>(null);
+  const [weatherReport, setWeatherReport] = useState<WeatherReport | null>(null);
+  const [weatherStatus, setWeatherStatus] = useState<WeatherSyncStatus>("idle");
   const [notificationsEnabled, setNotificationsEnabled] = useState(
     () => typeof Notification !== "undefined" && Notification.permission === "granted"
   );
@@ -259,6 +264,26 @@ export function App() {
 
   function patchVisual(patch: Partial<VisualConfig>) {
     patchSelectedPreset({ visual: { ...selectedPreset.visual, ...patch } });
+  }
+
+  async function syncLocalWeather() {
+    if (weatherStatus === "loading") {
+      return;
+    }
+
+    setWeatherStatus("loading");
+
+    try {
+      const report = await fetchLocalWeather();
+      setWeatherReport(report);
+      setWeatherStatus("ready");
+      setToast(report.temperature === undefined ? report.label : `${report.label} · ${report.temperature}C`);
+    } catch {
+      setWeatherStatus("error");
+      setToast("天气同步失败，请检查定位权限");
+    }
+
+    window.setTimeout(() => setToast(null), 2800);
   }
 
   function patchSelectedLine(patch: Partial<JourneyLine>) {
@@ -574,6 +599,7 @@ export function App() {
           expanded={isJourneyExpanded}
           isDesktopShell={isDesktopShell}
           notificationsEnabled={notificationsEnabled}
+          weatherReport={weatherReport}
           onToggleExpanded={() => setJourneyExpanded((value) => !value)}
           onOpenPresets={() => setActiveSheet("presets")}
           onOpenSettings={() => setActiveSheet("settings")}
@@ -630,6 +656,8 @@ export function App() {
           lines={lines}
           selectedLine={selectedLine}
           preset={selectedPreset}
+          weatherReport={weatherReport}
+          weatherStatus={weatherStatus}
           onPatch={patchSelectedPreset}
           onPatchLine={patchSelectedLine}
           onMoveToLine={(lineId) => {
@@ -637,6 +665,7 @@ export function App() {
             setSelectedLineId(lineId);
           }}
           onPatchVisual={patchVisual}
+          onSyncWeather={syncLocalWeather}
           onAddBreak={addBreak}
           onUpdateBreak={updateBreak}
           onRemoveBreak={removeBreak}
@@ -914,6 +943,7 @@ type JourneyWidgetProps = {
   expanded: boolean;
   isDesktopShell: boolean;
   notificationsEnabled: boolean;
+  weatherReport: WeatherReport | null;
   onToggleExpanded: () => void;
   onOpenPresets: () => void;
   onOpenSettings: () => void;
@@ -927,6 +957,7 @@ function JourneyWidget({
   expanded,
   isDesktopShell,
   notificationsEnabled,
+  weatherReport,
   onToggleExpanded,
   onOpenPresets,
   onOpenSettings,
@@ -934,7 +965,9 @@ function JourneyWidget({
   onDesktopWindowCommand,
 }: JourneyWidgetProps) {
   const visualMode = preset.visual.mode ?? "rail";
-  const weatherMode = preset.visual.weather ?? "off";
+  const weatherSetting = preset.visual.weather ?? "off";
+  const weatherMode =
+    weatherSetting === "auto" ? (weatherReport?.layer === "rain" ? "rain" : "off") : weatherSetting;
   const sceneryMode = preset.visual.scenery ?? (visualMode === "scenic" ? "low" : "off");
   const showScenery = visualMode === "scenic" && sceneryMode !== "off";
   const showWeather = weatherMode === "rain" && visualMode !== "calm";
@@ -955,6 +988,14 @@ function JourneyWidget({
   const reminderText = snapshot.nextReminder
     ? `${snapshot.nextReminder.label} ${snapshot.nextReminder.dueAtLabel}`
     : "暂无提醒";
+  const weatherText =
+    weatherSetting === "auto"
+      ? weatherReport
+        ? `${weatherReport.label}${weatherReport.temperature === undefined ? "" : ` · ${weatherReport.temperature}C`}`
+        : "本地天气待同步"
+      : weatherMode === "rain"
+        ? "手动小雨"
+        : "";
 
   function runAction(event: React.MouseEvent<HTMLButtonElement>, action: () => void) {
     event.stopPropagation();
@@ -983,6 +1024,7 @@ function JourneyWidget({
       }
       data-mode={visualMode}
       data-weather={weatherMode}
+      data-weather-setting={weatherSetting}
       data-scenery={sceneryMode}
       aria-label="Train service progress"
     >
@@ -1015,6 +1057,7 @@ function JourneyWidget({
           data-state={snapshot.state}
           data-vehicle={preset.visual.vehicle}
           data-weather={weatherMode}
+          data-weather-setting={weatherSetting}
           data-scenery={sceneryMode}
         >
           {showScenery || showWeather ? (
@@ -1112,6 +1155,12 @@ function JourneyWidget({
               <Droplets size={16} />
               <span>{reminderText}</span>
             </div>
+            {weatherText ? (
+              <div>
+                {weatherMode === "rain" ? <CloudRain size={16} /> : <CloudOff size={16} />}
+                <span>{weatherText}</span>
+              </div>
+            ) : null}
           </div>
 
           <div className="widget-actions">
@@ -1182,10 +1231,13 @@ type EditorPanelProps = {
   lines: JourneyLine[];
   selectedLine: JourneyLine;
   preset: JourneyPreset;
+  weatherReport: WeatherReport | null;
+  weatherStatus: WeatherSyncStatus;
   onPatch: (patch: Partial<JourneyPreset>) => void;
   onPatchLine: (patch: Partial<JourneyLine>) => void;
   onMoveToLine: (lineId: string) => void;
   onPatchVisual: (patch: Partial<VisualConfig>) => void;
+  onSyncWeather: () => void;
   onAddBreak: () => void;
   onUpdateBreak: (id: string, patch: Partial<BreakWindow>) => void;
   onRemoveBreak: (id: string) => void;
@@ -1202,10 +1254,13 @@ function EditorPanel({
   lines,
   selectedLine,
   preset,
+  weatherReport,
+  weatherStatus,
   onPatch,
   onPatchLine,
   onMoveToLine,
   onPatchVisual,
+  onSyncWeather,
   onAddBreak,
   onUpdateBreak,
   onRemoveBreak,
@@ -1218,6 +1273,14 @@ function EditorPanel({
   const standRule = preset.reminders.find((item) => item.kind === "stand");
   const visualMode = preset.visual.mode ?? "rail";
   const sceneryMode = preset.visual.scenery ?? (visualMode === "scenic" ? "low" : "off");
+  const weatherSyncText =
+    weatherStatus === "loading"
+      ? "正在同步"
+      : weatherReport
+        ? `${weatherReport.label}${weatherReport.temperature === undefined ? "" : ` · ${weatherReport.temperature}C`}`
+        : weatherStatus === "error"
+          ? "同步失败"
+          : "等待同步";
 
   return (
     <section className="editor-panel" aria-label="Service editor">
@@ -1477,18 +1540,27 @@ function EditorPanel({
         <div className="appearance-control">
           <span>天气</span>
           <div className="segmented">
-            {(["off", "rain"] as const).map((weather) => (
+            {(["off", "rain", "auto"] as const).map((weather) => (
               <button
                 key={weather}
                 type="button"
                 data-selected={(preset.visual.weather ?? "off") === weather}
                 onClick={() => onPatchVisual({ weather })}
               >
-                {weather === "off" ? <CloudOff size={16} /> : <CloudRain size={16} />}
-                {weather === "off" ? "无天气" : "小雨"}
+                {weather === "off" ? <CloudOff size={16} /> : weather === "rain" ? <CloudRain size={16} /> : <MapPin size={16} />}
+                {weather === "off" ? "无天气" : weather === "rain" ? "小雨" : "跟随"}
               </button>
             ))}
           </div>
+          {(preset.visual.weather ?? "off") === "auto" ? (
+            <div className="weather-sync-panel">
+              <span>{weatherSyncText}</span>
+              <button type="button" onClick={onSyncWeather} disabled={weatherStatus === "loading"}>
+                <MapPin size={16} />
+                {weatherStatus === "loading" ? "同步中" : "同步天气"}
+              </button>
+            </div>
+          ) : null}
         </div>
 
         <label className="field">

@@ -53,6 +53,12 @@ button:hover {
   transform: translateY(-1px);
 }
 
+button:disabled {
+  cursor: default;
+  opacity: 0.58;
+  transform: none;
+}
+
 button:focus {
   outline: none;
 }
@@ -1212,6 +1218,28 @@ input[type="range"] {
   color: #656a62;
   font-size: 12px;
   font-weight: 730;
+}
+
+.weather-sync-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 7px;
+  border: 1px solid rgba(32, 36, 31, 0.1);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent, #2f6f5e) 6%, #ffffff);
+}
+
+.weather-sync-panel span {
+  min-width: 0;
+  overflow: hidden;
+  color: #62675f;
+  font-size: 12px;
+  font-weight: 730;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .segmented {
