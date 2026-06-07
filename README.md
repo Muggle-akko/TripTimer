@@ -36,14 +36,21 @@ npm run desktop:dev
 - Dynamic-Island-like collapsed train service surface
 - Click-to-expand controls for service list, configuration, notifications, and desktop window actions
 - Hidden train-service and settings sheets
+- Train line grouping: services can live inside routes such as `工作线路` and `创作线路`
+- Route switcher in the service sheet
+- New custom route creation with an initial draft service
+- Service movement between routes from the configuration sheet
 - Workday, Vibe Coding, and Deep Focus service presets
 - New service creation from the service sheet
 - Local preset persistence
+- Local route persistence
 - Selected preset persistence
+- Selected route persistence
 - Departure/arrival time editing
-- Break windows as rail stations
+- Break windows as rail stations with visible labels on the route
 - Effective progress excluding break time
 - Water and stand reminder intervals
+- Next reminder label on the route
 - Browser notification permission button
 - Compact width setting for future floating-window use
 - Tauri v2 desktop shell scaffold
@@ -67,3 +74,10 @@ Recommended desktop sequence:
 3. Use native notifications for reminders.
 4. Evaluate transparent window support per platform.
 5. Keep Electron as fallback if platform-specific window behavior needs faster iteration.
+
+## Visual Roadmap
+
+- Minimal mode: keep the current clean rail line with compact labels.
+- Scenic mode: add an optional small train, trees, houses, and low-density station decoration.
+- Weather layer: read the user's region weather later and render optional rain/snow/cloud ambience.
+- All scenic and weather effects should be toggleable so the floating window can stay quiet during work.

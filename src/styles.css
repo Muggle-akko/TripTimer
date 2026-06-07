@@ -87,7 +87,7 @@ button:focus-visible {
 .journey-widget {
   position: relative;
   width: 100%;
-  max-height: 144px;
+  max-height: 158px;
   margin: 0 auto;
   overflow: hidden;
   border: 0;
@@ -261,7 +261,7 @@ button:focus-visible {
 }
 
 .route {
-  padding: 13px 0 8px;
+  padding: 13px 0 18px;
 }
 
 .route-line {
@@ -325,6 +325,29 @@ button:focus-visible {
 
 .event-tick.water {
   background: #b8d8c6;
+}
+
+.event-label {
+  position: absolute;
+  top: 18px;
+  max-width: 76px;
+  padding: 2px 5px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 999px;
+  background: rgba(16, 19, 15, 0.86);
+  color: rgba(248, 250, 245, 0.76);
+  font-size: 9px;
+  font-weight: 780;
+  line-height: 1.1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.event-label.break {
+  background: rgba(213, 154, 34, 0.28);
+  color: #fff7df;
 }
 
 .vehicle {
@@ -460,6 +483,61 @@ button:focus-visible {
   background: transparent;
 }
 
+.line-switcher {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.line-tab {
+  display: grid;
+  grid-template-columns: 9px minmax(0, 1fr);
+  justify-content: stretch;
+  gap: 9px;
+  min-height: 54px;
+  padding: 9px;
+  border-color: rgba(32, 36, 31, 0.1);
+  background: rgba(255, 255, 255, 0.48);
+  text-align: left;
+}
+
+.line-tab[data-selected="true"] {
+  border-color: color-mix(in srgb, var(--line-accent) 38%, transparent);
+  background: color-mix(in srgb, var(--line-accent) 10%, #ffffff);
+  box-shadow: 0 10px 24px rgba(32, 36, 31, 0.08);
+}
+
+.line-tab-mark {
+  display: inline-block;
+  width: 8px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--line-accent, var(--accent, #2f6f5e));
+}
+
+.line-tab strong,
+.line-tab small {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.line-tab strong {
+  color: #20231f;
+  font-size: 13px;
+  font-weight: 760;
+}
+
+.line-tab small {
+  margin-top: 2px;
+  color: #73786f;
+  font-size: 11px;
+  font-weight: 720;
+}
+
 .panel-heading,
 .section-title {
   justify-content: space-between;
@@ -518,6 +596,21 @@ button:focus-visible {
   margin-top: 3px;
   color: #70766c;
   font-size: 12px;
+}
+
+.empty-state {
+  display: grid;
+  gap: 5px;
+  padding: 14px 10px;
+  border: 1px dashed rgba(32, 36, 31, 0.16);
+  border-radius: 8px;
+  color: #71766d;
+  font-size: 12px;
+}
+
+.empty-state strong {
+  color: #282c26;
+  font-size: 13px;
 }
 
 .panel-actions {
@@ -710,6 +803,17 @@ input[type="range"] {
   box-shadow: 0 6px 18px rgba(32, 36, 31, 0.08);
 }
 
+.line-segmented button {
+  min-width: 112px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.line-segmented button[data-selected="true"] {
+  color: color-mix(in srgb, var(--line-accent) 76%, #171a16);
+}
+
 .dot-icon {
   width: 10px;
   height: 10px;
@@ -849,7 +953,7 @@ input[type="range"] {
 
 @media (max-width: 460px) {
   .journey-widget {
-    max-height: 148px;
+    max-height: 162px;
   }
 
   .journey-widget[data-expanded="true"] {

@@ -1,8 +1,10 @@
-import { defaultPresets } from "../data/defaultPresets";
-import { JourneyPreset } from "../types";
+import { defaultLines, defaultPresets } from "../data/defaultPresets";
+import { JourneyLine, JourneyPreset } from "../types";
 
 const STORAGE_KEY = "time-journey.presets.v1";
 const SELECTED_PRESET_KEY = "time-journey.selectedPreset.v1";
+const LINES_STORAGE_KEY = "time-journey.lines.v1";
+const SELECTED_LINE_KEY = "time-journey.selectedLine.v1";
 const legacyDefaultText: Record<string, { descriptions: string[]; names: string[] }> = {
   "deep-focus": {
     names: ["深度专注"],
@@ -27,7 +29,7 @@ export function loadPresets(): JourneyPreset[] {
 
   try {
     const parsed = JSON.parse(rawValue) as JourneyPreset[];
-    return parsed.length > 0 ? migrateDefaultPresetText(parsed) : defaultPresets;
+    return parsed.length > 0 ? migratePresets(parsed) : defaultPresets;
   } catch {
     return defaultPresets;
   }
@@ -43,6 +45,40 @@ export function loadSelectedPresetId(): string | null {
 
 export function saveSelectedPresetId(id: string) {
   window.localStorage.setItem(SELECTED_PRESET_KEY, id);
+}
+
+export function loadLines(): JourneyLine[] {
+  const rawValue = window.localStorage.getItem(LINES_STORAGE_KEY);
+
+  if (!rawValue) {
+    return defaultLines;
+  }
+
+  try {
+    const parsed = JSON.parse(rawValue) as JourneyLine[];
+    return parsed.length > 0 ? parsed : defaultLines;
+  } catch {
+    return defaultLines;
+  }
+}
+
+export function saveLines(lines: JourneyLine[]) {
+  window.localStorage.setItem(LINES_STORAGE_KEY, JSON.stringify(lines));
+}
+
+export function loadSelectedLineId(): string | null {
+  return window.localStorage.getItem(SELECTED_LINE_KEY);
+}
+
+export function saveSelectedLineId(id: string) {
+  window.localStorage.setItem(SELECTED_LINE_KEY, id);
+}
+
+function migratePresets(presets: JourneyPreset[]): JourneyPreset[] {
+  return migrateDefaultPresetText(presets).map((preset) => ({
+    ...preset,
+    lineId: preset.lineId ?? inferLineId(preset),
+  }));
 }
 
 function migrateDefaultPresetText(presets: JourneyPreset[]): JourneyPreset[] {
@@ -64,4 +100,16 @@ function migrateDefaultPresetText(presets: JourneyPreset[]): JourneyPreset[] {
         : preset.description,
     };
   });
+}
+
+function inferLineId(preset: JourneyPreset) {
+  if (preset.id === "vibe-coding" || preset.id === "deep-focus") {
+    return "creation";
+  }
+
+  if (preset.visual.vehicle !== "train") {
+    return "creation";
+  }
+
+  return "work";
 }

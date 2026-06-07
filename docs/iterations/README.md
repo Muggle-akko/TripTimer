@@ -9,3 +9,7 @@ Each UI-facing commit should include:
 - Screenshots or visual notes when the change affects the interface.
 - Follow-up candidates for the next iteration.
 
+## Reports
+
+- [V7 New Service Creation](2026-06-08-v7-new-service.md)
+- [V8 Train Lines](2026-06-08-v8-lines.md)

@@ -1,8 +1,24 @@
-import { JourneyPreset } from "../types";
+import { JourneyLine, JourneyPreset } from "../types";
+
+export const defaultLines: JourneyLine[] = [
+  {
+    id: "work",
+    name: "工作线路",
+    description: "工作日、通勤式专注和常规事务。",
+    accent: "#2f6f5e",
+  },
+  {
+    id: "creation",
+    name: "创作线路",
+    description: "Vibe Coding、深度专注和项目冲刺。",
+    accent: "#267c8d",
+  },
+];
 
 export const defaultPresets: JourneyPreset[] = [
   {
     id: "workday",
+    lineId: "work",
     name: "G901 工作日号",
     description: "09:00 发车，18:00 抵达，中午停靠午休站。",
     startsAt: "09:00",
@@ -23,6 +39,7 @@ export const defaultPresets: JourneyPreset[] = [
   },
   {
     id: "vibe-coding",
+    lineId: "creation",
     name: "C204 Vibe Coding号",
     description: "夜间项目专列，沿途设置重启站和补水站。",
     startsAt: "20:00",
@@ -44,6 +61,7 @@ export const defaultPresets: JourneyPreset[] = [
   },
   {
     id: "deep-focus",
+    lineId: "creation",
     name: "D090 深度专注号",
     description: "90 分钟高密度直达班次，中途短暂停靠呼吸站。",
     startsAt: "10:00",

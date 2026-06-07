@@ -10,6 +10,7 @@ The first usable version should run in the browser. The product architecture sho
 
 - Make long time ranges feel understandable at a glance.
 - Support user-defined train services such as Workday, Focus Sprint, Study, and Vibe Coding.
+- Support train lines as groups, such as Work Line, Weekend Line, and Project Line.
 - Let users define rest windows, water reminders, stand reminders, and custom checkpoints.
 - Persist all configuration locally.
 - Provide a refined minimal visual style inspired by Apple Watch complications and Wix Studio's clean product surfaces.
@@ -40,14 +41,18 @@ Primary screen:
 - A compact journey progress bar.
 - A vehicle or marker moving along the route as real time passes.
 - Current service name and generated service code.
+- Current train service belongs to a user-defined line, which is configured in hidden sheets rather than on the main island.
 - Current state: upcoming, active, resting, complete, or outside schedule.
 - Remaining effective work time and elapsed journey percentage.
 - Next event: rest start/end, water, stand, or custom checkpoint.
+- Visible route labels for important nodes such as rest stations and the next reminder.
 - Controls are hidden by default. Tapping/clicking the island expands it to reveal service switching, configuration, notification, and desktop window controls.
 - There is no "start now" action. A service already has departure and arrival times, so switching services only changes which timetable is displayed at the current real-world time.
 
 Service editor:
 
+- Current line name and description.
+- Move service to another line.
 - Service name and icon theme.
 - Departure and arrival time.
 - Rest windows with start/end time and label.
@@ -67,6 +72,7 @@ Each service preset is a local timetable:
 ```ts
 type JourneyPreset = {
   id: string;
+  lineId: string;
   name: string;
   startsAt: string; // HH:mm
   endsAt: string; // HH:mm
@@ -109,6 +115,10 @@ The interface should feel quiet, precise, and premium:
 - Color should use neutral foundation plus restrained semantic accents, not a single-hue purple/blue theme.
 - Service list and configuration should live behind menu/sheet surfaces, keeping the train island itself as the default screen.
 - The collapsed state should read like a small modern rail display: service code, departure/arrival window, current status, progress line, vehicle, and next station.
+- The app should support two visual densities over time:
+  - Minimal mode: clean rail line, labels, status, and vehicle only.
+  - Scenic mode: optional tiny train, trees, houses, stations, and ambient weather. These effects must be controllable so the user can return to a quiet floating utility.
+- Weather animation should be additive and subtle. If the user's current region is rainy, a future weather layer can show light rain over the scenic mode, but it should not obscure timing information.
 
 Useful visual references:
 
@@ -173,6 +183,8 @@ Nice to have:
 - Multiple vehicle styles.
 - Theme variants.
 - Import/export JSON.
+- Optional scenic rail decoration toggle.
+- Weather-aware ambient layer after location/weather permission is solved.
 
 ## 11. V2 Scope
 
@@ -197,6 +209,13 @@ V1.3 shifts the interaction model toward a floating train island:
 - Expanded controls inside the island.
 - Window height follows collapsed, expanded, and sheet states.
 - Timetable-driven progress without "start now" mutation.
+
+V1.4 adds train lines:
+
+- Lines group services like routes.
+- The service sheet filters by selected line.
+- The configuration sheet can rename the current line and move a service between lines.
+- Important route nodes display labels directly on the progress line.
 
 Remaining desktop work:
 

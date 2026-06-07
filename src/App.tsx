@@ -16,7 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { defaultPresets } from "./data/defaultPresets";
+import { defaultLines, defaultPresets } from "./data/defaultPresets";
 import {
   createPresetCopy,
   createSnapshot,
@@ -25,8 +25,17 @@ import {
   parseTime,
   reminderLabel,
 } from "./lib/time";
-import { loadPresets, loadSelectedPresetId, savePresets, saveSelectedPresetId } from "./lib/storage";
-import { BreakWindow, JourneyPreset, ReminderKind, VisualConfig } from "./types";
+import {
+  loadLines,
+  loadPresets,
+  loadSelectedLineId,
+  loadSelectedPresetId,
+  saveLines,
+  savePresets,
+  saveSelectedLineId,
+  saveSelectedPresetId,
+} from "./lib/storage";
+import { BreakWindow, JourneyLine, JourneyPreset, ReminderKind, VisualConfig } from "./types";
 
 const accentSwatches = ["#2f6f5e", "#e85d4f", "#267c8d", "#d59a22", "#6b5b95", "#222222"];
 
@@ -39,9 +48,20 @@ const statusText = {
 
 export function App() {
   const [presets, setPresets] = useState<JourneyPreset[]>(() => loadPresets());
+  const [lines, setLines] = useState<JourneyLine[]>(() => loadLines());
   const [selectedId, setSelectedId] = useState(() => {
     const savedSelectedId = loadSelectedPresetId();
     return savedSelectedId ?? presets[0]?.id ?? defaultPresets[0].id;
+  });
+  const [selectedLineId, setSelectedLineId] = useState(() => {
+    const savedLineId = loadSelectedLineId();
+    const selectedPreset = presets.find((item) => item.id === selectedId);
+
+    if (savedLineId && lines.some((line) => line.id === savedLineId)) {
+      return savedLineId;
+    }
+
+    return selectedPreset?.lineId ?? lines[0]?.id ?? defaultLines[0].id;
   });
   const [now, setNow] = useState(() => new Date());
   const [isJourneyExpanded, setJourneyExpanded] = useState(false);
@@ -54,7 +74,10 @@ export function App() {
   const lastNotificationKey = useRef<string>("");
   const desktopResizeTimer = useRef<number>();
 
-  const selectedPreset = presets.find((item) => item.id === selectedId) ?? presets[0] ?? defaultPresets[0];
+  const selectedLine = lines.find((line) => line.id === selectedLineId) ?? lines[0] ?? defaultLines[0];
+  const linePresets = presets.filter((item) => item.lineId === selectedLine.id);
+  const selectedPreset =
+    presets.find((item) => item.id === selectedId) ?? linePresets[0] ?? presets[0] ?? defaultPresets[0];
   const snapshot = useMemo(
     () => createSnapshot(selectedPreset, now),
     [selectedPreset, now]
@@ -65,8 +88,39 @@ export function App() {
   }, [presets]);
 
   useEffect(() => {
+    saveLines(lines);
+  }, [lines]);
+
+  useEffect(() => {
     saveSelectedPresetId(selectedPreset.id);
   }, [selectedPreset.id]);
+
+  useEffect(() => {
+    saveSelectedLineId(selectedLine.id);
+  }, [selectedLine.id]);
+
+  useEffect(() => {
+    if (!lines.some((line) => line.id === selectedLineId)) {
+      setSelectedLineId(lines[0]?.id ?? defaultLines[0].id);
+    }
+  }, [lines, selectedLineId]);
+
+  useEffect(() => {
+    if (selectedPreset.lineId === selectedLine.id) {
+      return;
+    }
+
+    const firstPresetInLine = presets.find((item) => item.lineId === selectedLine.id);
+
+    if (firstPresetInLine) {
+      setSelectedId(firstPresetInLine.id);
+      return;
+    }
+
+    const firstPreset = presets[0] ?? defaultPresets[0];
+    setSelectedId(firstPreset.id);
+    setSelectedLineId(firstPreset.lineId);
+  }, [presets, selectedLine.id, selectedPreset.lineId]);
 
   useEffect(() => {
     document.documentElement.dataset.desktopShell = String(isDesktopShell);
@@ -147,6 +201,23 @@ export function App() {
     patchSelectedPreset({ visual: { ...selectedPreset.visual, ...patch } });
   }
 
+  function patchSelectedLine(patch: Partial<JourneyLine>) {
+    setLines((items) =>
+      items.map((line) => (line.id === selectedLine.id ? { ...line, ...patch } : line))
+    );
+  }
+
+  function selectLine(id: string) {
+    setSelectedLineId(id);
+    const firstPresetInLine = presets.find((item) => item.lineId === id);
+
+    if (firstPresetInLine) {
+      setSelectedId(firstPresetInLine.id);
+    }
+
+    setNow(new Date());
+  }
+
   function addBreak() {
     const baseStart = parseTime(selectedPreset.startsAt);
     const nextStart = formatClock(baseStart + 60);
@@ -189,13 +260,16 @@ export function App() {
     const copy = createPresetCopy(selectedPreset);
     setPresets((items) => [...items, copy]);
     setSelectedId(copy.id);
+    setSelectedLineId(copy.lineId);
   }
 
-  function createPreset() {
+  function createDraftPreset(lineId: string, visual: VisualConfig): JourneyPreset {
     const draftStart = formatClock(Math.ceil((now.getHours() * 60 + now.getMinutes() + 10) / 15) * 15);
-    const draftCode = nextDraftServiceCode(presets, selectedPreset.visual.vehicle);
-    const draftPreset: JourneyPreset = {
+    const draftCode = nextDraftServiceCode(presets, visual.vehicle);
+
+    return {
       id: crypto.randomUUID(),
+      lineId,
       name: `${draftCode} 新班次号`,
       description: "新建班次，按发车和抵达时间自动运行。",
       startsAt: draftStart,
@@ -205,10 +279,36 @@ export function App() {
         { kind: "water", everyMinutes: 45, enabled: true },
         { kind: "stand", everyMinutes: 90, enabled: true },
       ],
-      visual: { ...selectedPreset.visual },
+      visual: { ...visual },
     };
+  }
+
+  function createPreset() {
+    const draftPreset = createDraftPreset(selectedLine.id, selectedPreset.visual);
 
     setPresets((items) => [...items, draftPreset]);
+    setSelectedId(draftPreset.id);
+    setSelectedLineId(draftPreset.lineId);
+    setJourneyExpanded(true);
+    setActiveSheet("settings");
+  }
+
+  function createLine() {
+    const accent = accentSwatches[lines.length % accentSwatches.length];
+    const line: JourneyLine = {
+      id: crypto.randomUUID(),
+      name: `新线路 ${lines.length + 1}`,
+      description: "自定义线路，可用于周六班次、周日班次或项目专线。",
+      accent,
+    };
+    const draftPreset = createDraftPreset(line.id, {
+      ...selectedPreset.visual,
+      accent,
+    });
+
+    setLines((items) => [...items, line]);
+    setPresets((items) => [...items, draftPreset]);
+    setSelectedLineId(line.id);
     setSelectedId(draftPreset.id);
     setJourneyExpanded(true);
     setActiveSheet("settings");
@@ -222,13 +322,19 @@ export function App() {
     }
 
     const nextPresets = presets.filter((item) => item.id !== selectedPreset.id);
+    const nextPreset =
+      nextPresets.find((item) => item.lineId === selectedPreset.lineId) ?? nextPresets[0];
+
     setPresets(nextPresets);
-    setSelectedId(nextPresets[0].id);
+    setSelectedId(nextPreset.id);
+    setSelectedLineId(nextPreset.lineId);
   }
 
   function resetDefaults() {
     setPresets(defaultPresets);
+    setLines(defaultLines);
     setSelectedId(defaultPresets[0].id);
+    setSelectedLineId(defaultPresets[0].lineId);
     setNow(new Date());
   }
 
@@ -293,14 +399,24 @@ export function App() {
         onClose={() => setActiveSheet(null)}
       >
         <PresetPanel
+          lines={lines}
           presets={presets}
+          selectedLineId={selectedLine.id}
           selectedId={selectedPreset.id}
+          onSelectLine={selectLine}
           onSelect={(id) => {
-            setSelectedId(id);
+            const preset = presets.find((item) => item.id === id);
+
+            if (preset) {
+              setSelectedLineId(preset.lineId);
+              setSelectedId(id);
+            }
+
             setNow(new Date());
             setActiveSheet(null);
           }}
           onCreate={createPreset}
+          onCreateLine={createLine}
           onDuplicate={duplicatePreset}
           onDelete={deletePreset}
           onReset={resetDefaults}
@@ -313,8 +429,15 @@ export function App() {
         onClose={() => setActiveSheet(null)}
       >
         <EditorPanel
+          lines={lines}
+          selectedLine={selectedLine}
           preset={selectedPreset}
           onPatch={patchSelectedPreset}
+          onPatchLine={patchSelectedLine}
+          onMoveToLine={(lineId) => {
+            patchSelectedPreset({ lineId });
+            setSelectedLineId(lineId);
+          }}
           onPatchVisual={patchVisual}
           onAddBreak={addBreak}
           onUpdateBreak={updateBreak}
@@ -358,33 +481,69 @@ function Sheet({ children, open, title, onClose }: SheetProps) {
 }
 
 type PresetPanelProps = {
+  lines: JourneyLine[];
   presets: JourneyPreset[];
+  selectedLineId: string;
   selectedId: string;
+  onSelectLine: (id: string) => void;
   onSelect: (id: string) => void;
   onCreate: () => void;
+  onCreateLine: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
   onReset: () => void;
 };
 
 function PresetPanel({
+  lines,
   presets,
+  selectedLineId,
   selectedId,
+  onSelectLine,
   onSelect,
   onCreate,
+  onCreateLine,
   onDuplicate,
   onDelete,
   onReset,
 }: PresetPanelProps) {
+  const selectedLine = lines.find((line) => line.id === selectedLineId) ?? lines[0] ?? defaultLines[0];
+  const linePresets = presets.filter((preset) => preset.lineId === selectedLine.id);
+
   return (
     <section className="preset-panel" aria-label="Presets">
+      <div className="line-switcher" role="tablist" aria-label="线路">
+        {lines.map((line) => {
+          const count = presets.filter((preset) => preset.lineId === line.id).length;
+
+          return (
+            <button
+              className="line-tab"
+              data-selected={line.id === selectedLine.id}
+              key={line.id}
+              type="button"
+              role="tab"
+              aria-selected={line.id === selectedLine.id}
+              onClick={() => onSelectLine(line.id)}
+              style={{ "--line-accent": line.accent } as React.CSSProperties}
+            >
+              <span className="line-tab-mark" />
+              <span>
+                <strong>{line.name}</strong>
+                <small>{count} 班</small>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
       <div className="panel-heading">
-        <span>列车班次</span>
-        <span>{presets.length}</span>
+        <span>{selectedLine.name}</span>
+        <span>{linePresets.length} 班</span>
       </div>
 
       <div className="preset-list">
-        {presets.map((preset) => (
+        {linePresets.map((preset) => (
           <button
             className="preset-item"
             data-selected={preset.id === selectedId}
@@ -400,12 +559,22 @@ function PresetPanel({
             </span>
           </button>
         ))}
+        {linePresets.length === 0 ? (
+          <div className="empty-state">
+            <strong>这条线路还没有班次</strong>
+            <span>新增一个班次后，它会按发车和抵达时间自动运行。</span>
+          </div>
+        ) : null}
       </div>
 
       <div className="panel-actions">
         <button type="button" onClick={onCreate}>
           <Plus size={16} />
           新增
+        </button>
+        <button type="button" onClick={onCreateLine}>
+          <Train size={16} />
+          新线路
         </button>
         <button type="button" onClick={onDuplicate}>
           <Copy size={16} />
@@ -452,6 +621,12 @@ function JourneyWidget({
   const progressPercent = Math.round(snapshot.effectiveProgress * 100);
   const breakEvents = snapshot.events.filter((event) => event.type === "break");
   const reminderEvents = snapshot.events.filter((event) => event.type !== "break");
+  const nextReminderEventId = snapshot.nextReminder
+    ? `${snapshot.nextReminder.kind}-${snapshot.nextReminder.dueAtActiveMinute}`
+    : "";
+  const timelineLabels = snapshot.events
+    .filter((event) => event.type === "break" || event.id === nextReminderEventId)
+    .slice(0, 5);
   const nextStopText = snapshot.activeBreak
     ? `${snapshot.activeBreak.label} 停靠至 ${snapshot.activeBreak.endsAt}`
     : snapshot.nextBreak
@@ -539,6 +714,17 @@ function JourneyWidget({
                 title={event.label}
                 style={{ left: `${event.position * 100}%` }}
               />
+            ))}
+            {timelineLabels.map((event) => (
+              <span
+                className={`event-label ${event.type}`}
+                key={`${event.id}-label`}
+                style={{
+                  left: `${((event.rangeEnd ?? event.position) + event.position) * 50}%`,
+                }}
+              >
+                {event.label}
+              </span>
             ))}
             <span className="station start" />
             <span className="station end" />
@@ -644,8 +830,12 @@ function servicePrefix(vehicle: JourneyPreset["visual"]["vehicle"]) {
 }
 
 type EditorPanelProps = {
+  lines: JourneyLine[];
+  selectedLine: JourneyLine;
   preset: JourneyPreset;
   onPatch: (patch: Partial<JourneyPreset>) => void;
+  onPatchLine: (patch: Partial<JourneyLine>) => void;
+  onMoveToLine: (lineId: string) => void;
   onPatchVisual: (patch: Partial<VisualConfig>) => void;
   onAddBreak: () => void;
   onUpdateBreak: (id: string, patch: Partial<BreakWindow>) => void;
@@ -654,8 +844,12 @@ type EditorPanelProps = {
 };
 
 function EditorPanel({
+  lines,
+  selectedLine,
   preset,
   onPatch,
+  onPatchLine,
+  onMoveToLine,
   onPatchVisual,
   onAddBreak,
   onUpdateBreak,
@@ -671,6 +865,41 @@ function EditorPanel({
         <span>班次配置</span>
         <span>已本地保存</span>
       </div>
+
+      <section className="editor-section line-editor">
+        <div className="section-title">
+          <span>所属线路</span>
+          <span>{selectedLine.name}</span>
+        </div>
+
+        <div className="segmented line-segmented">
+          {lines.map((line) => (
+            <button
+              key={line.id}
+              type="button"
+              data-selected={preset.lineId === line.id}
+              onClick={() => onMoveToLine(line.id)}
+              style={{ "--line-accent": line.accent } as React.CSSProperties}
+            >
+              <span className="line-tab-mark" />
+              {line.name}
+            </button>
+          ))}
+        </div>
+
+        <label className="field">
+          <span>线路名</span>
+          <input value={selectedLine.name} onChange={(event) => onPatchLine({ name: event.target.value })} />
+        </label>
+
+        <label className="field">
+          <span>线路备注</span>
+          <input
+            value={selectedLine.description}
+            onChange={(event) => onPatchLine({ description: event.target.value })}
+          />
+        </label>
+      </section>
 
       <label className="field">
         <span>班次名</span>

@@ -9,6 +9,13 @@ export type BreakWindow = {
 
 export type ReminderKind = "water" | "stand";
 
+export type JourneyLine = {
+  id: string;
+  name: string;
+  description: string;
+  accent: string;
+};
+
 export type ReminderRule = {
   kind: ReminderKind;
   everyMinutes: number;
@@ -26,6 +33,7 @@ export type VisualConfig = {
 
 export type JourneyPreset = {
   id: string;
+  lineId: string;
   name: string;
   description: string;
   startsAt: string;
