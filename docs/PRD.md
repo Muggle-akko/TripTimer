@@ -1,0 +1,194 @@
+# Time Journey PRD
+
+## 1. Product Positioning
+
+Time Journey is a calm, compact, highly visual focus timer. Instead of showing time as a plain countdown, it turns a work session, commute, study block, or coding sprint into a small journey with a moving vehicle, rest stops, and subtle reminders.
+
+The first usable version should run in the browser. The product architecture should keep a clean path to a future always-on-top desktop floating window.
+
+## 2. Product Goals
+
+- Make long time ranges feel understandable at a glance.
+- Support user-defined presets such as Workday, Focus Sprint, Study, and Vibe Coding.
+- Let users define rest windows, water reminders, stand reminders, and custom checkpoints.
+- Persist all configuration locally.
+- Provide a refined minimal visual style inspired by Apple Watch complications and Wix Studio's clean product surfaces.
+- Keep the main UI comfortable inside a small floating-window-like surface.
+
+## 3. Non-Goals For V1
+
+- Cloud sync and account system.
+- Mobile native app.
+- Team sharing or calendar import.
+- Complex task management.
+- AI planning.
+
+## 4. Target Users
+
+- Makers and developers who want a beautiful focus companion during long sessions.
+- Office workers who want a visual sense of their workday progress.
+- Students who split study sessions with regular breaks.
+- Users who keep a small utility window visible while doing other work.
+
+## 5. Core Experience
+
+The app opens directly into the timer surface, not a marketing page.
+
+Primary screen:
+
+- A compact journey progress bar.
+- A vehicle or marker moving along the route as real time passes.
+- Current preset name.
+- Current state: upcoming, active, resting, paused, complete, or outside schedule.
+- Remaining effective work time and elapsed journey percentage.
+- Next event: rest start/end, water, stand, or custom checkpoint.
+- Fast controls: start now, pause/resume, reset, edit preset, duplicate preset.
+
+Preset editor:
+
+- Session name and icon theme.
+- Start and end time.
+- Rest windows with start/end time and label.
+- Reminder rules:
+  - Water every N minutes.
+  - Stand every N minutes.
+  - Custom checkpoints at exact times.
+- Visual mode:
+  - Rail, orbit, or calm bar.
+  - Vehicle style.
+- Floating window size preference.
+
+## 6. Time Model
+
+Each preset is a local schedule:
+
+```ts
+type JourneyPreset = {
+  id: string;
+  name: string;
+  startsAt: string; // HH:mm
+  endsAt: string; // HH:mm
+  breaks: BreakWindow[];
+  reminders: ReminderRule[];
+  visual: VisualConfig;
+};
+```
+
+Progress has two modes:
+
+- `wallClockProgress`: raw progress from start time to end time.
+- `effectiveProgress`: progress excluding rest windows.
+
+V1 should default to effective progress because it better matches the "work journey" concept. While the current time is inside a rest window, the vehicle should pause at a station and the state should switch to `resting`.
+
+## 7. Reminder Behavior
+
+V1 reminders should be in-app visual reminders first:
+
+- Water and stand reminders appear as small event pills in the timeline and a soft status highlight when due.
+- Browser notifications are optional and require explicit permission.
+- Sounds are optional and muted by default.
+
+Reminder scheduling is based on active work time. Break windows pause recurring reminder accumulation.
+
+## 8. Visual Direction
+
+The interface should feel quiet, precise, and premium:
+
+- Dense enough for a small floating window.
+- No oversized landing hero.
+- No heavy gradients, decorative orbs, or noisy cards.
+- Rounded surfaces are subtle, with 8px radius or less for utility controls.
+- Typography is compact and calm.
+- Controls should use icons where obvious.
+- Color should use neutral foundation plus restrained semantic accents, not a single-hue purple/blue theme.
+
+Useful visual references:
+
+- Apple Watch-style glanceable complications.
+- Wix Studio's crisp, low-noise product UI.
+- Transit progress systems: stations, segments, active vehicle, clear destination.
+
+## 9. Technical Stack Decision
+
+### Recommended Stack
+
+- App shell: Vite + React + TypeScript.
+- Styling: plain CSS modules/global CSS with custom properties for tight control.
+- State: React reducer + localStorage persistence in V1.
+- Time engine: pure TypeScript utility functions.
+- Icons: lucide-react.
+- Charts/animation: CSS transforms and requestAnimationFrame; no charting dependency needed.
+- Web notifications: browser Notification API after user permission.
+- Future desktop wrapper: Tauri v2 first, Electron fallback.
+
+### Why This Stack
+
+- Vite + React is fast enough for iterative UI work and keeps the app portable.
+- TypeScript helps keep the schedule/time math safe.
+- A pure time engine can later be reused inside Tauri or Electron without rewriting product logic.
+- localStorage is sufficient for single-user local presets in V1.
+- Tauri is the preferred desktop direction because the final product wants a small floating utility, where bundle size and native feel matter. Electron remains the pragmatic fallback if we need more mature always-on-top window control or faster packaging.
+
+### Desktop Feasibility
+
+Tauri and Electron both support desktop window configuration needed for an always-on-top utility window. Tauri has a smaller footprint, but some advanced transparent-window behavior can be platform-sensitive, especially on macOS distribution. Electron has a mature `BrowserWindow` API and straightforward always-on-top/floating window behavior, but produces a larger app bundle.
+
+V1 implementation should not depend on either wrapper. It should behave like a floating widget in a browser viewport first, then graduate into a desktop shell.
+
+Official references:
+
+- Vite Guide: https://vite.dev/guide/
+- Electron BrowserWindow: https://www.electronjs.org/docs/latest/api/browser-window
+- Tauri Window customization: https://v2.tauri.app/learn/window-customization/
+- MDN Notification API: https://developer.mozilla.org/en-US/docs/Web/API/Notification
+
+## 10. V1 Scope
+
+Must have:
+
+- Default presets: Workday, Vibe Coding, Deep Focus.
+- Add/edit/delete presets.
+- Save presets locally.
+- Start/end time configuration.
+- Break windows.
+- Effective progress calculation.
+- Resting station state.
+- Water and stand reminder intervals.
+- Compact floating-window-like layout.
+- Responsive behavior for small and normal viewports.
+
+Nice to have:
+
+- Browser notifications.
+- Sound toggle.
+- Multiple vehicle styles.
+- Theme variants.
+- Import/export JSON.
+
+## 11. V2 Scope
+
+- Tauri desktop wrapper.
+- Always-on-top window.
+- Frameless compact mode.
+- Adjustable window dimensions.
+- System tray.
+- Global shortcut to show/hide.
+- Native notifications.
+
+## 12. Risks
+
+- Time math around cross-midnight schedules can become complex. V1 should support same-day schedules first, then add overnight schedules with tests.
+- Browser notifications vary by platform and require permission.
+- Always-on-top behavior differs across desktop platforms.
+- Too much animation can make the app feel playful instead of calm. Animation should be subtle and state-driven.
+
+## 13. Success Criteria For Tonight
+
+- The app runs locally in a browser.
+- A user can create or edit a preset and see the journey progress update in real time.
+- Break windows visibly pause the journey at a station.
+- Water/stand reminders are visible and understandable.
+- The UI feels polished in a small floating-window-sized viewport.
+- The repository has staged iteration commits that preserve product milestones.
+
