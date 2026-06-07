@@ -582,6 +582,12 @@ function JourneyWidget({
 }
 
 function serviceCode(preset: JourneyPreset) {
+  const namedCode = preset.name.trim().match(/^([gcd]\d{2,4})(?=\s|次|号|$)/i)?.[1];
+
+  if (namedCode) {
+    return `${namedCode.toUpperCase()}次`;
+  }
+
   const seed = [...preset.id, ...preset.name].reduce((sum, char) => sum + char.charCodeAt(0), 0);
   const prefix = preset.visual.vehicle === "spark" ? "C" : preset.visual.vehicle === "dot" ? "D" : "G";
   return `${prefix}${(seed % 900) + 100}次`;
