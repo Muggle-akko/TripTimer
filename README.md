@@ -73,6 +73,8 @@ npm run test:time
 - Recent local-weather sync cache so refreshes keep the `跟随` ambience for a short window
 - Weather cache reset from the hidden configuration sheet
 - Browser notification permission button
+- Notification test after permission is granted
+- Reminder notifications include train code and service name
 - Compact width setting for future floating-window use
 - Tauri v2 desktop shell scaffold
 - Always-on-top, frameless, resizable desktop window config

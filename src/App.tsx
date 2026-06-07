@@ -307,12 +307,16 @@ export function App() {
         }
 
         lastNotificationKey.current = key;
-        const message = `${reminderLabel(rule.kind, rule.label)}时间`;
+        const trainCode = serviceCode(selectedPreset);
+        const reminderName = reminderLabel(rule.kind, rule.label);
+        const message = `${trainCode} · ${reminderName}时间`;
         setToast(message);
         window.setTimeout(() => setToast(null), 3200);
 
         if (notificationsEnabled && typeof Notification !== "undefined") {
-          new Notification("Time Journey", { body: message });
+          new Notification(`Time Journey · ${trainCode}`, {
+            body: `${selectedPreset.name} · ${reminderName}时间`,
+          });
         }
       });
   }, [notificationsEnabled, selectedPreset, snapshot.elapsedActiveMinutes, snapshot.state]);
@@ -631,8 +635,27 @@ export function App() {
       return;
     }
 
+    if (Notification.permission === "granted") {
+      setNotificationsEnabled(true);
+      new Notification(`Time Journey · ${serviceCode(selectedPreset)}`, {
+        body: `${selectedPreset.name} · 测试通知已连接`,
+      });
+      setToast("测试通知已发送");
+      window.setTimeout(() => setToast(null), 2500);
+      return;
+    }
+
     const result = await Notification.requestPermission();
     setNotificationsEnabled(result === "granted");
+    setToast(result === "granted" ? "通知已开启" : "通知未开启");
+
+    if (result === "granted") {
+      new Notification(`Time Journey · ${serviceCode(selectedPreset)}`, {
+        body: `${selectedPreset.name} · 通知已连接`,
+      });
+    }
+
+    window.setTimeout(() => setToast(null), 2500);
   }
 
   async function runDesktopWindowCommand(action: "minimize" | "close") {

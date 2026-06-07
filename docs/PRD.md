@@ -319,6 +319,13 @@ V1.18 adds global show/hide shortcut:
 - The shortcut uses the same toggle path as the tray item, including focus restoration and always-on-top refresh.
 - Shortcut registration failure is non-fatal, so an occupied system shortcut does not prevent the app from launching.
 
+V1.19 improves reminder notification confidence:
+
+- Reminder toasts and browser notifications include the current train code.
+- Browser notification bodies include the selected service name.
+- Once notification permission is already granted, tapping the notification action sends a test notification instead of silently doing nothing.
+- Permission grant and denial results now show explicit toasts.
+
 Remaining desktop work:
 
 - Native reminder notifications.

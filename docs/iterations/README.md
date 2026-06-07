@@ -31,3 +31,4 @@ Each UI-facing commit should include:
 - [V24 Live System Hints](2026-06-08-v24-live-system-hints.md)
 - [V25 Motion Comfort](2026-06-08-v25-motion-comfort.md)
 - [V26 Global Shortcut](2026-06-08-v26-global-shortcut.md)
+- [V27 Notification Confidence](2026-06-08-v27-notification-confidence.md)
