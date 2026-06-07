@@ -286,6 +286,13 @@ V1.13 makes overnight services visible:
 - The departure board labels overnight arrivals as `抵达 次日 02:00`.
 - The service editor labels the arrival field as `抵达 · 次日` when the selected timetable crosses midnight.
 
+V1.14 keeps weather-follow mode stable across refreshes:
+
+- The latest successful local-weather sync is cached in localStorage for two hours.
+- The `跟随` weather setting can restore the cached ambience after a page refresh without immediately requesting location again.
+- The configuration sheet shows the cached report time so users can decide when to sync again.
+- Failed weather sync attempts keep the existing cached ambience when one is available.
+
 Remaining desktop work:
 
 - Native reminder notifications.

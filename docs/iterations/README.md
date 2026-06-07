@@ -26,3 +26,4 @@ Each UI-facing commit should include:
 - [V19 Hide To Tray](2026-06-08-v19-hide-to-tray.md)
 - [V20 Overnight Time Engine](2026-06-08-v20-overnight-time.md)
 - [V21 Overnight Service Labels](2026-06-08-v21-overnight-labels.md)
+- [V22 Weather Cache](2026-06-08-v22-weather-cache.md)

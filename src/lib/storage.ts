@@ -1,5 +1,6 @@
 import { defaultLines, defaultPresets } from "../data/defaultPresets";
 import { JourneyLine, JourneyPreset } from "../types";
+import type { WeatherLayer, WeatherReport } from "./weather";
 
 const STORAGE_KEY = "time-journey.presets.v1";
 const SELECTED_PRESET_KEY = "time-journey.selectedPreset.v1";
@@ -7,6 +8,9 @@ const LINES_STORAGE_KEY = "time-journey.lines.v1";
 const SELECTED_LINE_KEY = "time-journey.selectedLine.v1";
 const EXPANDED_STATE_KEY = "time-journey.isExpanded.v1";
 const DESKTOP_POSITION_KEY = "time-journey.desktopPosition.v1";
+const WEATHER_REPORT_KEY = "time-journey.weatherReport.v1";
+const WEATHER_REPORT_MAX_AGE_MS = 2 * 60 * 60 * 1000;
+const WEATHER_LAYERS = new Set<WeatherLayer>(["clear", "rain"]);
 
 export type DesktopWindowPosition = {
   x: number;
@@ -109,6 +113,39 @@ export function saveDesktopWindowPosition(position: DesktopWindowPosition) {
   window.localStorage.setItem(DESKTOP_POSITION_KEY, JSON.stringify(position));
 }
 
+export function loadWeatherReport(): WeatherReport | null {
+  const rawValue = window.localStorage.getItem(WEATHER_REPORT_KEY);
+
+  if (!rawValue) {
+    return null;
+  }
+
+  try {
+    const parsed = JSON.parse(rawValue) as unknown;
+
+    if (!isWeatherReport(parsed)) {
+      window.localStorage.removeItem(WEATHER_REPORT_KEY);
+      return null;
+    }
+
+    const updatedAt = Date.parse(parsed.updatedAt);
+
+    if (Date.now() - updatedAt > WEATHER_REPORT_MAX_AGE_MS) {
+      window.localStorage.removeItem(WEATHER_REPORT_KEY);
+      return null;
+    }
+
+    return parsed;
+  } catch {
+    window.localStorage.removeItem(WEATHER_REPORT_KEY);
+    return null;
+  }
+}
+
+export function saveWeatherReport(report: WeatherReport) {
+  window.localStorage.setItem(WEATHER_REPORT_KEY, JSON.stringify(report));
+}
+
 function migratePresets(presets: JourneyPreset[]): JourneyPreset[] {
   return migrateDefaultPresetText(presets).map((preset) => ({
     ...preset,
@@ -166,4 +203,27 @@ function defaultReminderLabel(kind: JourneyPreset["reminders"][number]["kind"]) 
 
 function defaultScenery(mode: JourneyPreset["visual"]["mode"] | undefined) {
   return mode === "scenic" ? "low" : "off";
+}
+
+function isWeatherReport(value: unknown): value is WeatherReport {
+  if (!value || typeof value !== "object") {
+    return false;
+  }
+
+  const candidate = value as Partial<WeatherReport>;
+
+  return (
+    typeof candidate.label === "string" &&
+    candidate.label.trim().length > 0 &&
+    typeof candidate.updatedAt === "string" &&
+    Number.isFinite(Date.parse(candidate.updatedAt)) &&
+    WEATHER_LAYERS.has(candidate.layer as WeatherLayer) &&
+    isOptionalFiniteNumber(candidate.temperature) &&
+    isOptionalFiniteNumber(candidate.weatherCode) &&
+    isOptionalFiniteNumber(candidate.precipitation)
+  );
+}
+
+function isOptionalFiniteNumber(value: unknown) {
+  return value === undefined || (typeof value === "number" && Number.isFinite(value));
 }

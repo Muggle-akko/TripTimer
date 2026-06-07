@@ -42,12 +42,14 @@ import {
   loadPresets,
   loadSelectedLineId,
   loadSelectedPresetId,
+  loadWeatherReport,
   saveDesktopWindowPosition,
   saveExpandedState,
   saveLines,
   savePresets,
   saveSelectedLineId,
   saveSelectedPresetId,
+  saveWeatherReport,
 } from "./lib/storage";
 import { BreakWindow, Checkpoint, JourneyLine, JourneyPreset, ReminderKind, VisualConfig } from "./types";
 
@@ -61,7 +63,25 @@ const statusText = {
   complete: "已抵达",
 };
 
+function formatWeatherReportText(report: WeatherReport, withUpdatedAt = false) {
+  const temperatureText = report.temperature === undefined ? "" : ` · ${report.temperature}C`;
+  const updatedText = withUpdatedAt ? formatWeatherUpdatedAt(report.updatedAt) : "";
+
+  return `${report.label}${temperatureText}${updatedText ? ` · ${updatedText}` : ""}`;
+}
+
+function formatWeatherUpdatedAt(updatedAt: string) {
+  const date = new Date(updatedAt);
+
+  if (!Number.isFinite(date.getTime())) {
+    return "";
+  }
+
+  return `${formatClock(date.getHours() * 60 + date.getMinutes())}更新`;
+}
+
 export function App() {
+  const initialWeatherReport = useMemo(() => loadWeatherReport(), []);
   const [presets, setPresets] = useState<JourneyPreset[]>(() => loadPresets());
   const [lines, setLines] = useState<JourneyLine[]>(() => loadLines());
   const [selectedId, setSelectedId] = useState(() => {
@@ -85,8 +105,10 @@ export function App() {
   const [toast, setToast] = useState<string | null>(null);
   const [isImportPanelOpen, setImportPanelOpen] = useState(false);
   const [pendingImport, setPendingImport] = useState<JourneyBackup | null>(null);
-  const [weatherReport, setWeatherReport] = useState<WeatherReport | null>(null);
-  const [weatherStatus, setWeatherStatus] = useState<WeatherSyncStatus>("idle");
+  const [weatherReport, setWeatherReport] = useState<WeatherReport | null>(initialWeatherReport);
+  const [weatherStatus, setWeatherStatus] = useState<WeatherSyncStatus>(
+    initialWeatherReport ? "ready" : "idle"
+  );
   const [notificationsEnabled, setNotificationsEnabled] = useState(
     () => typeof Notification !== "undefined" && Notification.permission === "granted"
   );
@@ -276,9 +298,10 @@ export function App() {
 
     try {
       const report = await fetchLocalWeather();
+      saveWeatherReport(report);
       setWeatherReport(report);
       setWeatherStatus("ready");
-      setToast(report.temperature === undefined ? report.label : `${report.label} · ${report.temperature}C`);
+      setToast(formatWeatherReportText(report));
     } catch {
       setWeatherStatus("error");
       setToast("天气同步失败，请检查定位权限");
@@ -994,7 +1017,7 @@ function JourneyWidget({
   const weatherText =
     weatherSetting === "auto"
       ? weatherReport
-        ? `${weatherReport.label}${weatherReport.temperature === undefined ? "" : ` · ${weatherReport.temperature}C`}`
+        ? formatWeatherReportText(weatherReport)
         : "本地天气待同步"
       : weatherMode === "rain"
         ? "手动小雨"
@@ -1284,10 +1307,12 @@ function EditorPanel({
   const weatherSyncText =
     weatherStatus === "loading"
       ? "正在同步"
-      : weatherReport
-        ? `${weatherReport.label}${weatherReport.temperature === undefined ? "" : ` · ${weatherReport.temperature}C`}`
-        : weatherStatus === "error"
-          ? "同步失败"
+      : weatherStatus === "error"
+        ? weatherReport
+          ? `同步失败 · 保留 ${formatWeatherReportText(weatherReport, true)}`
+          : "同步失败"
+        : weatherReport
+          ? formatWeatherReportText(weatherReport, true)
           : "等待同步";
 
   return (
