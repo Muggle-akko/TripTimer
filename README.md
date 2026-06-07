@@ -43,6 +43,7 @@ npm run desktop:dev
 - New custom route creation with an initial draft service
 - Service movement between routes from the configuration sheet
 - Route deletion with an inline confirmation step
+- JSON export/import for local configuration backup
 - Workday, Vibe Coding, and Deep Focus service presets
 - New service creation from the service sheet
 - Local preset persistence

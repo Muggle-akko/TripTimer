@@ -916,6 +916,16 @@ input[type="range"] {
   accent-color: var(--accent, #2f6f5e);
 }
 
+.visually-hidden {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .break-list {
   display: grid;
   gap: 8px;

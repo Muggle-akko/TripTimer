@@ -186,7 +186,7 @@ Nice to have:
 - Sound toggle.
 - Multiple vehicle styles.
 - Theme variants.
-- Import/export JSON.
+- Import/export JSON. Implemented in V1.6 as local backup.
 - Optional scenic rail decoration toggle.
 - Weather-aware ambient layer after location/weather permission is solved.
 
@@ -230,6 +230,12 @@ V1.5 adds customizable nodes and scenic mode:
 - The main route labels checkpoints and the next recurring reminder.
 - Visual mode supports calm, rail, and scenic choices.
 - A manual light-rain layer is available as the first step toward weather-aware ambience.
+
+V1.6 adds local backup:
+
+- Users can export lines, services, selected line, and selected service as JSON.
+- Users can import a JSON backup with basic shape validation and field sanitization.
+- Backup actions live inside the service sheet instead of the main island.
 
 Remaining desktop work:
 

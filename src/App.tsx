@@ -5,6 +5,7 @@ import {
   CloudRain,
   Clock3,
   Copy,
+  Download,
   Droplets,
   List,
   MapPin,
@@ -15,11 +16,13 @@ import {
   Sparkles,
   Train,
   Trash2,
+  Upload,
   UserRoundCheck,
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { defaultLines, defaultPresets } from "./data/defaultPresets";
+import { createJourneyBackup, parseJourneyBackup } from "./lib/backup";
 import {
   createPresetCopy,
   createSnapshot,
@@ -80,6 +83,7 @@ export function App() {
   );
   const lastNotificationKey = useRef<string>("");
   const desktopResizeTimer = useRef<number>();
+  const importInputRef = useRef<HTMLInputElement>(null);
 
   const selectedLine = lines.find((line) => line.id === selectedLineId) ?? lines[0] ?? defaultLines[0];
   const linePresets = presets.filter((item) => item.lineId === selectedLine.id);
@@ -444,6 +448,51 @@ export function App() {
     setNow(new Date());
   }
 
+  function exportConfig() {
+    const backup = createJourneyBackup(lines, presets, selectedLine.id, selectedPreset.id);
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    const dateStamp = new Date().toISOString().slice(0, 10);
+
+    anchor.href = url;
+    anchor.download = `time-journey-${dateStamp}.json`;
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 500);
+    setToast("已导出配置");
+    window.setTimeout(() => setToast(null), 2500);
+  }
+
+  function requestImportConfig() {
+    importInputRef.current?.click();
+  }
+
+  async function importConfig(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+
+    if (!file) {
+      return;
+    }
+
+    try {
+      const backup = parseJourneyBackup(await file.text());
+      setLines(backup.lines);
+      setPresets(backup.presets);
+      setSelectedLineId(backup.selectedLineId);
+      setSelectedId(backup.selectedPresetId);
+      setNow(new Date());
+      setActiveSheet("presets");
+      setToast("已导入配置");
+    } catch {
+      setToast("导入失败，请检查配置文件");
+    }
+
+    window.setTimeout(() => setToast(null), 2500);
+  }
+
   function resetDefaults() {
     setPresets(defaultPresets);
     setLines(defaultLines);
@@ -535,6 +584,8 @@ export function App() {
           onDuplicate={duplicatePreset}
           onDelete={deletePreset}
           onDeleteLine={deleteSelectedLine}
+          onExport={exportConfig}
+          onRequestImport={requestImportConfig}
           onReset={resetDefaults}
         />
       </Sheet>
@@ -564,6 +615,16 @@ export function App() {
           onUpdateReminder={updateReminder}
         />
       </Sheet>
+
+      <input
+        className="visually-hidden"
+        ref={importInputRef}
+        type="file"
+        accept="application/json,.json"
+        hidden
+        tabIndex={-1}
+        onChange={importConfig}
+      />
 
       {toast ? <div className="toast">{toast}</div> : null}
     </main>
@@ -612,6 +673,8 @@ type PresetPanelProps = {
   onDuplicate: () => void;
   onDelete: () => void;
   onDeleteLine: () => void;
+  onExport: () => void;
+  onRequestImport: () => void;
   onReset: () => void;
 };
 
@@ -628,6 +691,8 @@ function PresetPanel({
   onDuplicate,
   onDelete,
   onDeleteLine,
+  onExport,
+  onRequestImport,
   onReset,
 }: PresetPanelProps) {
   const [confirmLineDelete, setConfirmLineDelete] = useState(false);
@@ -732,6 +797,14 @@ function PresetPanel({
         <button type="button" onClick={() => setConfirmLineDelete(true)}>
           <Trash2 size={16} />
           删线路
+        </button>
+        <button type="button" onClick={onExport}>
+          <Download size={16} />
+          导出
+        </button>
+        <button type="button" onClick={onRequestImport}>
+          <Upload size={16} />
+          导入
         </button>
         <button type="button" onClick={onReset}>
           <RotateCcw size={16} />
