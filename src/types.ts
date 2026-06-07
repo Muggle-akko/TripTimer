@@ -1,4 +1,4 @@
-export type JourneyState = "upcoming" | "active" | "resting" | "paused" | "complete";
+export type JourneyState = "upcoming" | "active" | "resting" | "complete";
 
 export type BreakWindow = {
   id: string;

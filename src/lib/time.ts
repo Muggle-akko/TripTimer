@@ -44,8 +44,7 @@ export function getCurrentMinute(date = new Date()): number {
 
 export function createSnapshot(
   preset: JourneyPreset,
-  date = new Date(),
-  paused = false
+  date = new Date()
 ): JourneySnapshot {
   const startMinute = parseTime(preset.startsAt);
   const endMinute = normalizeEndMinute(startMinute, parseTime(preset.endsAt));
@@ -67,7 +66,7 @@ export function createSnapshot(
     (item) => clampedNow >= item.startMinute && clampedNow < item.endMinute
   );
   const nextBreak = breaks.find((item) => item.startMinute > clampedNow);
-  const state = resolveState(nowMinute, startMinute, endMinute, Boolean(activeBreak), paused);
+  const state = resolveState(nowMinute, startMinute, endMinute, Boolean(activeBreak));
   const events = createTimelineEvents(preset, breaks, startMinute, endMinute, totalActiveMinutes);
   const nextReminder = createNextReminder(preset, elapsedActiveMinutes, totalActiveMinutes);
   const vehicleWallMinute = activeBreak
@@ -102,7 +101,7 @@ export function createPresetCopy(preset: JourneyPreset): JourneyPreset {
   return {
     ...preset,
     id: crypto.randomUUID(),
-    name: `${preset.name} Copy`,
+    name: `${preset.name} 副本`,
     breaks: preset.breaks.map((item) => ({ ...item, id: crypto.randomUUID() })),
     reminders: preset.reminders.map((item) => ({ ...item })),
     visual: { ...preset.visual },
@@ -227,13 +226,8 @@ function resolveState(
   nowMinute: number,
   startMinute: number,
   endMinute: number,
-  isResting: boolean,
-  paused: boolean
+  isResting: boolean
 ) {
-  if (paused) {
-    return "paused";
-  }
-
   if (nowMinute < startMinute) {
     return "upcoming";
   }

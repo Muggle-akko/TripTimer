@@ -2,14 +2,14 @@
 
 ## 1. Product Positioning
 
-Time Journey is a calm, compact, highly visual focus timer. Instead of showing time as a plain countdown, it turns a work session, commute, study block, or coding sprint into a small journey with a moving vehicle, rest stops, and subtle reminders.
+Time Journey is a calm, compact, highly visual focus timer. Instead of showing time as a plain countdown, it turns a work session, commute, study block, or coding sprint into a scheduled train service with a moving vehicle, rest stops, and subtle reminders.
 
 The first usable version should run in the browser. The product architecture should keep a clean path to a future always-on-top desktop floating window.
 
 ## 2. Product Goals
 
 - Make long time ranges feel understandable at a glance.
-- Support user-defined presets such as Workday, Focus Sprint, Study, and Vibe Coding.
+- Support user-defined train services such as Workday, Focus Sprint, Study, and Vibe Coding.
 - Let users define rest windows, water reminders, stand reminders, and custom checkpoints.
 - Persist all configuration locally.
 - Provide a refined minimal visual style inspired by Apple Watch complications and Wix Studio's clean product surfaces.
@@ -36,18 +36,20 @@ The app opens directly into the timer surface, not a marketing page.
 
 Primary screen:
 
+- A collapsed Dynamic-Island-like train service surface.
 - A compact journey progress bar.
 - A vehicle or marker moving along the route as real time passes.
-- Current preset name.
-- Current state: upcoming, active, resting, paused, complete, or outside schedule.
+- Current service name and generated service code.
+- Current state: upcoming, active, resting, complete, or outside schedule.
 - Remaining effective work time and elapsed journey percentage.
 - Next event: rest start/end, water, stand, or custom checkpoint.
-- Fast controls: start now, pause/resume, reset, edit preset, duplicate preset.
+- Controls are hidden by default. Tapping/clicking the island expands it to reveal service switching, configuration, notification, and desktop window controls.
+- There is no "start now" action. A service already has departure and arrival times, so switching services only changes which timetable is displayed at the current real-world time.
 
-Preset editor:
+Service editor:
 
-- Session name and icon theme.
-- Start and end time.
+- Service name and icon theme.
+- Departure and arrival time.
 - Rest windows with start/end time and label.
 - Reminder rules:
   - Water every N minutes.
@@ -60,7 +62,7 @@ Preset editor:
 
 ## 6. Time Model
 
-Each preset is a local schedule:
+Each service preset is a local timetable:
 
 ```ts
 type JourneyPreset = {
@@ -80,6 +82,8 @@ Progress has two modes:
 - `effectiveProgress`: progress excluding rest windows.
 
 V1 should default to effective progress because it better matches the "work journey" concept. While the current time is inside a rest window, the vehicle should pause at a station and the state should switch to `resting`.
+
+Switching services does not mutate departure, arrival, or station times. The app recomputes the train position from the selected timetable and the current clock.
 
 ## 7. Reminder Behavior
 
@@ -103,7 +107,8 @@ The interface should feel quiet, precise, and premium:
 - Typography is compact and calm.
 - Controls should use icons where obvious.
 - Color should use neutral foundation plus restrained semantic accents, not a single-hue purple/blue theme.
-- Presets and configuration should live behind menu/sheet surfaces, keeping the timer itself as the default screen.
+- Service list and configuration should live behind menu/sheet surfaces, keeping the train island itself as the default screen.
+- The collapsed state should read like a small modern rail display: service code, departure/arrival window, current status, progress line, vehicle, and next station.
 
 Useful visual references:
 
@@ -149,11 +154,11 @@ Official references:
 
 Must have:
 
-- Default presets: Workday, Vibe Coding, Deep Focus.
-- Add/edit/delete presets.
-- Save presets locally.
-- Persist the selected preset locally.
-- Start/end time configuration.
+- Default service presets: Workday, Vibe Coding, Deep Focus.
+- Add/edit/delete service presets.
+- Save service presets locally.
+- Persist the selected service locally.
+- Departure/arrival time configuration.
 - Break windows.
 - Effective progress calculation.
 - Resting station state.
@@ -186,6 +191,13 @@ V1.2 has started the desktop path with a Tauri v2 shell scaffold:
 - Resizable window constraints.
 - Shared React UI core.
 
+V1.3 shifts the interaction model toward a floating train island:
+
+- Collapsed-by-default service display.
+- Expanded controls inside the island.
+- Window height follows collapsed, expanded, and sheet states.
+- Timetable-driven progress without "start now" mutation.
+
 Remaining desktop work:
 
 - In-app window controls.
@@ -203,8 +215,8 @@ Remaining desktop work:
 ## 13. Success Criteria For Tonight
 
 - The app runs locally in a browser.
-- A user can create or edit a preset and see the journey progress update in real time.
+- A user can create or edit a service and see the train progress update in real time.
 - Break windows visibly pause the journey at a station.
 - Water/stand reminders are visible and understandable.
-- The UI feels polished in a small floating-window-sized viewport.
+- The UI feels polished as a small collapsed floating island and as an expanded mobile-app-like control surface.
 - The repository has staged iteration commits that preserve product milestones.

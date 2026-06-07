@@ -1,8 +1,8 @@
 # Time Journey
 
-A compact, mobile-app-like time journey timer for focus sessions, workdays, and coding sprints.
+A compact train-service progress companion for focus sessions, workdays, and coding sprints.
 
-The app is web-first today and designed to become the UI core for a future always-on-top desktop floating window.
+Each preset is treated as a scheduled train service: it has a departure time, arrival time, rest stations, and reminders. The app shows where the service is right now according to real clock time.
 
 ## Stack
 
@@ -33,13 +33,14 @@ npm run desktop:dev
 
 ## Current Features
 
-- Mobile-app-style main timer screen
-- Hidden preset and settings sheets
-- Workday, Vibe Coding, and Deep Focus presets
+- Dynamic-Island-like collapsed train service surface
+- Click-to-expand controls for service list, configuration, notifications, and desktop window actions
+- Hidden train-service and settings sheets
+- Workday, Vibe Coding, and Deep Focus service presets
 - Local preset persistence
 - Selected preset persistence
-- Start/end time editing
-- Break windows as journey stations
+- Departure/arrival time editing
+- Break windows as rail stations
 - Effective progress excluding break time
 - Water and stand reminder intervals
 - Browser notification permission button
@@ -47,6 +48,7 @@ npm run desktop:dev
 - Tauri v2 desktop shell scaffold
 - Always-on-top, frameless, resizable desktop window config
 - Tauri-only window minimize/close controls
+- Desktop window width syncs with the compact width setting
 
 ## Next Desktop Step
 
@@ -54,8 +56,8 @@ Use the current React app as the shared UI core.
 
 Recommended desktop sequence:
 
-1. Add system tray show/hide.
-2. Use native notifications for reminders.
-3. Persist desktop window size and position.
+1. Persist expanded/collapsed floating-window height and position.
+2. Add system tray show/hide.
+3. Use native notifications for reminders.
 4. Evaluate transparent window support per platform.
 5. Keep Electron as fallback if platform-specific window behavior needs faster iteration.

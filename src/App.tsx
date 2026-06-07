@@ -6,8 +6,6 @@ import {
   Droplets,
   List,
   Minus,
-  Pause,
-  Play,
   Plus,
   RotateCcw,
   SlidersHorizontal,
@@ -36,7 +34,6 @@ const statusText = {
   upcoming: "待发车",
   active: "行进中",
   resting: "停靠中",
-  paused: "已暂停",
   complete: "已抵达",
 };
 
@@ -47,7 +44,7 @@ export function App() {
     return savedSelectedId ?? presets[0]?.id ?? defaultPresets[0].id;
   });
   const [now, setNow] = useState(() => new Date());
-  const [paused, setPaused] = useState(false);
+  const [isJourneyExpanded, setJourneyExpanded] = useState(false);
   const [activeSheet, setActiveSheet] = useState<"presets" | "settings" | null>(null);
   const [isDesktopShell] = useState(() => "__TAURI_INTERNALS__" in window);
   const [toast, setToast] = useState<string | null>(null);
@@ -55,11 +52,12 @@ export function App() {
     () => typeof Notification !== "undefined" && Notification.permission === "granted"
   );
   const lastNotificationKey = useRef<string>("");
+  const desktopResizeTimer = useRef<number>();
 
   const selectedPreset = presets.find((item) => item.id === selectedId) ?? presets[0] ?? defaultPresets[0];
   const snapshot = useMemo(
-    () => createSnapshot(selectedPreset, now, paused),
-    [selectedPreset, now, paused]
+    () => createSnapshot(selectedPreset, now),
+    [selectedPreset, now]
   );
 
   useEffect(() => {
@@ -71,13 +69,44 @@ export function App() {
   }, [selectedPreset.id]);
 
   useEffect(() => {
-    if (paused) {
+    document.documentElement.dataset.desktopShell = String(isDesktopShell);
+    document.body.dataset.desktopShell = String(isDesktopShell);
+
+    return () => {
+      delete document.documentElement.dataset.desktopShell;
+      delete document.body.dataset.desktopShell;
+    };
+  }, [isDesktopShell]);
+
+  useEffect(() => {
+    if (!isDesktopShell) {
       return;
     }
 
+    window.clearTimeout(desktopResizeTimer.current);
+    desktopResizeTimer.current = window.setTimeout(async () => {
+      try {
+        const { getCurrentWindow, LogicalSize } = await import("@tauri-apps/api/window");
+        const width = selectedPreset.visual.compactWidth;
+        const height = activeSheet
+          ? Math.round(Math.min(720, Math.max(580, width * 1.28)))
+          : isJourneyExpanded
+            ? Math.round(Math.min(560, Math.max(470, width * 1.1)))
+            : Math.round(Math.min(196, Math.max(170, width * 0.43)));
+        await getCurrentWindow().setSize(new LogicalSize(width, height));
+      } catch {
+        setToast("桌面窗口尺寸同步不可用");
+        window.setTimeout(() => setToast(null), 2500);
+      }
+    }, 180);
+
+    return () => window.clearTimeout(desktopResizeTimer.current);
+  }, [activeSheet, isDesktopShell, isJourneyExpanded, selectedPreset.visual.compactWidth]);
+
+  useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 1000);
     return () => window.clearInterval(timer);
-  }, [paused]);
+  }, []);
 
   useEffect(() => {
     if (snapshot.state !== "active") {
@@ -174,29 +203,9 @@ export function App() {
     setSelectedId(nextPresets[0].id);
   }
 
-  function syncToNow() {
-    const currentMinute = now.getHours() * 60 + now.getMinutes();
-    const startMinute = parseTime(selectedPreset.startsAt);
-    const rawEndMinute = parseTime(selectedPreset.endsAt);
-    const endMinute = rawEndMinute <= startMinute ? rawEndMinute + 24 * 60 : rawEndMinute;
-    const delta = currentMinute - startMinute;
-
-    patchSelectedPreset({
-      startsAt: formatClock(currentMinute),
-      endsAt: formatClock(currentMinute + (endMinute - startMinute)),
-      breaks: selectedPreset.breaks.map((item) => ({
-        ...item,
-        startsAt: formatClock(parseTime(item.startsAt) + delta),
-        endsAt: formatClock(parseTime(item.endsAt) + delta),
-      })),
-    });
-    setNow(new Date());
-  }
-
   function resetDefaults() {
     setPresets(defaultPresets);
     setSelectedId(defaultPresets[0].id);
-    setPaused(false);
     setNow(new Date());
   }
 
@@ -231,6 +240,7 @@ export function App() {
   return (
     <main
       className="app"
+      data-desktop-shell={isDesktopShell}
       style={
         {
           "--app-accent": selectedPreset.visual.accent,
@@ -240,56 +250,23 @@ export function App() {
       }
     >
       <section className="phone-shell" aria-label="Time Journey app">
-        <header className="app-header">
-          <button className="icon-button" type="button" onClick={() => setActiveSheet("presets")} title="预设">
-            <List size={18} />
-          </button>
-          <div data-tauri-drag-region>
-            <p className="eyebrow">Time Journey</p>
-            <h1>{selectedPreset.name}</h1>
-          </div>
-          <div className="header-actions">
-            <button className="icon-button" type="button" onClick={requestNotifications} title="通知">
-              {notificationsEnabled ? <Bell size={18} /> : <BellOff size={18} />}
-            </button>
-            <button className="icon-button" type="button" onClick={() => setActiveSheet("settings")} title="设置">
-              <SlidersHorizontal size={18} />
-            </button>
-            {isDesktopShell ? (
-              <div className="desktop-window-actions">
-                <button
-                  className="icon-button"
-                  type="button"
-                  onClick={() => runDesktopWindowCommand("minimize")}
-                  title="最小化"
-                >
-                  <Minus size={18} />
-                </button>
-                <button
-                  className="icon-button"
-                  type="button"
-                  onClick={() => runDesktopWindowCommand("close")}
-                  title="关闭"
-                >
-                  <X size={18} />
-                </button>
-              </div>
-            ) : null}
-          </div>
-        </header>
-
         <JourneyWidget
           preset={selectedPreset}
           snapshot={snapshot}
-          paused={paused}
-          onPauseToggle={() => setPaused((value) => !value)}
-          onSyncNow={syncToNow}
+          expanded={isJourneyExpanded}
+          isDesktopShell={isDesktopShell}
+          notificationsEnabled={notificationsEnabled}
+          onToggleExpanded={() => setJourneyExpanded((value) => !value)}
+          onOpenPresets={() => setActiveSheet("presets")}
+          onOpenSettings={() => setActiveSheet("settings")}
+          onRequestNotifications={requestNotifications}
+          onDesktopWindowCommand={runDesktopWindowCommand}
         />
       </section>
 
       <Sheet
         open={activeSheet === "presets"}
-        title="预设"
+        title="班次"
         onClose={() => setActiveSheet(null)}
       >
         <PresetPanel
@@ -297,7 +274,6 @@ export function App() {
           selectedId={selectedPreset.id}
           onSelect={(id) => {
             setSelectedId(id);
-            setPaused(false);
             setNow(new Date());
             setActiveSheet(null);
           }}
@@ -309,7 +285,7 @@ export function App() {
 
       <Sheet
         open={activeSheet === "settings"}
-        title="配置"
+        title="班次配置"
         onClose={() => setActiveSheet(null)}
       >
         <EditorPanel
@@ -377,7 +353,7 @@ function PresetPanel({
   return (
     <section className="preset-panel" aria-label="Presets">
       <div className="panel-heading">
-        <span>预设</span>
+        <span>列车班次</span>
         <span>{presets.length}</span>
       </div>
 
@@ -394,7 +370,7 @@ function PresetPanel({
             <span className="preset-dot" />
             <span>
               <strong>{preset.name}</strong>
-              <small>{preset.startsAt} - {preset.endsAt}</small>
+              <small>{serviceCode(preset)} · {preset.startsAt} - {preset.endsAt}</small>
             </span>
           </button>
         ))}
@@ -411,7 +387,7 @@ function PresetPanel({
         </button>
         <button type="button" onClick={onReset}>
           <RotateCcw size={16} />
-          默认
+          恢复默认
         </button>
       </div>
     </section>
@@ -421,19 +397,49 @@ function PresetPanel({
 type JourneyWidgetProps = {
   preset: JourneyPreset;
   snapshot: ReturnType<typeof createSnapshot>;
-  paused: boolean;
-  onPauseToggle: () => void;
-  onSyncNow: () => void;
+  expanded: boolean;
+  isDesktopShell: boolean;
+  notificationsEnabled: boolean;
+  onToggleExpanded: () => void;
+  onOpenPresets: () => void;
+  onOpenSettings: () => void;
+  onRequestNotifications: () => void;
+  onDesktopWindowCommand: (action: "minimize" | "close") => void;
 };
 
-function JourneyWidget({ preset, snapshot, paused, onPauseToggle, onSyncNow }: JourneyWidgetProps) {
+function JourneyWidget({
+  preset,
+  snapshot,
+  expanded,
+  isDesktopShell,
+  notificationsEnabled,
+  onToggleExpanded,
+  onOpenPresets,
+  onOpenSettings,
+  onRequestNotifications,
+  onDesktopWindowCommand,
+}: JourneyWidgetProps) {
   const progressPercent = Math.round(snapshot.effectiveProgress * 100);
   const breakEvents = snapshot.events.filter((event) => event.type === "break");
   const reminderEvents = snapshot.events.filter((event) => event.type !== "break");
+  const nextStopText = snapshot.activeBreak
+    ? `${snapshot.activeBreak.label} 停靠至 ${snapshot.activeBreak.endsAt}`
+    : snapshot.nextBreak
+      ? `下一站 ${snapshot.nextBreak.label} ${snapshot.nextBreak.startsAt}`
+      : "直达终点";
+  const reminderText = snapshot.nextReminder
+    ? `${reminderLabel(snapshot.nextReminder.kind)} ${snapshot.nextReminder.dueAtLabel}`
+    : "暂无提醒";
+
+  function runAction(event: React.MouseEvent<HTMLButtonElement>, action: () => void) {
+    event.stopPropagation();
+    action();
+  }
 
   return (
     <section
       className="journey-widget"
+      data-expanded={expanded}
       style={
         {
           "--accent": preset.visual.accent,
@@ -441,100 +447,128 @@ function JourneyWidget({ preset, snapshot, paused, onPauseToggle, onSyncNow }: J
           "--vehicle-x": `${snapshot.vehiclePosition * 100}%`,
         } as React.CSSProperties
       }
-      aria-label="Journey timer"
+      aria-label="Train service progress"
+      aria-expanded={expanded}
+      onClick={onToggleExpanded}
     >
-      <div className="widget-top">
-        <div>
-          <p className="eyebrow">{preset.startsAt} - {preset.endsAt}</p>
+      <div className="train-island-core" data-tauri-drag-region>
+        <div className="service-topline">
+          <span className="service-code">{serviceCode(preset)}</span>
+          <span className="service-time">{preset.startsAt} - {preset.endsAt}</span>
+          <span className="status-chip" data-state={snapshot.state}>
+            {statusText[snapshot.state]}
+          </span>
+        </div>
+
+        <div className="service-mainline">
           <h2>{preset.name}</h2>
+          <strong>{progressPercent}%</strong>
         </div>
-        <span className="status-chip" data-state={snapshot.state}>
-          {statusText[snapshot.state]}
-        </span>
-      </div>
 
-      <div className="metric-row">
-        <div>
-          <span className="metric-value">{progressPercent}%</span>
-          <span className="metric-label">有效进度</span>
+        <div className="route" data-state={snapshot.state} data-vehicle={preset.visual.vehicle}>
+          <div className="route-line">
+            <span className="route-fill" style={{ width: `${snapshot.vehiclePosition * 100}%` }} />
+            {breakEvents.map((event) => (
+              <span
+                className="break-range"
+                key={event.id}
+                style={{
+                  left: `${event.position * 100}%`,
+                  width: `${Math.max(2, ((event.rangeEnd ?? event.position) - event.position) * 100)}%`,
+                }}
+              />
+            ))}
+            {reminderEvents.map((event) => (
+              <span
+                className={`event-tick ${event.type}`}
+                key={event.id}
+                title={event.label}
+                style={{ left: `${event.position * 100}%` }}
+              />
+            ))}
+            {breakEvents.map((event) => (
+              <span
+                className="station"
+                key={`${event.id}-station`}
+                title={event.label}
+                style={{ left: `${event.position * 100}%` }}
+              />
+            ))}
+            <span className="station start" />
+            <span className="station end" />
+            <span className="vehicle" aria-hidden="true">
+              {preset.visual.vehicle === "train" ? <Train size={17} /> : null}
+              {preset.visual.vehicle === "spark" ? <Sparkles size={17} /> : null}
+            </span>
+          </div>
         </div>
-        <div>
-          <span className="metric-value">{formatDuration(snapshot.remainingActiveMinutes)}</span>
-          <span className="metric-label">剩余专注</span>
-        </div>
-      </div>
 
-      <div className="route" data-state={snapshot.state} data-vehicle={preset.visual.vehicle}>
-        <div className="route-line">
-          <span className="route-fill" style={{ width: `${snapshot.vehiclePosition * 100}%` }} />
-          {breakEvents.map((event) => (
-            <span
-              className="break-range"
-              key={event.id}
-              style={{
-                left: `${event.position * 100}%`,
-                width: `${Math.max(2, ((event.rangeEnd ?? event.position) - event.position) * 100)}%`,
-              }}
-            />
-          ))}
-          {reminderEvents.map((event) => (
-            <span
-              className={`event-tick ${event.type}`}
-              key={event.id}
-              title={event.label}
-              style={{ left: `${event.position * 100}%` }}
-            />
-          ))}
-          {breakEvents.map((event) => (
-            <span
-              className="station"
-              key={`${event.id}-station`}
-              title={event.label}
-              style={{ left: `${event.position * 100}%` }}
-            />
-          ))}
-          <span className="station start" />
-          <span className="station end" />
-          <span className="vehicle" aria-hidden="true">
-            {preset.visual.vehicle === "train" ? <Train size={17} /> : null}
-            {preset.visual.vehicle === "spark" ? <Sparkles size={17} /> : null}
-          </span>
+        <div className="service-footline">
+          <span>{nextStopText}</span>
+          <span>{formatDuration(snapshot.remainingActiveMinutes)}</span>
         </div>
       </div>
 
-      <div className="journey-status">
-        <div>
-          <Clock3 size={16} />
-          <span>
-            {snapshot.activeBreak
-              ? `${snapshot.activeBreak.label} 到 ${snapshot.activeBreak.endsAt}`
-              : snapshot.nextBreak
-                ? `下一站 ${snapshot.nextBreak.label} ${snapshot.nextBreak.startsAt}`
-                : "直达终点"}
-          </span>
-        </div>
-        <div>
-          <Droplets size={16} />
-          <span>
-            {snapshot.nextReminder
-              ? `${reminderLabel(snapshot.nextReminder.kind)} ${snapshot.nextReminder.dueAtLabel}`
-              : "暂无提醒"}
-          </span>
-        </div>
-      </div>
+      {expanded ? (
+        <div className="island-expanded-panel" onClick={(event) => event.stopPropagation()}>
+          <div className="metric-row">
+            <div>
+              <span className="metric-value">{progressPercent}%</span>
+              <span className="metric-label">运行进度</span>
+            </div>
+            <div>
+              <span className="metric-value">{formatDuration(snapshot.remainingActiveMinutes)}</span>
+              <span className="metric-label">剩余有效里程</span>
+            </div>
+          </div>
 
-      <div className="widget-actions">
-        <button className="primary-action" type="button" onClick={onPauseToggle}>
-          {paused ? <Play size={17} /> : <Pause size={17} />}
-          {paused ? "继续" : "暂停"}
-        </button>
-        <button type="button" onClick={onSyncNow}>
-          <RotateCcw size={17} />
-          现在开始
-        </button>
-      </div>
+          <div className="journey-status">
+            <div>
+              <Clock3 size={16} />
+              <span>{nextStopText}</span>
+            </div>
+            <div>
+              <Droplets size={16} />
+              <span>{reminderText}</span>
+            </div>
+          </div>
+
+          <div className="widget-actions">
+            <button type="button" onClick={(event) => runAction(event, onOpenPresets)}>
+              <List size={17} />
+              班次
+            </button>
+            <button type="button" onClick={(event) => runAction(event, onOpenSettings)}>
+              <SlidersHorizontal size={17} />
+              配置
+            </button>
+            <button type="button" onClick={(event) => runAction(event, onRequestNotifications)}>
+              {notificationsEnabled ? <Bell size={17} /> : <BellOff size={17} />}
+              通知
+            </button>
+            {isDesktopShell ? (
+              <>
+                <button type="button" onClick={(event) => runAction(event, () => onDesktopWindowCommand("minimize"))}>
+                  <Minus size={17} />
+                  最小化
+                </button>
+                <button type="button" onClick={(event) => runAction(event, () => onDesktopWindowCommand("close"))}>
+                  <X size={17} />
+                  关闭
+                </button>
+              </>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
     </section>
   );
+}
+
+function serviceCode(preset: JourneyPreset) {
+  const seed = [...preset.id, ...preset.name].reduce((sum, char) => sum + char.charCodeAt(0), 0);
+  const prefix = preset.visual.vehicle === "spark" ? "C" : preset.visual.vehicle === "dot" ? "D" : "G";
+  return `${prefix}${(seed % 900) + 100}次`;
 }
 
 type EditorPanelProps = {
@@ -560,19 +594,19 @@ function EditorPanel({
   const standRule = preset.reminders.find((item) => item.kind === "stand");
 
   return (
-    <section className="editor-panel" aria-label="Preset editor">
+    <section className="editor-panel" aria-label="Service editor">
       <div className="panel-heading">
-        <span>配置</span>
+        <span>班次配置</span>
         <span>已本地保存</span>
       </div>
 
       <label className="field">
-        <span>名称</span>
+        <span>班次名</span>
         <input value={preset.name} onChange={(event) => onPatch({ name: event.target.value })} />
       </label>
 
       <label className="field">
-        <span>描述</span>
+        <span>运行备注</span>
         <input
           value={preset.description}
           onChange={(event) => onPatch({ description: event.target.value })}
@@ -581,7 +615,7 @@ function EditorPanel({
 
       <div className="field-grid">
         <label className="field">
-          <span>开始</span>
+          <span>发车</span>
           <input
             type="time"
             value={preset.startsAt}
@@ -589,7 +623,7 @@ function EditorPanel({
           />
         </label>
         <label className="field">
-          <span>结束</span>
+          <span>抵达</span>
           <input
             type="time"
             value={preset.endsAt}
