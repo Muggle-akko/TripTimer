@@ -439,6 +439,7 @@ export function App() {
       >
         <PresetPanel
           lines={lines}
+          now={now}
           presets={presets}
           selectedLineId={selectedLine.id}
           selectedId={selectedPreset.id}
@@ -524,6 +525,7 @@ function Sheet({ children, open, title, onClose }: SheetProps) {
 
 type PresetPanelProps = {
   lines: JourneyLine[];
+  now: Date;
   presets: JourneyPreset[];
   selectedLineId: string;
   selectedId: string;
@@ -538,6 +540,7 @@ type PresetPanelProps = {
 
 function PresetPanel({
   lines,
+  now,
   presets,
   selectedLineId,
   selectedId,
@@ -591,10 +594,13 @@ function PresetPanel({
         <div className="preset-list">
           {linePresets.map((preset) => {
             const code = serviceCode(preset);
+            const presetSnapshot = createSnapshot(preset, now);
+            const progressPercent = Math.round(presetSnapshot.effectiveProgress * 100);
 
             return (
               <button
                 className="preset-item"
+                data-state={presetSnapshot.state}
                 data-selected={preset.id === selectedId}
                 key={preset.id}
                 type="button"
@@ -607,7 +613,7 @@ function PresetPanel({
                   <small>{preset.description}</small>
                 </span>
                 <span className="preset-time">
-                  <small>发车</small>
+                  <small className="preset-state">{statusText[presetSnapshot.state]} · {progressPercent}%</small>
                   <strong>{preset.startsAt}</strong>
                   <small>抵达 {preset.endsAt}</small>
                 </span>

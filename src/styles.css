@@ -725,6 +725,10 @@ button:focus-visible {
   background: color-mix(in srgb, var(--accent) 18%, rgba(255, 255, 255, 0.055));
 }
 
+.preset-item[data-state="active"] .preset-code {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
 .preset-code {
   display: inline-grid;
   place-items: center;
@@ -780,6 +784,22 @@ button:focus-visible {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 18px;
   font-weight: 840;
+}
+
+.preset-state {
+  color: color-mix(in srgb, var(--accent) 44%, #f8faf5) !important;
+}
+
+.preset-item[data-state="upcoming"] .preset-state {
+  color: rgba(248, 250, 245, 0.58) !important;
+}
+
+.preset-item[data-state="resting"] .preset-state {
+  color: #f3cc75 !important;
+}
+
+.preset-item[data-state="complete"] .preset-state {
+  color: rgba(248, 250, 245, 0.42) !important;
 }
 
 .empty-state {
