@@ -86,6 +86,7 @@ npm run test:time
 - Live document title and desktop tray tooltip with service progress/status
 - Desktop global shortcut for show/hide: `Command/Windows + Shift + Space`
 - Desktop window width syncs with the compact width setting
+- Manual desktop window resize writes back to the compact width setting
 - Desktop window position persistence after moving the floating window
 
 ## Iteration Reports
@@ -98,9 +99,8 @@ Use the current React app as the shared UI core.
 
 Recommended desktop sequence:
 
-1. Persist expanded/collapsed floating-window height and position.
-2. Evaluate transparent window support per platform.
-3. Keep Electron as fallback if platform-specific window behavior needs faster iteration.
+1. Evaluate transparent window support per platform.
+2. Keep Electron as fallback if platform-specific window behavior needs faster iteration.
 
 ## Visual Roadmap
 

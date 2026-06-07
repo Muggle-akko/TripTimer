@@ -333,6 +333,13 @@ V1.20 adds native desktop notifications:
 - Browser builds keep the Web Notification path as a fallback.
 - Desktop startup syncs the native notification permission state into the island action.
 
+V1.21 remembers manual desktop resizing:
+
+- The desktop shell listens for manual window resize events.
+- Resized physical width is converted back to logical width using the current window scale factor.
+- The resulting width is clamped to the same `340-560px` range as the configuration slider and saved to the selected service.
+- Height remains state-driven so collapsed, expanded, and sheet layouts stay visually stable.
+
 Remaining desktop work:
 
 - Platform-specific transparent-window QA.

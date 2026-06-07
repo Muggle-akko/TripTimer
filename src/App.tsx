@@ -81,6 +81,10 @@ function formatWeatherUpdatedAt(updatedAt: string) {
   return `${formatClock(date.getHours() * 60 + date.getMinutes())}更新`;
 }
 
+function clampDesktopWidth(width: number) {
+  return Math.min(560, Math.max(340, Math.round(width / 10) * 10));
+}
+
 export function App() {
   const initialWeatherReport = useMemo(() => loadWeatherReport(), []);
   const [presets, setPresets] = useState<JourneyPreset[]>(() => loadPresets());
@@ -115,6 +119,7 @@ export function App() {
   );
   const lastNotificationKey = useRef<string>("");
   const desktopResizeTimer = useRef<number>();
+  const desktopManualResizeTimer = useRef<number>();
   const importInputRef = useRef<HTMLInputElement>(null);
 
   const selectedLine = lines.find((line) => line.id === selectedLineId) ?? lines[0] ?? defaultLines[0];
@@ -311,6 +316,68 @@ export function App() {
       unlisten?.();
     };
   }, [isDesktopShell]);
+
+  useEffect(() => {
+    if (!isDesktopShell) {
+      return;
+    }
+
+    let unlisten: (() => void) | undefined;
+    let cancelled = false;
+
+    async function syncManualDesktopResize() {
+      try {
+        const { getCurrentWindow } = await import("@tauri-apps/api/window");
+        const currentWindow = getCurrentWindow();
+
+        unlisten = await currentWindow.onResized(({ payload }) => {
+          if (cancelled) {
+            return;
+          }
+
+          window.clearTimeout(desktopManualResizeTimer.current);
+          desktopManualResizeTimer.current = window.setTimeout(async () => {
+            try {
+              const scaleFactor = await currentWindow.scaleFactor();
+              const logicalWidth = Math.round(payload.width / scaleFactor);
+              const nextWidth = clampDesktopWidth(logicalWidth);
+
+              if (Math.abs(nextWidth - selectedPreset.visual.compactWidth) < 10) {
+                return;
+              }
+
+              setPresets((items) =>
+                items.map((item) =>
+                  item.id === selectedPreset.id
+                    ? {
+                        ...item,
+                        visual: {
+                          ...item.visual,
+                          compactWidth: nextWidth,
+                        },
+                      }
+                    : item
+                )
+              );
+            } catch {
+              // Manual resize memory is an enhancement; slider-based width control remains available.
+            }
+          }, 260);
+        });
+      } catch {
+        setToast("桌面窗口缩放同步不可用");
+        window.setTimeout(() => setToast(null), 2500);
+      }
+    }
+
+    syncManualDesktopResize();
+
+    return () => {
+      cancelled = true;
+      unlisten?.();
+      window.clearTimeout(desktopManualResizeTimer.current);
+    };
+  }, [isDesktopShell, selectedPreset.id, selectedPreset.visual.compactWidth]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 1000);
