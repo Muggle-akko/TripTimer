@@ -47,6 +47,7 @@ npm run desktop:dev
 - Compact width setting for future floating-window use
 - Tauri v2 desktop shell scaffold
 - Always-on-top, frameless, resizable desktop window config
+- Transparent macOS floating window config for the island shell
 - Tauri-only window minimize/close controls
 - Desktop window width syncs with the compact width setting
 
