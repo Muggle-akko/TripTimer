@@ -33,6 +33,7 @@ fn main() {
                 }
             }
         })
+        .invoke_handler(tauri::generate_handler![update_tray_tooltip])
         .run(tauri::generate_context!())
         .expect("error while running Time Journey");
 }
@@ -80,4 +81,14 @@ fn toggle_main_window<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
             let _ = window.set_always_on_top(true);
         }
     }
+}
+
+#[tauri::command]
+fn update_tray_tooltip(app: tauri::AppHandle, tooltip: String) -> Result<(), String> {
+    if let Some(tray) = app.tray_by_id("time-journey-tray") {
+        tray.set_tooltip(Some(tooltip.as_str()))
+            .map_err(|error| error.to_string())?;
+    }
+
+    Ok(())
 }

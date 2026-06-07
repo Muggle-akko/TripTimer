@@ -125,10 +125,49 @@ export function App() {
     () => createSnapshot(selectedPreset, now),
     [selectedPreset, now]
   );
+  const titleProgress = Math.round(snapshot.effectiveProgress * 100);
+  const serviceSummary = useMemo(
+    () => `${titleProgress}% · ${serviceCode(selectedPreset)} · ${statusText[snapshot.state]}`,
+    [selectedPreset, snapshot.state, titleProgress]
+  );
+  const desktopTooltip = useMemo(
+    () => `${selectedPreset.name} · ${serviceSummary}`,
+    [selectedPreset.name, serviceSummary]
+  );
 
   useEffect(() => {
     savePresets(presets);
   }, [presets]);
+
+  useEffect(() => {
+    document.title = `${serviceSummary} · Time Journey`;
+  }, [serviceSummary]);
+
+  useEffect(() => {
+    if (!isDesktopShell) {
+      return;
+    }
+
+    let cancelled = false;
+
+    async function syncTrayTooltip() {
+      try {
+        const { invoke } = await import("@tauri-apps/api/core");
+
+        if (!cancelled) {
+          await invoke("update_tray_tooltip", { tooltip: desktopTooltip });
+        }
+      } catch {
+        // The web build has no tray, and the desktop shell can keep running without this hint.
+      }
+    }
+
+    syncTrayTooltip();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [desktopTooltip, isDesktopShell]);
 
   useEffect(() => {
     saveLines(lines);

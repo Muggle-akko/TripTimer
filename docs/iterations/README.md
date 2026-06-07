@@ -28,3 +28,4 @@ Each UI-facing commit should include:
 - [V21 Overnight Service Labels](2026-06-08-v21-overnight-labels.md)
 - [V22 Weather Cache](2026-06-08-v22-weather-cache.md)
 - [V23 Weather Cache Reset](2026-06-08-v23-weather-cache-reset.md)
+- [V24 Live System Hints](2026-06-08-v24-live-system-hints.md)

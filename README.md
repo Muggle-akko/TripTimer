@@ -79,6 +79,7 @@ npm run test:time
 - Tauri-only window minimize/close controls
 - Tauri system tray with show/hide toggle and quit menu
 - Desktop close hides the floating window to the tray instead of quitting
+- Live document title and desktop tray tooltip with service progress/status
 - Desktop window width syncs with the compact width setting
 - Desktop window position persistence after moving the floating window
 

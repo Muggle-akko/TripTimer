@@ -299,6 +299,12 @@ V1.15 makes weather-follow mode reversible:
 - Clearing the cache returns weather follow mode to `等待同步` without changing the user's selected weather setting.
 - The control keeps automatic ambience optional and reversible, matching the minimal/scenic toggle philosophy.
 
+V1.16 adds system-level progress hints:
+
+- The browser document title now reflects current progress, train code, and service state.
+- The Tauri tray tooltip uses the current service name plus the same progress/status summary.
+- The hidden-to-tray desktop workflow keeps a small sense of journey state even when the floating island is not visible.
+
 Remaining desktop work:
 
 - Native reminder notifications.
