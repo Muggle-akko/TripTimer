@@ -372,6 +372,12 @@ V1.26 adds custom recurring reminders:
 - Custom reminders receive stable ids so timeline labels and notification de-duplication do not collide.
 - Import, storage migration, and the time engine all preserve custom reminder rules.
 
+V1.27 adds quick reminder templates:
+
+- The hidden configuration sheet exposes small custom reminder templates for `护眼`, `呼吸`, and `复盘`.
+- Templates create ordinary custom reminder rows, so users can still rename, disable, delete, or tune intervals after insertion.
+- The templates reduce setup friction without adding controls to the collapsed island.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA.

@@ -71,6 +71,7 @@ npm run test:weather
 - Effective progress excluding break time
 - Water and stand reminder intervals with editable display names
 - Custom recurring reminders in addition to the default water/stand suggestions
+- Quick custom reminder templates for eye rest, breathing, and review
 - Next reminder label on the route
 - Minimal, rail, and scenic visual modes
 - Scenic density control: off, small station, or village ambience

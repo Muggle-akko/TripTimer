@@ -81,8 +81,14 @@ const weatherControlText: Record<WeatherMode, string> = {
   fog: "薄雾",
   auto: "跟随",
 };
+const reminderTemplates = [
+  { label: "护眼", everyMinutes: 20 },
+  { label: "呼吸", everyMinutes: 30 },
+  { label: "复盘", everyMinutes: 60 },
+] as const;
 
 type ResolvedWeatherLayer = WeatherLayer | "off";
+type ReminderTemplate = (typeof reminderTemplates)[number];
 
 function formatWeatherReportText(report: WeatherReport, withUpdatedAt = false) {
   const temperatureText = report.temperature === undefined ? "" : ` · ${report.temperature}C`;
@@ -596,15 +602,15 @@ export function App() {
     });
   }
 
-  function addReminder() {
+  function addReminder(template?: ReminderTemplate) {
     patchSelectedPreset({
       reminders: [
         ...selectedPreset.reminders,
         {
           id: crypto.randomUUID(),
           kind: "custom",
-          label: "新提醒",
-          everyMinutes: 60,
+          label: template?.label ?? "新提醒",
+          everyMinutes: template?.everyMinutes ?? 60,
           enabled: true,
         },
       ],
@@ -1587,7 +1593,7 @@ type EditorPanelProps = {
   onAddCheckpoint: () => void;
   onUpdateCheckpoint: (id: string, patch: Partial<Checkpoint>) => void;
   onRemoveCheckpoint: (id: string) => void;
-  onAddReminder: () => void;
+  onAddReminder: (template?: ReminderTemplate) => void;
   onUpdateReminder: (
     id: string,
     patch: { label?: string; everyMinutes?: number; enabled?: boolean }
@@ -1802,7 +1808,7 @@ function EditorPanel({
           <button
             className="icon-button small"
             type="button"
-            onClick={onAddReminder}
+            onClick={() => onAddReminder()}
             title="添加"
             aria-label="添加自定义提醒"
           >
@@ -1838,6 +1844,14 @@ function EditorPanel({
             />
           );
         })}
+        <div className="reminder-templates">
+          {reminderTemplates.map((template) => (
+            <button key={template.label} type="button" onClick={() => onAddReminder(template)}>
+              <Plus size={14} />
+              {template.label} · {template.everyMinutes}m
+            </button>
+          ))}
+        </div>
       </section>
 
       <section className="editor-section">

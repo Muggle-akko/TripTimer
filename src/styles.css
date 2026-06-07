@@ -1207,6 +1207,21 @@ input[type="range"] {
   grid-template-columns: 42px minmax(88px, 1fr) 74px 34px 28px;
 }
 
+.reminder-templates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.reminder-templates button {
+  min-height: 30px;
+  padding: 0 9px;
+  border-color: rgba(32, 36, 31, 0.1);
+  background: color-mix(in srgb, var(--accent, #2f6f5e) 6%, #ffffff);
+  color: #3f463d;
+  font-size: 12px;
+}
+
 .reminder-name {
   display: flex;
   align-items: center;

@@ -39,3 +39,4 @@ Each UI-facing commit should include:
 - [V32 Compact Weather Glyph](2026-06-08-v32-compact-weather-glyph.md)
 - [V33 Weather Smoke Coverage](2026-06-08-v33-weather-smoke-coverage.md)
 - [V34 Custom Recurring Reminders](2026-06-08-v34-custom-recurring-reminders.md)
+- [V35 Reminder Templates](2026-06-08-v35-reminder-templates.md)
