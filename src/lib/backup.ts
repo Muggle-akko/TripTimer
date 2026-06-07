@@ -24,7 +24,7 @@ type BackupInput = Record<string, unknown>;
 
 const vehicles = ["train", "dot", "spark"] as const;
 const visualModes: VisualMode[] = ["rail", "orbit", "calm", "scenic"];
-const weatherModes: WeatherMode[] = ["off", "rain", "auto"];
+const weatherModes: WeatherMode[] = ["off", "rain", "snow", "fog", "auto"];
 const sceneryModes: SceneryMode[] = ["off", "low", "full"];
 const motionModes: MotionMode[] = ["normal", "quiet"];
 

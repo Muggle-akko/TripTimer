@@ -1,8 +1,11 @@
 import {
   Bell,
   BellOff,
+  CloudFog,
   CloudOff,
   CloudRain,
+  CloudSun,
+  Cloudy,
   Clock3,
   Copy,
   Download,
@@ -13,6 +16,7 @@ import {
   Plus,
   RotateCcw,
   SlidersHorizontal,
+  Snowflake,
   Sparkles,
   Train,
   Trash2,
@@ -34,7 +38,7 @@ import {
   reminderLabel,
 } from "./lib/time";
 import { fetchLocalWeather } from "./lib/weather";
-import type { WeatherReport } from "./lib/weather";
+import type { WeatherLayer, WeatherReport } from "./lib/weather";
 import {
   clearWeatherReport,
   loadDesktopWindowPosition,
@@ -52,7 +56,7 @@ import {
   saveSelectedPresetId,
   saveWeatherReport,
 } from "./lib/storage";
-import { BreakWindow, Checkpoint, JourneyLine, JourneyPreset, ReminderKind, VisualConfig } from "./types";
+import { BreakWindow, Checkpoint, JourneyLine, JourneyPreset, ReminderKind, VisualConfig, WeatherMode } from "./types";
 
 const accentSwatches = ["#2f6f5e", "#e85d4f", "#267c8d", "#d59a22", "#6b5b95", "#222222"];
 type WeatherSyncStatus = "idle" | "loading" | "ready" | "error";
@@ -63,6 +67,21 @@ const statusText = {
   resting: "停靠中",
   complete: "已抵达",
 };
+const manualWeatherText: Record<Exclude<WeatherMode, "auto">, string> = {
+  off: "",
+  rain: "手动小雨",
+  snow: "手动小雪",
+  fog: "手动薄雾",
+};
+const weatherControlText: Record<WeatherMode, string> = {
+  off: "无天气",
+  rain: "小雨",
+  snow: "小雪",
+  fog: "薄雾",
+  auto: "跟随",
+};
+
+type ResolvedWeatherLayer = WeatherLayer | "off";
 
 function formatWeatherReportText(report: WeatherReport, withUpdatedAt = false) {
   const temperatureText = report.temperature === undefined ? "" : ` · ${report.temperature}C`;
@@ -79,6 +98,50 @@ function formatWeatherUpdatedAt(updatedAt: string) {
   }
 
   return `${formatClock(date.getHours() * 60 + date.getMinutes())}更新`;
+}
+
+function resolveWeatherLayer(setting: WeatherMode, report: WeatherReport | null): ResolvedWeatherLayer {
+  if (setting === "auto") {
+    return report?.layer ?? "off";
+  }
+
+  return setting;
+}
+
+function formatManualWeatherText(layer: ResolvedWeatherLayer) {
+  if (layer === "rain" || layer === "snow" || layer === "fog") {
+    return manualWeatherText[layer];
+  }
+
+  return "";
+}
+
+function weatherIcon(layer: ResolvedWeatherLayer | WeatherMode, size = 16) {
+  if (layer === "rain") {
+    return <CloudRain size={size} />;
+  }
+
+  if (layer === "snow") {
+    return <Snowflake size={size} />;
+  }
+
+  if (layer === "fog") {
+    return <CloudFog size={size} />;
+  }
+
+  if (layer === "cloud") {
+    return <Cloudy size={size} />;
+  }
+
+  if (layer === "clear") {
+    return <CloudSun size={size} />;
+  }
+
+  if (layer === "auto") {
+    return <MapPin size={size} />;
+  }
+
+  return <CloudOff size={size} />;
 }
 
 function clampDesktopWidth(width: number) {
@@ -1217,12 +1280,11 @@ function JourneyWidget({
   const visualMode = preset.visual.mode ?? "rail";
   const isOvernight = isOvernightService(preset);
   const weatherSetting = preset.visual.weather ?? "off";
-  const weatherMode =
-    weatherSetting === "auto" ? (weatherReport?.layer === "rain" ? "rain" : "off") : weatherSetting;
+  const weatherLayer = resolveWeatherLayer(weatherSetting, weatherReport);
   const sceneryMode = preset.visual.scenery ?? (visualMode === "scenic" ? "low" : "off");
   const motionMode = preset.visual.motion ?? "normal";
   const showScenery = visualMode === "scenic" && sceneryMode !== "off";
-  const showWeather = weatherMode === "rain" && visualMode !== "calm";
+  const showWeather = weatherLayer !== "off" && weatherLayer !== "clear" && visualMode !== "calm";
   const progressPercent = Math.round(snapshot.effectiveProgress * 100);
   const breakEvents = snapshot.events.filter((event) => event.type === "break");
   const markerEvents = snapshot.events.filter((event) => event.type !== "break");
@@ -1245,9 +1307,7 @@ function JourneyWidget({
       ? weatherReport
         ? formatWeatherReportText(weatherReport)
         : "本地天气待同步"
-      : weatherMode === "rain"
-        ? "手动小雨"
-        : "";
+      : formatManualWeatherText(weatherLayer);
 
   function runAction(event: React.MouseEvent<HTMLButtonElement>, action: () => void) {
     event.stopPropagation();
@@ -1276,7 +1336,7 @@ function JourneyWidget({
       }
       data-mode={visualMode}
       data-motion={motionMode}
-      data-weather={weatherMode}
+      data-weather={weatherLayer}
       data-weather-setting={weatherSetting}
       data-scenery={sceneryMode}
       aria-label="Train service progress"
@@ -1313,7 +1373,7 @@ function JourneyWidget({
           data-mode={visualMode}
           data-state={snapshot.state}
           data-vehicle={preset.visual.vehicle}
-          data-weather={weatherMode}
+          data-weather={weatherLayer}
           data-weather-setting={weatherSetting}
           data-scenery={sceneryMode}
         >
@@ -1333,7 +1393,7 @@ function JourneyWidget({
                   ) : null}
                 </>
               ) : null}
-              {showWeather ? <span className="weather-rain" /> : null}
+              {showWeather ? <span className={`weather-layer weather-${weatherLayer}`} /> : null}
             </div>
           ) : null}
           <div className="route-line">
@@ -1414,7 +1474,7 @@ function JourneyWidget({
             </div>
             {weatherText ? (
               <div>
-                {weatherMode === "rain" ? <CloudRain size={16} /> : <CloudOff size={16} />}
+                {weatherIcon(weatherLayer)}
                 <span>{weatherText}</span>
               </div>
             ) : null}
@@ -1803,15 +1863,15 @@ function EditorPanel({
         <div className="appearance-control">
           <span>天气</span>
           <div className="segmented">
-            {(["off", "rain", "auto"] as const).map((weather) => (
+            {(["off", "rain", "snow", "fog", "auto"] as WeatherMode[]).map((weather) => (
               <button
                 key={weather}
                 type="button"
                 data-selected={(preset.visual.weather ?? "off") === weather}
                 onClick={() => onPatchVisual({ weather })}
               >
-                {weather === "off" ? <CloudOff size={16} /> : weather === "rain" ? <CloudRain size={16} /> : <MapPin size={16} />}
-                {weather === "off" ? "无天气" : weather === "rain" ? "小雨" : "跟随"}
+                {weatherIcon(weather)}
+                {weatherControlText[weather]}
               </button>
             ))}
           </div>

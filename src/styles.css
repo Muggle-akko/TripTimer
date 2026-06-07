@@ -381,7 +381,7 @@ button:focus-visible {
 .scenery-tree,
 .scenery-house,
 .scenery-station-mini,
-.weather-rain {
+.weather-layer {
   position: absolute;
   display: block;
 }
@@ -473,22 +473,58 @@ button:focus-visible {
   opacity: 0;
 }
 
-.weather-rain {
+.weather-layer {
   inset: -2px 0 auto;
-  display: none;
   height: 26px;
+  overflow: hidden;
+  opacity: 0.42;
+}
+
+.weather-rain {
   background-image: repeating-linear-gradient(
     105deg,
     rgba(177, 213, 221, 0.52) 0 1px,
     transparent 1px 9px
   );
-  opacity: 0;
   animation: rainDrift 880ms linear infinite;
 }
 
-.route[data-weather="rain"] .weather-rain {
-  display: block;
+.weather-snow {
+  background-image:
+    radial-gradient(circle, rgba(244, 248, 255, 0.82) 0 1.2px, transparent 1.4px),
+    radial-gradient(circle, rgba(244, 248, 255, 0.58) 0 1px, transparent 1.2px);
+  background-position:
+    0 0,
+    12px 8px;
+  background-size:
+    24px 18px,
+    28px 22px;
+  opacity: 0.48;
+  animation: snowDrift 3600ms linear infinite;
+}
+
+.weather-fog {
+  top: 2px;
+  height: 24px;
+  background-image: repeating-linear-gradient(
+    0deg,
+    transparent 0 5px,
+    rgba(230, 236, 232, 0.3) 5px 7px,
+    transparent 7px 12px
+  );
   opacity: 0.5;
+  filter: blur(0.4px);
+  animation: fogDrift 7200ms ease-in-out infinite alternate;
+}
+
+.weather-cloud {
+  top: -4px;
+  height: 24px;
+  background:
+    radial-gradient(circle at 18% 70%, rgba(238, 242, 237, 0.24) 0 8px, transparent 9px),
+    radial-gradient(circle at 44% 58%, rgba(238, 242, 237, 0.18) 0 11px, transparent 12px),
+    radial-gradient(circle at 78% 72%, rgba(238, 242, 237, 0.2) 0 9px, transparent 10px);
+  opacity: 0.6;
 }
 
 .route[data-mode="calm"] .route-scenery {
@@ -570,9 +606,20 @@ button:focus-visible {
   animation: none;
 }
 
+.journey-widget[data-motion="quiet"] .weather-layer {
+  opacity: 0.32;
+}
+
 .journey-widget[data-motion="quiet"] .weather-rain {
-  opacity: 0.28;
   animation-duration: 1800ms;
+}
+
+.journey-widget[data-motion="quiet"] .weather-snow {
+  animation-duration: 5200ms;
+}
+
+.journey-widget[data-motion="quiet"] .weather-fog {
+  animation-duration: 11000ms;
 }
 
 .journey-widget[data-motion="quiet"] .island-expanded-panel {
@@ -1437,6 +1484,28 @@ input[type="range"] {
   }
   to {
     background-position: 13px 18px;
+  }
+}
+
+@keyframes snowDrift {
+  from {
+    background-position:
+      0 -8px,
+      12px 0;
+  }
+  to {
+    background-position:
+      14px 28px,
+      2px 34px;
+  }
+}
+
+@keyframes fogDrift {
+  from {
+    background-position: -18px 0;
+  }
+  to {
+    background-position: 18px 0;
   }
 }
 

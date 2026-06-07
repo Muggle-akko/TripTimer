@@ -32,7 +32,7 @@ export type Checkpoint = {
 
 export type VisualMode = "rail" | "orbit" | "calm" | "scenic";
 
-export type WeatherMode = "off" | "rain" | "auto";
+export type WeatherMode = "off" | "rain" | "snow" | "fog" | "auto";
 
 export type SceneryMode = "off" | "low" | "full";
 

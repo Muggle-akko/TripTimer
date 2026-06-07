@@ -68,7 +68,7 @@ npm run test:time
 - Minimal, rail, and scenic visual modes
 - Scenic density control: off, small station, or village ambience
 - Motion comfort control: standard or quiet animation per service
-- Optional light rain layer for scenic mode
+- Optional weather ambience layers: rain, snow, fog, and local-weather follow
 - Optional local-weather follow mode with explicit manual sync before location access
 - Recent local-weather sync cache so refreshes keep the `跟随` ambience for a short window
 - Weather cache reset from the hidden configuration sheet
@@ -113,4 +113,5 @@ Recommended desktop sequence:
 - V22 keeps the latest successful local-weather report in localStorage for two hours, so refreshing the floating window preserves the current ambience without immediately asking the user to sync again.
 - V23 adds a compact cache reset control beside weather sync, keeping automatic ambience reversible from the configuration sheet.
 - V25 adds per-service motion comfort control, so scenic/weather ambience can be softened for overnight or low-distraction use.
+- V31 expands weather ambience from rain-only to rain, snow, fog, cloud, and clear local-weather states while keeping manual location sync.
 - All scenic and weather effects should be toggleable so the floating window can stay quiet during work.

@@ -347,6 +347,13 @@ V1.22 verifies desktop release build:
 - This validates packaging-level integration of the React app, Tauri shell, global shortcut plugin, tray behavior, and notification plugin.
 - Manual visual QA is still needed to inspect real transparent-window appearance on macOS and future target platforms.
 
+V1.23 expands weather ambience:
+
+- Weather reporting now resolves Open-Meteo current conditions into `clear`, `cloud`, `fog`, `rain`, or `snow` layers.
+- Manual weather controls include off, rain, snow, fog, and local follow mode.
+- The floating island renders subtle rail-side ambience for rain, snow, fog, and cloud while keeping clear weather visually quiet.
+- Minimal mode suppresses environment layers even when a weather setting is active, preserving a low-distraction display.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA.

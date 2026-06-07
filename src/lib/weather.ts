@@ -1,4 +1,4 @@
-export type WeatherLayer = "clear" | "rain";
+export type WeatherLayer = "clear" | "cloud" | "fog" | "rain" | "snow";
 
 export type WeatherReport = {
   layer: WeatherLayer;
@@ -23,6 +23,9 @@ type OpenMeteoResponse = {
 const rainyWeatherCodes = new Set([
   51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99,
 ]);
+const snowyWeatherCodes = new Set([71, 73, 75, 77, 85, 86]);
+const foggyWeatherCodes = new Set([45, 48]);
+const cloudyWeatherCodes = new Set([1, 2, 3]);
 
 export async function fetchLocalWeather(): Promise<WeatherReport> {
   const coordinates = await requestCoordinates();
@@ -46,18 +49,67 @@ export async function fetchLocalWeather(): Promise<WeatherReport> {
     throw new Error("Weather response is missing current conditions");
   }
 
+  const temperature = typeof current.temperature_2m === "number" ? Math.round(current.temperature_2m) : undefined;
   const precipitation = Number(current.precipitation ?? current.rain ?? 0);
   const weatherCode = typeof current.weather_code === "number" ? current.weather_code : undefined;
-  const layer = weatherCode && rainyWeatherCodes.has(weatherCode) ? "rain" : precipitation > 0 ? "rain" : "clear";
+  const layer = resolveWeatherLayer(weatherCode, precipitation, temperature);
 
   return {
     layer,
-    label: layer === "rain" ? "本地有雨" : "本地无雨",
-    temperature: typeof current.temperature_2m === "number" ? Math.round(current.temperature_2m) : undefined,
+    label: weatherLayerLabel(layer),
+    temperature,
     weatherCode,
     precipitation,
     updatedAt: new Date().toISOString(),
   };
+}
+
+function resolveWeatherLayer(
+  weatherCode: number | undefined,
+  precipitation: number,
+  temperature: number | undefined
+): WeatherLayer {
+  if (weatherCode && snowyWeatherCodes.has(weatherCode)) {
+    return "snow";
+  }
+
+  if (weatherCode && foggyWeatherCodes.has(weatherCode)) {
+    return "fog";
+  }
+
+  if (weatherCode && rainyWeatherCodes.has(weatherCode)) {
+    return temperature !== undefined && temperature <= 1 ? "snow" : "rain";
+  }
+
+  if (precipitation > 0) {
+    return temperature !== undefined && temperature <= 1 ? "snow" : "rain";
+  }
+
+  if (weatherCode && cloudyWeatherCodes.has(weatherCode)) {
+    return "cloud";
+  }
+
+  return "clear";
+}
+
+function weatherLayerLabel(layer: WeatherLayer) {
+  if (layer === "rain") {
+    return "本地有雨";
+  }
+
+  if (layer === "snow") {
+    return "本地有雪";
+  }
+
+  if (layer === "fog") {
+    return "本地有雾";
+  }
+
+  if (layer === "cloud") {
+    return "本地多云";
+  }
+
+  return "本地晴朗";
 }
 
 function requestCoordinates(): Promise<GeolocationCoordinates> {

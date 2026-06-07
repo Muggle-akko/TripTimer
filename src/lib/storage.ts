@@ -10,7 +10,7 @@ const EXPANDED_STATE_KEY = "time-journey.isExpanded.v1";
 const DESKTOP_POSITION_KEY = "time-journey.desktopPosition.v1";
 const WEATHER_REPORT_KEY = "time-journey.weatherReport.v1";
 const WEATHER_REPORT_MAX_AGE_MS = 2 * 60 * 60 * 1000;
-const WEATHER_LAYERS = new Set<WeatherLayer>(["clear", "rain"]);
+const WEATHER_LAYERS = new Set<WeatherLayer>(["clear", "cloud", "fog", "rain", "snow"]);
 
 export type DesktopWindowPosition = {
   x: number;
