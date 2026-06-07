@@ -193,6 +193,15 @@ button:hover {
   transform: translateY(-1px);
 }
 
+button:focus {
+  outline: none;
+}
+
+button:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent, #2f6f5e) 22%, transparent);
+  outline-offset: 2px;
+}
+
 .icon-button {
   width: 36px;
   min-width: 36px;

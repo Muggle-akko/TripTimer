@@ -215,6 +215,7 @@ export function App() {
       style={
         {
           "--app-accent": selectedPreset.visual.accent,
+          "--accent": selectedPreset.visual.accent,
           "--compact-width": `${selectedPreset.visual.compactWidth}px`,
         } as React.CSSProperties
       }
