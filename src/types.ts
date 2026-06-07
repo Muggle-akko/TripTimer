@@ -34,11 +34,14 @@ export type VisualMode = "rail" | "orbit" | "calm" | "scenic";
 
 export type WeatherMode = "off" | "rain";
 
+export type SceneryMode = "off" | "low" | "full";
+
 export type VisualConfig = {
   accent: string;
   vehicle: "train" | "dot" | "spark";
   mode: VisualMode;
   weather: WeatherMode;
+  scenery: SceneryMode;
   compactWidth: number;
 };
 

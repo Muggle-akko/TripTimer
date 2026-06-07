@@ -243,6 +243,14 @@ V1.7 makes backup import safer:
 - Users choose a JSON file, review imported route and service counts, then explicitly confirm.
 - Canceling the preview leaves the existing lines and train services untouched.
 
+V1.8 improves scenic and weather controls:
+
+- Visual settings now separate style, vehicle, scenery density, and weather ambience.
+- Scenery can be turned off, set to a small-station treatment, or expanded into a small village layer.
+- The compact island can show a tiny train, station/house/tree decoration, and subtle rain without exposing those controls on the main surface.
+- Reminder ticks are visually retained but no longer produce repeated accessible text noise.
+- Weather remains a manual ambience setting in V1.8; automatic region-weather switching is a future permissioned integration.
+
 Remaining desktop work:
 
 - In-app window controls.

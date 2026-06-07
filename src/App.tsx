@@ -375,6 +375,7 @@ export function App() {
         ...visual,
         mode: visual.mode ?? "rail",
         weather: visual.weather ?? "off",
+        scenery: visual.scenery ?? (visual.mode === "scenic" ? "low" : "off"),
       },
     };
   }
@@ -934,6 +935,9 @@ function JourneyWidget({
 }: JourneyWidgetProps) {
   const visualMode = preset.visual.mode ?? "rail";
   const weatherMode = preset.visual.weather ?? "off";
+  const sceneryMode = preset.visual.scenery ?? (visualMode === "scenic" ? "low" : "off");
+  const showScenery = visualMode === "scenic" && sceneryMode !== "off";
+  const showWeather = weatherMode === "rain" && visualMode !== "calm";
   const progressPercent = Math.round(snapshot.effectiveProgress * 100);
   const breakEvents = snapshot.events.filter((event) => event.type === "break");
   const markerEvents = snapshot.events.filter((event) => event.type !== "break");
@@ -979,6 +983,7 @@ function JourneyWidget({
       }
       data-mode={visualMode}
       data-weather={weatherMode}
+      data-scenery={sceneryMode}
       aria-label="Train service progress"
     >
       <div
@@ -1010,13 +1015,25 @@ function JourneyWidget({
           data-state={snapshot.state}
           data-vehicle={preset.visual.vehicle}
           data-weather={weatherMode}
+          data-scenery={sceneryMode}
         >
-          {visualMode === "scenic" ? (
-            <div className="route-scenery" aria-hidden="true">
-              <span className="scenery-tree one" />
-              <span className="scenery-house" />
-              <span className="scenery-tree two" />
-              <span className="weather-rain" />
+          {showScenery || showWeather ? (
+            <div className="route-scenery" data-scenery={sceneryMode} aria-hidden="true">
+              {showScenery ? (
+                <>
+                  <span className="scenery-tree one" />
+                  <span className="scenery-station-mini" />
+                  <span className="scenery-house one" />
+                  <span className="scenery-tree two" />
+                  {sceneryMode === "full" ? (
+                    <>
+                      <span className="scenery-tree three" />
+                      <span className="scenery-house two" />
+                    </>
+                  ) : null}
+                </>
+              ) : null}
+              {showWeather ? <span className="weather-rain" /> : null}
             </div>
           ) : null}
           <div className="route-line">
@@ -1035,7 +1052,7 @@ function JourneyWidget({
               <span
                 className={`event-tick ${event.type}`}
                 key={event.id}
-                title={event.label}
+                aria-hidden="true"
                 style={{ left: `${event.position * 100}%` }}
               />
             ))}
@@ -1043,7 +1060,7 @@ function JourneyWidget({
               <span
                 className="station"
                 key={`${event.id}-station`}
-                title={event.label}
+                aria-hidden="true"
                 style={{ left: `${event.position * 100}%` }}
               />
             ))}
@@ -1199,6 +1216,8 @@ function EditorPanel({
 }: EditorPanelProps) {
   const waterRule = preset.reminders.find((item) => item.kind === "water");
   const standRule = preset.reminders.find((item) => item.kind === "stand");
+  const visualMode = preset.visual.mode ?? "rail";
+  const sceneryMode = preset.visual.scenery ?? (visualMode === "scenic" ? "low" : "off");
 
   return (
     <section className="editor-panel" aria-label="Service editor">
@@ -1399,46 +1418,77 @@ function EditorPanel({
           ))}
         </div>
 
-        <div className="segmented">
-          {(["calm", "rail", "scenic"] as const).map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              data-selected={(preset.visual.mode ?? "rail") === mode}
-              onClick={() => onPatchVisual({ mode })}
-            >
-              {mode === "calm" ? <span className="dot-icon" /> : mode === "rail" ? <Train size={16} /> : <MapPin size={16} />}
-              {mode === "calm" ? "简洁" : mode === "rail" ? "轨道" : "拟物"}
-            </button>
-          ))}
+        <div className="appearance-control">
+          <span>风格</span>
+          <div className="segmented">
+            {(["calm", "rail", "scenic"] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                data-selected={visualMode === mode}
+                onClick={() =>
+                  onPatchVisual({
+                    mode,
+                    scenery: mode === "scenic" && sceneryMode === "off" ? "low" : sceneryMode,
+                  })
+                }
+              >
+                {mode === "calm" ? <span className="dot-icon" /> : mode === "rail" ? <Train size={16} /> : <MapPin size={16} />}
+                {mode === "calm" ? "简洁" : mode === "rail" ? "轨道" : "拟物"}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="segmented">
-          {(["train", "spark", "dot"] as const).map((vehicle) => (
-            <button
-              key={vehicle}
-              type="button"
-              data-selected={preset.visual.vehicle === vehicle}
-              onClick={() => onPatchVisual({ vehicle })}
-            >
-              {vehicle === "train" ? <Train size={16} /> : vehicle === "spark" ? <Sparkles size={16} /> : <span className="dot-icon" />}
-              {vehicle === "train" ? "列车" : vehicle === "spark" ? "星火" : "光点"}
-            </button>
-          ))}
+        <div className="appearance-control">
+          <span>车辆</span>
+          <div className="segmented">
+            {(["train", "spark", "dot"] as const).map((vehicle) => (
+              <button
+                key={vehicle}
+                type="button"
+                data-selected={preset.visual.vehicle === vehicle}
+                onClick={() => onPatchVisual({ vehicle })}
+              >
+                {vehicle === "train" ? <Train size={16} /> : vehicle === "spark" ? <Sparkles size={16} /> : <span className="dot-icon" />}
+                {vehicle === "train" ? "列车" : vehicle === "spark" ? "星火" : "光点"}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="segmented">
-          {(["off", "rain"] as const).map((weather) => (
-            <button
-              key={weather}
-              type="button"
-              data-selected={(preset.visual.weather ?? "off") === weather}
-              onClick={() => onPatchVisual({ weather })}
-            >
-              {weather === "off" ? <CloudOff size={16} /> : <CloudRain size={16} />}
-              {weather === "off" ? "无天气" : "小雨"}
-            </button>
-          ))}
+        <div className="appearance-control">
+          <span>风景</span>
+          <div className="segmented">
+            {(["off", "low", "full"] as const).map((scenery) => (
+              <button
+                key={scenery}
+                type="button"
+                data-selected={sceneryMode === scenery}
+                onClick={() => onPatchVisual({ scenery })}
+              >
+                {scenery === "off" ? <CloudOff size={16} /> : scenery === "low" ? <MapPin size={16} /> : <Sparkles size={16} />}
+                {scenery === "off" ? "关闭" : scenery === "low" ? "小站" : "小城"}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="appearance-control">
+          <span>天气</span>
+          <div className="segmented">
+            {(["off", "rain"] as const).map((weather) => (
+              <button
+                key={weather}
+                type="button"
+                data-selected={(preset.visual.weather ?? "off") === weather}
+                onClick={() => onPatchVisual({ weather })}
+              >
+                {weather === "off" ? <CloudOff size={16} /> : <CloudRain size={16} />}
+                {weather === "off" ? "无天气" : "小雨"}
+              </button>
+            ))}
+          </div>
         </div>
 
         <label className="field">

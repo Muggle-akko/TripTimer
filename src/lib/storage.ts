@@ -122,6 +122,7 @@ function migratePresets(presets: JourneyPreset[]): JourneyPreset[] {
       ...preset.visual,
       mode: preset.visual.mode ?? "rail",
       weather: preset.visual.weather ?? "off",
+      scenery: preset.visual.scenery ?? defaultScenery(preset.visual.mode),
     },
   }));
 }
@@ -161,4 +162,8 @@ function inferLineId(preset: JourneyPreset) {
 
 function defaultReminderLabel(kind: JourneyPreset["reminders"][number]["kind"]) {
   return kind === "water" ? "喝水" : "站立";
+}
+
+function defaultScenery(mode: JourneyPreset["visual"]["mode"] | undefined) {
+  return mode === "scenic" ? "low" : "off";
 }

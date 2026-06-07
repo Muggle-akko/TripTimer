@@ -4,6 +4,7 @@ import {
   JourneyLine,
   JourneyPreset,
   ReminderKind,
+  SceneryMode,
   VisualConfig,
   VisualMode,
   WeatherMode,
@@ -23,6 +24,7 @@ type BackupInput = Record<string, unknown>;
 const vehicles = ["train", "dot", "spark"] as const;
 const visualModes: VisualMode[] = ["rail", "orbit", "calm", "scenic"];
 const weatherModes: WeatherMode[] = ["off", "rain"];
+const sceneryModes: SceneryMode[] = ["off", "low", "full"];
 
 export function createJourneyBackup(
   lines: JourneyLine[],
@@ -198,12 +200,18 @@ function sanitizeVisual(value: unknown): VisualConfig {
   const weather = weatherModes.includes(visual.weather as WeatherMode)
     ? (visual.weather as WeatherMode)
     : "off";
+  const scenery = sceneryModes.includes(visual.scenery as SceneryMode)
+    ? (visual.scenery as SceneryMode)
+    : mode === "scenic"
+      ? "low"
+      : "off";
 
   return {
     accent: sanitizeAccent(visual.accent, "#2f6f5e"),
     vehicle,
     mode,
     weather,
+    scenery,
     compactWidth: clampNumber(visual.compactWidth, 340, 560, 420),
   };
 }

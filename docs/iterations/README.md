@@ -20,3 +20,4 @@ Each UI-facing commit should include:
 - [V13 Delete Train Lines](2026-06-08-v13-delete-line.md)
 - [V14 Configuration Backup](2026-06-08-v14-backup.md)
 - [V15 Import Preview](2026-06-08-v15-import-preview.md)
+- [V16 Scenic Weather Controls](2026-06-08-v16-scenic-weather.md)

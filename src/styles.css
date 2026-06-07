@@ -374,6 +374,7 @@ button:focus-visible {
 
 .scenery-tree,
 .scenery-house,
+.scenery-station-mini,
 .weather-rain {
   position: absolute;
   display: block;
@@ -407,6 +408,11 @@ button:focus-visible {
   transform: scale(0.85);
 }
 
+.scenery-tree.three {
+  left: 56%;
+  transform: scale(0.72);
+}
+
 .scenery-house {
   right: 33%;
   bottom: -4px;
@@ -414,6 +420,15 @@ button:focus-visible {
   height: 10px;
   border-radius: 2px;
   background: rgba(243, 237, 219, 0.72);
+}
+
+.scenery-house.one {
+  right: 33%;
+}
+
+.scenery-house.two {
+  left: 27%;
+  transform: scale(0.82);
 }
 
 .scenery-house::before {
@@ -425,6 +440,31 @@ button:focus-visible {
   background: rgba(213, 154, 34, 0.62);
   clip-path: polygon(50% 0, 100% 56%, 0 56%);
   content: "";
+}
+
+.scenery-station-mini {
+  left: 41%;
+  bottom: -3px;
+  width: 20px;
+  height: 12px;
+  border-radius: 3px 3px 2px 2px;
+  background: rgba(248, 250, 245, 0.66);
+}
+
+.scenery-station-mini::before {
+  position: absolute;
+  top: -5px;
+  left: 3px;
+  width: 14px;
+  height: 5px;
+  border-radius: 3px 3px 0 0;
+  background: color-mix(in srgb, var(--accent) 54%, #ffffff);
+  content: "";
+}
+
+.route-scenery[data-scenery="low"] .scenery-house,
+.route-scenery[data-scenery="low"] .scenery-tree.two {
+  opacity: 0;
 }
 
 .weather-rain {
@@ -443,6 +483,10 @@ button:focus-visible {
 .route[data-weather="rain"] .weather-rain {
   display: block;
   opacity: 0.5;
+}
+
+.route[data-mode="calm"] .route-scenery {
+  display: none;
 }
 
 .vehicle {
@@ -470,6 +514,46 @@ button:focus-visible {
   border-radius: 50%;
   background: #ffffff;
   content: "";
+}
+
+.route[data-mode="scenic"][data-vehicle="train"] .vehicle {
+  top: -29px;
+  width: 43px;
+  height: 24px;
+  border-radius: 6px 12px 9px 6px;
+}
+
+.route[data-mode="scenic"][data-vehicle="train"] .vehicle svg {
+  position: relative;
+  z-index: 1;
+  width: 14px;
+  transform: translateX(9px);
+}
+
+.route[data-mode="scenic"][data-vehicle="train"] .vehicle::before,
+.route[data-mode="scenic"][data-vehicle="train"] .vehicle::after {
+  position: absolute;
+  content: "";
+}
+
+.route[data-mode="scenic"][data-vehicle="train"] .vehicle::before {
+  right: 7px;
+  bottom: -4px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: -22px 0 0 rgba(255, 255, 255, 0.95);
+}
+
+.route[data-mode="scenic"][data-vehicle="train"] .vehicle::after {
+  top: 6px;
+  left: 8px;
+  width: 5px;
+  height: 5px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: 10px 0 0 rgba(255, 255, 255, 0.58);
 }
 
 .route[data-state="resting"] .vehicle {
@@ -1116,6 +1200,18 @@ input[type="range"] {
   box-shadow:
     0 0 0 1px rgba(32, 36, 31, 0.2),
     0 0 0 4px color-mix(in srgb, var(--accent, #2f6f5e) 18%, transparent);
+}
+
+.appearance-control {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.appearance-control > span {
+  color: #656a62;
+  font-size: 12px;
+  font-weight: 730;
 }
 
 .segmented {

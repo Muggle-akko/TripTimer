@@ -58,6 +58,7 @@ npm run desktop:dev
 - Water and stand reminder intervals with editable display names
 - Next reminder label on the route
 - Minimal, rail, and scenic visual modes
+- Scenic density control: off, small station, or village ambience
 - Optional light rain layer for scenic mode
 - Browser notification permission button
 - Compact width setting for future floating-window use
@@ -89,4 +90,5 @@ Recommended desktop sequence:
 - Minimal mode: keep the current clean rail line with compact labels.
 - Scenic mode: add an optional small train, trees, houses, and low-density station decoration.
 - Weather layer: V9 includes a manual light-rain toggle; later versions can read the user's region weather and switch ambience automatically.
+- V16 separates scenic density from weather, so users can keep a clean rail display, add small station/village decoration, or turn rain ambience on independently.
 - All scenic and weather effects should be toggleable so the floating window can stay quiet during work.
