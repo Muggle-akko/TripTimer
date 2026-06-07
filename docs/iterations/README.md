@@ -17,3 +17,4 @@ Each UI-facing commit should include:
 - [V10 Departure Board Polish](2026-06-08-v10-departure-board.md)
 - [V11 Live Departure Board](2026-06-08-v11-live-board.md)
 - [V12 Floating Window Memory](2026-06-08-v12-window-memory.md)
+- [V13 Delete Train Lines](2026-06-08-v13-delete-line.md)

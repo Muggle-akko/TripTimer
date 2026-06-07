@@ -42,6 +42,7 @@ npm run desktop:dev
 - Live state and progress in the departure board
 - New custom route creation with an initial draft service
 - Service movement between routes from the configuration sheet
+- Route deletion with an inline confirmation step
 - Workday, Vibe Coding, and Deep Focus service presets
 - New service creation from the service sheet
 - Local preset persistence

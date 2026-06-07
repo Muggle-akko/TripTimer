@@ -405,7 +405,7 @@ export function App() {
 
   function deletePreset() {
     if (presets.length <= 1) {
-      setToast("至少保留一个预设");
+      setToast("至少保留一个班次");
       window.setTimeout(() => setToast(null), 2500);
       return;
     }
@@ -417,6 +417,31 @@ export function App() {
     setPresets(nextPresets);
     setSelectedId(nextPreset.id);
     setSelectedLineId(nextPreset.lineId);
+  }
+
+  function deleteSelectedLine() {
+    if (lines.length <= 1) {
+      setToast("至少保留一条线路");
+      window.setTimeout(() => setToast(null), 2500);
+      return;
+    }
+
+    const nextLines = lines.filter((line) => line.id !== selectedLine.id);
+    const fallbackLine = nextLines[0];
+    let nextPresets = presets.filter((preset) => preset.lineId !== selectedLine.id);
+
+    if (nextPresets.length === 0) {
+      nextPresets = [createDraftPreset(fallbackLine.id, selectedPreset.visual)];
+    }
+
+    const nextPreset =
+      nextPresets.find((preset) => preset.lineId === fallbackLine.id) ?? nextPresets[0];
+
+    setLines(nextLines);
+    setPresets(nextPresets);
+    setSelectedLineId(nextPreset.lineId);
+    setSelectedId(nextPreset.id);
+    setNow(new Date());
   }
 
   function resetDefaults() {
@@ -509,6 +534,7 @@ export function App() {
           onCreateLine={createLine}
           onDuplicate={duplicatePreset}
           onDelete={deletePreset}
+          onDeleteLine={deleteSelectedLine}
           onReset={resetDefaults}
         />
       </Sheet>
@@ -585,6 +611,7 @@ type PresetPanelProps = {
   onCreateLine: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
+  onDeleteLine: () => void;
   onReset: () => void;
 };
 
@@ -600,10 +627,16 @@ function PresetPanel({
   onCreateLine,
   onDuplicate,
   onDelete,
+  onDeleteLine,
   onReset,
 }: PresetPanelProps) {
+  const [confirmLineDelete, setConfirmLineDelete] = useState(false);
   const selectedLine = lines.find((line) => line.id === selectedLineId) ?? lines[0] ?? defaultLines[0];
   const linePresets = presets.filter((preset) => preset.lineId === selectedLine.id);
+
+  useEffect(() => {
+    setConfirmLineDelete(false);
+  }, [selectedLine.id]);
 
   return (
     <section className="preset-panel" aria-label="Presets">
@@ -694,13 +727,41 @@ function PresetPanel({
         </button>
         <button type="button" onClick={onDelete}>
           <Trash2 size={16} />
-          删除
+          删班次
+        </button>
+        <button type="button" onClick={() => setConfirmLineDelete(true)}>
+          <Trash2 size={16} />
+          删线路
         </button>
         <button type="button" onClick={onReset}>
           <RotateCcw size={16} />
           恢复默认
         </button>
       </div>
+
+      {confirmLineDelete ? (
+        <div className="danger-confirm">
+          <div>
+            <strong>删除 {selectedLine.name}？</strong>
+            <span>会移除这条线路里的 {linePresets.length} 个班次。</span>
+          </div>
+          <div>
+            <button type="button" onClick={() => setConfirmLineDelete(false)}>
+              取消
+            </button>
+            <button
+              type="button"
+              className="danger-button"
+              onClick={() => {
+                onDeleteLine();
+                setConfirmLineDelete(false);
+              }}
+            >
+              确认删除
+            </button>
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }

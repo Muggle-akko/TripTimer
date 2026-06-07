@@ -822,6 +822,48 @@ button:focus-visible {
   margin-top: 12px;
 }
 
+.danger-confirm {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px;
+  border: 1px solid rgba(232, 93, 79, 0.2);
+  border-radius: 8px;
+  background: color-mix(in srgb, #e85d4f 7%, #ffffff);
+}
+
+.danger-confirm > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.danger-confirm strong,
+.danger-confirm span {
+  display: block;
+  min-width: 0;
+}
+
+.danger-confirm strong {
+  color: #3a1f1c;
+  font-size: 13px;
+  font-weight: 790;
+}
+
+.danger-confirm span {
+  color: #8a5f5b;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.danger-button {
+  border-color: rgba(232, 93, 79, 0.26);
+  background: #e85d4f;
+  color: #ffffff;
+}
+
 .icon-button {
   width: 36px;
   min-width: 36px;
