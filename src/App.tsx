@@ -1308,6 +1308,7 @@ function JourneyWidget({
         ? formatWeatherReportText(weatherReport)
         : "本地天气待同步"
       : formatManualWeatherText(weatherLayer);
+  const showWeatherGlyph = Boolean(weatherText) && weatherLayer !== "off";
 
   function runAction(event: React.MouseEvent<HTMLButtonElement>, action: () => void) {
     event.stopPropagation();
@@ -1446,7 +1447,10 @@ function JourneyWidget({
 
         <div className="service-footline">
           <span>{nextStopText}</span>
-          <span>{formatDuration(snapshot.remainingActiveMinutes)}</span>
+          <span className="foot-meta">
+            {showWeatherGlyph ? <span className="weather-mini">{weatherIcon(weatherLayer, 13)}</span> : null}
+            {formatDuration(snapshot.remainingActiveMinutes)}
+          </span>
         </div>
       </div>
 

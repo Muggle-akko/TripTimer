@@ -72,6 +72,7 @@ npm run test:time
 - Optional local-weather follow mode with explicit manual sync before location access
 - Recent local-weather sync cache so refreshes keep the `跟随` ambience for a short window
 - Weather cache reset from the hidden configuration sheet
+- Tiny weather glyph beside remaining time when an ambience layer is active
 - Browser notification permission button
 - Notification test after permission is granted
 - Reminder notifications include train code and service name
