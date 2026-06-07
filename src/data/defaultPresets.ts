@@ -70,6 +70,32 @@ export const defaultPresets: JourneyPreset[] = [
     },
   },
   {
+    id: "night-run",
+    lineId: "creation",
+    name: "N230 夜行专列",
+    description: "22:00 发车，次日 02:00 抵达，午夜短暂停靠。",
+    startsAt: "22:00",
+    endsAt: "02:00",
+    breaks: [
+      { id: "midnight-stop", label: "午夜站", startsAt: "23:30", endsAt: "00:15" },
+    ],
+    checkpoints: [
+      { id: "night-review", label: "复盘", at: "01:15", enabled: true },
+    ],
+    reminders: [
+      { kind: "water", label: "喝水", everyMinutes: 50, enabled: true },
+      { kind: "stand", label: "站立", everyMinutes: 80, enabled: true },
+    ],
+    visual: {
+      accent: "#6b5b95",
+      vehicle: "train",
+      mode: "rail",
+      weather: "off",
+      scenery: "low",
+      compactWidth: 420,
+    },
+  },
+  {
     id: "deep-focus",
     lineId: "creation",
     name: "D090 深度专注号",

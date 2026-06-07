@@ -23,7 +23,7 @@ vm.runInNewContext(
   { filename: "time.js" }
 );
 
-const { createSnapshot } = moduleContext.exports;
+const { createSnapshot, isOvernightService } = moduleContext.exports;
 
 const overnightPreset = {
   id: "night-service",
@@ -53,6 +53,7 @@ function at(hour, minute) {
 }
 
 const beforeDeparture = createSnapshot(overnightPreset, at(21, 30));
+assert.equal(isOvernightService(overnightPreset), true);
 assert.equal(beforeDeparture.state, "upcoming");
 assert.equal(beforeDeparture.vehiclePosition, 0);
 

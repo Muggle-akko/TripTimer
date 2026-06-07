@@ -60,6 +60,7 @@ npm run test:time
 - Departure/arrival time editing
 - Break windows as rail stations with visible labels on the route
 - Cross-midnight services such as 22:00-02:00
+- Default `N230 夜行专列` preset with next-day arrival labels
 - Custom route checkpoints with labels and exact times
 - Effective progress excluding break time
 - Water and stand reminder intervals with editable display names

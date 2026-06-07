@@ -47,6 +47,10 @@ export function getCurrentMinute(date = new Date()): number {
   return date.getHours() * 60 + date.getMinutes() + date.getSeconds() / 60;
 }
 
+export function isOvernightService(preset: JourneyPreset): boolean {
+  return parseTime(preset.endsAt) <= parseTime(preset.startsAt);
+}
+
 export function createSnapshot(
   preset: JourneyPreset,
   date = new Date()

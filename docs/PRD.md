@@ -279,6 +279,13 @@ V1.12 hardens overnight time math:
 - The smoke test covers upcoming, resting, active-after-midnight, next-reminder, checkpoint, and arrival states.
 - The app now has `npm run test:time` as a lightweight regression check for the pure time engine.
 
+V1.13 makes overnight services visible:
+
+- The app includes a default `N230 夜行专列` service from `22:00` to `02:00`.
+- The main island labels overnight services as `夜行 · 22:00 - 02:00 +1`.
+- The departure board labels overnight arrivals as `抵达 次日 02:00`.
+- The service editor labels the arrival field as `抵达 · 次日` when the selected timetable crosses midnight.
+
 Remaining desktop work:
 
 - Native reminder notifications.

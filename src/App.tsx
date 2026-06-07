@@ -29,6 +29,7 @@ import {
   createSnapshot,
   formatClock,
   formatDuration,
+  isOvernightService,
   parseTime,
   reminderLabel,
 } from "./lib/time";
@@ -814,6 +815,7 @@ function PresetPanel({
             const code = serviceCode(preset);
             const presetSnapshot = createSnapshot(preset, now);
             const progressPercent = Math.round(presetSnapshot.effectiveProgress * 100);
+            const isOvernight = isOvernightService(preset);
 
             return (
               <button
@@ -833,7 +835,7 @@ function PresetPanel({
                 <span className="preset-time">
                   <small className="preset-state">{statusText[presetSnapshot.state]} · {progressPercent}%</small>
                   <strong>{preset.startsAt}</strong>
-                  <small>抵达 {preset.endsAt}</small>
+                  <small>抵达 {isOvernight ? "次日 " : ""}{preset.endsAt}</small>
                 </span>
               </button>
             );
@@ -965,6 +967,7 @@ function JourneyWidget({
   onDesktopWindowCommand,
 }: JourneyWidgetProps) {
   const visualMode = preset.visual.mode ?? "rail";
+  const isOvernight = isOvernightService(preset);
   const weatherSetting = preset.visual.weather ?? "off";
   const weatherMode =
     weatherSetting === "auto" ? (weatherReport?.layer === "rain" ? "rain" : "off") : weatherSetting;
@@ -1040,7 +1043,11 @@ function JourneyWidget({
       >
         <div className="service-topline">
           <span className="service-code">{serviceCode(preset)}</span>
-          <span className="service-time">{preset.startsAt} - {preset.endsAt}</span>
+          <span className="service-time">
+            {isOvernight ? "夜行 · " : ""}
+            {preset.startsAt} - {preset.endsAt}
+            {isOvernight ? " +1" : ""}
+          </span>
           <span className="status-chip" data-state={snapshot.state}>
             {statusText[snapshot.state]}
           </span>
@@ -1196,7 +1203,7 @@ function JourneyWidget({
 }
 
 function serviceCode(preset: JourneyPreset) {
-  const namedCode = preset.name.trim().match(/^([gcd]\d{2,4})(?=\s|次|号|$)/i)?.[1];
+  const namedCode = preset.name.trim().match(/^([a-z]\d{2,4})(?=\s|次|号|$)/i)?.[1];
 
   if (namedCode) {
     return `${namedCode.toUpperCase()}次`;
@@ -1273,6 +1280,7 @@ function EditorPanel({
   const standRule = preset.reminders.find((item) => item.kind === "stand");
   const visualMode = preset.visual.mode ?? "rail";
   const sceneryMode = preset.visual.scenery ?? (visualMode === "scenic" ? "low" : "off");
+  const isOvernight = isOvernightService(preset);
   const weatherSyncText =
     weatherStatus === "loading"
       ? "正在同步"
@@ -1347,7 +1355,7 @@ function EditorPanel({
           />
         </label>
         <label className="field">
-          <span>抵达</span>
+          <span>{isOvernight ? "抵达 · 次日" : "抵达"}</span>
           <input
             type="time"
             value={preset.endsAt}
