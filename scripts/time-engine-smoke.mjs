@@ -1,0 +1,80 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+import ts from "typescript";
+
+const source = readFileSync(new URL("../src/lib/time.ts", import.meta.url), "utf8");
+const { outputText } = ts.transpileModule(source, {
+  compilerOptions: {
+    module: ts.ModuleKind.CommonJS,
+    target: ts.ScriptTarget.ES2020,
+    verbatimModuleSyntax: false,
+  },
+});
+
+const moduleContext = { exports: {} };
+vm.runInNewContext(
+  outputText,
+  {
+    module: moduleContext,
+    exports: moduleContext.exports,
+    crypto: { randomUUID: () => "test-id" },
+  },
+  { filename: "time.js" }
+);
+
+const { createSnapshot } = moduleContext.exports;
+
+const overnightPreset = {
+  id: "night-service",
+  lineId: "creation",
+  name: "N230 夜行专列",
+  description: "Cross-midnight smoke test",
+  startsAt: "22:00",
+  endsAt: "02:00",
+  breaks: [{ id: "pause", label: "夜间停靠", startsAt: "23:30", endsAt: "00:15" }],
+  checkpoints: [{ id: "review", label: "复盘", at: "01:15", enabled: true }],
+  reminders: [
+    { kind: "water", label: "喝水", everyMinutes: 50, enabled: true },
+    { kind: "stand", label: "站立", everyMinutes: 80, enabled: true },
+  ],
+  visual: {
+    accent: "#267c8d",
+    vehicle: "train",
+    mode: "rail",
+    weather: "off",
+    scenery: "off",
+    compactWidth: 420,
+  },
+};
+
+function at(hour, minute) {
+  return new Date(2026, 0, 2, hour, minute, 0);
+}
+
+const beforeDeparture = createSnapshot(overnightPreset, at(21, 30));
+assert.equal(beforeDeparture.state, "upcoming");
+assert.equal(beforeDeparture.vehiclePosition, 0);
+
+const resting = createSnapshot(overnightPreset, at(23, 45));
+assert.equal(resting.state, "resting");
+assert.equal(resting.activeBreak?.label, "夜间停靠");
+assert.equal(Math.round(resting.vehiclePosition * 1000), 375);
+
+const afterMidnight = createSnapshot(overnightPreset, at(0, 30));
+assert.equal(afterMidnight.state, "active");
+assert.equal(afterMidnight.elapsedActiveMinutes, 105);
+assert.equal(afterMidnight.remainingActiveMinutes, 90);
+assert.equal(afterMidnight.nextReminder?.label, "喝水");
+assert.equal(afterMidnight.nextReminder?.dueAtLabel, "45m");
+assert.equal(Math.round(afterMidnight.vehiclePosition * 1000), 625);
+
+const checkpoint = afterMidnight.events.find((event) => event.id === "review");
+assert.equal(checkpoint?.label, "复盘");
+assert.equal(Math.round((checkpoint?.position ?? 0) * 1000), 813);
+
+const afterArrival = createSnapshot(overnightPreset, at(2, 0));
+assert.equal(afterArrival.state, "complete");
+assert.equal(afterArrival.vehiclePosition, 1);
+
+console.log("time engine smoke tests passed");

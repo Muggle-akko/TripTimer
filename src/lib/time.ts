@@ -124,7 +124,8 @@ function normalizeEndMinute(startMinute: number, endMinute: number): number {
 
 function normalizeNowMinute(nowMinute: number, startMinute: number, endMinute: number): number {
   if (endMinute > DAY_MINUTES && nowMinute < startMinute) {
-    return nowMinute + DAY_MINUTES;
+    const endMinuteInNextDay = endMinute - DAY_MINUTES;
+    return nowMinute <= endMinuteInNextDay ? nowMinute + DAY_MINUTES : nowMinute;
   }
 
   return nowMinute;

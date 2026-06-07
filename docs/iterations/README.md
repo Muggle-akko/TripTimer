@@ -24,3 +24,4 @@ Each UI-facing commit should include:
 - [V17 Auto Weather Entry](2026-06-08-v17-auto-weather.md)
 - [V18 Desktop Tray Toggle](2026-06-08-v18-desktop-tray.md)
 - [V19 Hide To Tray](2026-06-08-v19-hide-to-tray.md)
+- [V20 Overnight Time Engine](2026-06-08-v20-overnight-time.md)

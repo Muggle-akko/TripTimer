@@ -273,6 +273,12 @@ V1.11 makes close behave like a tray utility:
 - The expanded island desktop control label changes from `关闭` to `隐藏`.
 - Users still have an explicit `退出 Time Journey` action in the tray menu.
 
+V1.12 hardens overnight time math:
+
+- Cross-midnight services such as `22:00` to `02:00` now distinguish pre-departure evening time from post-midnight active time.
+- The smoke test covers upcoming, resting, active-after-midnight, next-reminder, checkpoint, and arrival states.
+- The app now has `npm run test:time` as a lightweight regression check for the pure time engine.
+
 Remaining desktop work:
 
 - Native reminder notifications.
@@ -281,7 +287,7 @@ Remaining desktop work:
 
 ## 12. Risks
 
-- Time math around cross-midnight schedules can become complex. V1 should support same-day schedules first, then add overnight schedules with tests.
+- Time math around cross-midnight schedules can become complex. V1.12 adds smoke coverage, but broader edge cases such as multi-break overnight services still need expansion.
 - Browser notifications vary by platform and require permission.
 - Always-on-top behavior differs across desktop platforms.
 - Too much animation can make the app feel playful instead of calm. Animation should be subtle and state-driven.

@@ -31,6 +31,12 @@ Desktop dev shell:
 npm run desktop:dev
 ```
 
+Time engine smoke test:
+
+```bash
+npm run test:time
+```
+
 ## Current Features
 
 - Dynamic-Island-like collapsed train service surface
@@ -53,6 +59,7 @@ npm run desktop:dev
 - Expanded/collapsed island state persistence
 - Departure/arrival time editing
 - Break windows as rail stations with visible labels on the route
+- Cross-midnight services such as 22:00-02:00
 - Custom route checkpoints with labels and exact times
 - Effective progress excluding break time
 - Water and stand reminder intervals with editable display names
