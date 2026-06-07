@@ -122,6 +122,7 @@ The interface should feel quiet, precise, and premium:
 - The app should support two visual densities over time:
   - Minimal mode: clean rail line, labels, status, and vehicle only.
   - Scenic mode: optional tiny train, trees, houses, stations, and ambient weather. These effects must be controllable so the user can return to a quiet floating utility.
+- Motion should be controllable per service. Overnight, deep-focus, and low-distraction sessions should be able to keep visual identity while reducing repeated movement.
 - Weather animation should be additive and subtle. If the user's current region is rainy, a future weather layer can show light rain over the scenic mode, but it should not obscure timing information.
 
 Useful visual references:
@@ -304,6 +305,13 @@ V1.16 adds system-level progress hints:
 - The browser document title now reflects current progress, train code, and service state.
 - The Tauri tray tooltip uses the current service name plus the same progress/status summary.
 - The hidden-to-tray desktop workflow keeps a small sense of journey state even when the floating island is not visible.
+
+V1.17 adds motion comfort controls:
+
+- Each service visual config now includes `motion: normal | quiet`.
+- The configuration sheet exposes a compact `动效` segmented control.
+- Quiet mode softens rain, disables resting pulse, and reduces expansion motion.
+- The app also respects system `prefers-reduced-motion` by preventing repeated animation loops.
 
 Remaining desktop work:
 

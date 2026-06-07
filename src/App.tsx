@@ -1044,6 +1044,7 @@ function JourneyWidget({
   const weatherMode =
     weatherSetting === "auto" ? (weatherReport?.layer === "rain" ? "rain" : "off") : weatherSetting;
   const sceneryMode = preset.visual.scenery ?? (visualMode === "scenic" ? "low" : "off");
+  const motionMode = preset.visual.motion ?? "normal";
   const showScenery = visualMode === "scenic" && sceneryMode !== "off";
   const showWeather = weatherMode === "rain" && visualMode !== "calm";
   const progressPercent = Math.round(snapshot.effectiveProgress * 100);
@@ -1098,6 +1099,7 @@ function JourneyWidget({
         } as React.CSSProperties
       }
       data-mode={visualMode}
+      data-motion={motionMode}
       data-weather={weatherMode}
       data-weather-setting={weatherSetting}
       data-scenery={sceneryMode}
@@ -1354,6 +1356,7 @@ function EditorPanel({
   const standRule = preset.reminders.find((item) => item.kind === "stand");
   const visualMode = preset.visual.mode ?? "rail";
   const sceneryMode = preset.visual.scenery ?? (visualMode === "scenic" ? "low" : "off");
+  const motionMode = preset.visual.motion ?? "normal";
   const isOvernight = isOvernightService(preset);
   const weatherSyncText =
     weatherStatus === "loading"
@@ -1658,6 +1661,23 @@ function EditorPanel({
               </div>
             </div>
           ) : null}
+        </div>
+
+        <div className="appearance-control">
+          <span>动效</span>
+          <div className="segmented">
+            {(["normal", "quiet"] as const).map((motion) => (
+              <button
+                key={motion}
+                type="button"
+                data-selected={motionMode === motion}
+                onClick={() => onPatchVisual({ motion })}
+              >
+                {motion === "normal" ? <Sparkles size={16} /> : <Minus size={16} />}
+                {motion === "normal" ? "舒适" : "安静"}
+              </button>
+            ))}
+          </div>
         </div>
 
         <label className="field">

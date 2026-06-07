@@ -44,6 +44,7 @@ const overnightPreset = {
     mode: "rail",
     weather: "off",
     scenery: "off",
+    motion: "quiet",
     compactWidth: 420,
   },
 };

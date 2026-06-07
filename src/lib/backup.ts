@@ -3,6 +3,7 @@ import {
   Checkpoint,
   JourneyLine,
   JourneyPreset,
+  MotionMode,
   ReminderKind,
   SceneryMode,
   VisualConfig,
@@ -25,6 +26,7 @@ const vehicles = ["train", "dot", "spark"] as const;
 const visualModes: VisualMode[] = ["rail", "orbit", "calm", "scenic"];
 const weatherModes: WeatherMode[] = ["off", "rain", "auto"];
 const sceneryModes: SceneryMode[] = ["off", "low", "full"];
+const motionModes: MotionMode[] = ["normal", "quiet"];
 
 export function createJourneyBackup(
   lines: JourneyLine[],
@@ -205,6 +207,9 @@ function sanitizeVisual(value: unknown): VisualConfig {
     : mode === "scenic"
       ? "low"
       : "off";
+  const motion = motionModes.includes(visual.motion as MotionMode)
+    ? (visual.motion as MotionMode)
+    : "normal";
 
   return {
     accent: sanitizeAccent(visual.accent, "#2f6f5e"),
@@ -212,6 +217,7 @@ function sanitizeVisual(value: unknown): VisualConfig {
     mode,
     weather,
     scenery,
+    motion,
     compactWidth: clampNumber(visual.compactWidth, 340, 560, 420),
   };
 }

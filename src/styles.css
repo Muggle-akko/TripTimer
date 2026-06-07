@@ -566,6 +566,24 @@ button:focus-visible {
   animation: restingPulse 1.8s ease-in-out infinite;
 }
 
+.journey-widget[data-motion="quiet"] .route[data-state="resting"] .vehicle {
+  animation: none;
+}
+
+.journey-widget[data-motion="quiet"] .weather-rain {
+  opacity: 0.28;
+  animation-duration: 1800ms;
+}
+
+.journey-widget[data-motion="quiet"] .island-expanded-panel {
+  animation-duration: 120ms;
+}
+
+.journey-widget[data-motion="quiet"] .route-fill,
+.journey-widget[data-motion="quiet"] .vehicle {
+  transition-duration: 1100ms;
+}
+
 .island-expanded-panel {
   display: grid;
   gap: 12px;
@@ -1502,6 +1520,7 @@ input[type="range"] {
   *::before,
   *::after {
     animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
     transition-duration: 1ms !important;
   }

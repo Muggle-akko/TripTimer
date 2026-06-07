@@ -164,6 +164,7 @@ function migratePresets(presets: JourneyPreset[]): JourneyPreset[] {
       mode: preset.visual.mode ?? "rail",
       weather: preset.visual.weather ?? "off",
       scenery: preset.visual.scenery ?? defaultScenery(preset.visual.mode),
+      motion: preset.visual.motion ?? defaultMotion(preset),
     },
   }));
 }
@@ -207,6 +208,10 @@ function defaultReminderLabel(kind: JourneyPreset["reminders"][number]["kind"]) 
 
 function defaultScenery(mode: JourneyPreset["visual"]["mode"] | undefined) {
   return mode === "scenic" ? "low" : "off";
+}
+
+function defaultMotion(preset: JourneyPreset) {
+  return preset.id === "night-run" || preset.id === "deep-focus" ? "quiet" : "normal";
 }
 
 function isWeatherReport(value: unknown): value is WeatherReport {

@@ -67,6 +67,7 @@ npm run test:time
 - Next reminder label on the route
 - Minimal, rail, and scenic visual modes
 - Scenic density control: off, small station, or village ambience
+- Motion comfort control: standard or quiet animation per service
 - Optional light rain layer for scenic mode
 - Optional local-weather follow mode with explicit manual sync before location access
 - Recent local-weather sync cache so refreshes keep the `跟随` ambience for a short window
@@ -108,4 +109,5 @@ Recommended desktop sequence:
 - V17 adds an optional `跟随` weather mode backed by a manual local-weather sync entry. It is designed for Open-Meteo's current forecast API and only asks for browser location when the user taps sync.
 - V22 keeps the latest successful local-weather report in localStorage for two hours, so refreshing the floating window preserves the current ambience without immediately asking the user to sync again.
 - V23 adds a compact cache reset control beside weather sync, keeping automatic ambience reversible from the configuration sheet.
+- V25 adds per-service motion comfort control, so scenic/weather ambience can be softened for overnight or low-distraction use.
 - All scenic and weather effects should be toggleable so the floating window can stay quiet during work.

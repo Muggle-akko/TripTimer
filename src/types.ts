@@ -36,12 +36,15 @@ export type WeatherMode = "off" | "rain" | "auto";
 
 export type SceneryMode = "off" | "low" | "full";
 
+export type MotionMode = "normal" | "quiet";
+
 export type VisualConfig = {
   accent: string;
   vehicle: "train" | "dot" | "spark";
   mode: VisualMode;
   weather: WeatherMode;
   scenery: SceneryMode;
+  motion: MotionMode;
   compactWidth: number;
 };
 
