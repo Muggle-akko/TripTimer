@@ -213,6 +213,8 @@ V1.3 shifts the interaction model toward a floating train island:
 - Expanded controls inside the island.
 - Window height follows collapsed, expanded, and sheet states.
 - Timetable-driven progress without "start now" mutation.
+- Expanded/collapsed state is persisted locally so the widget can stay in the user's preferred mode.
+- The desktop shell restores the last moved floating-window position.
 
 V1.4 adds train lines:
 

@@ -48,6 +48,7 @@ npm run desktop:dev
 - Local route persistence
 - Selected preset persistence
 - Selected route persistence
+- Expanded/collapsed island state persistence
 - Departure/arrival time editing
 - Break windows as rail stations with visible labels on the route
 - Custom route checkpoints with labels and exact times
@@ -63,6 +64,7 @@ npm run desktop:dev
 - Transparent macOS floating window config for the island shell
 - Tauri-only window minimize/close controls
 - Desktop window width syncs with the compact width setting
+- Desktop window position persistence after moving the floating window
 
 ## Iteration Reports
 

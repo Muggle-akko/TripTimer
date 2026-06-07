@@ -16,3 +16,4 @@ Each UI-facing commit should include:
 - [V9 Custom Nodes And Scenic Mode](2026-06-08-v9-custom-nodes.md)
 - [V10 Departure Board Polish](2026-06-08-v10-departure-board.md)
 - [V11 Live Departure Board](2026-06-08-v11-live-board.md)
+- [V12 Floating Window Memory](2026-06-08-v12-window-memory.md)

@@ -5,6 +5,14 @@ const STORAGE_KEY = "time-journey.presets.v1";
 const SELECTED_PRESET_KEY = "time-journey.selectedPreset.v1";
 const LINES_STORAGE_KEY = "time-journey.lines.v1";
 const SELECTED_LINE_KEY = "time-journey.selectedLine.v1";
+const EXPANDED_STATE_KEY = "time-journey.isExpanded.v1";
+const DESKTOP_POSITION_KEY = "time-journey.desktopPosition.v1";
+
+export type DesktopWindowPosition = {
+  x: number;
+  y: number;
+};
+
 const legacyDefaultText: Record<string, { descriptions: string[]; names: string[] }> = {
   "deep-focus": {
     names: ["深度专注"],
@@ -72,6 +80,33 @@ export function loadSelectedLineId(): string | null {
 
 export function saveSelectedLineId(id: string) {
   window.localStorage.setItem(SELECTED_LINE_KEY, id);
+}
+
+export function loadExpandedState(): boolean {
+  return window.localStorage.getItem(EXPANDED_STATE_KEY) === "true";
+}
+
+export function saveExpandedState(isExpanded: boolean) {
+  window.localStorage.setItem(EXPANDED_STATE_KEY, String(isExpanded));
+}
+
+export function loadDesktopWindowPosition(): DesktopWindowPosition | null {
+  const rawValue = window.localStorage.getItem(DESKTOP_POSITION_KEY);
+
+  if (!rawValue) {
+    return null;
+  }
+
+  try {
+    const parsed = JSON.parse(rawValue) as DesktopWindowPosition;
+    return Number.isFinite(parsed.x) && Number.isFinite(parsed.y) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveDesktopWindowPosition(position: DesktopWindowPosition) {
+  window.localStorage.setItem(DESKTOP_POSITION_KEY, JSON.stringify(position));
 }
 
 function migratePresets(presets: JourneyPreset[]): JourneyPreset[] {

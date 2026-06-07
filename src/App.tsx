@@ -29,10 +29,14 @@ import {
   reminderLabel,
 } from "./lib/time";
 import {
+  loadDesktopWindowPosition,
+  loadExpandedState,
   loadLines,
   loadPresets,
   loadSelectedLineId,
   loadSelectedPresetId,
+  saveDesktopWindowPosition,
+  saveExpandedState,
   saveLines,
   savePresets,
   saveSelectedLineId,
@@ -67,7 +71,7 @@ export function App() {
     return selectedPreset?.lineId ?? lines[0]?.id ?? defaultLines[0].id;
   });
   const [now, setNow] = useState(() => new Date());
-  const [isJourneyExpanded, setJourneyExpanded] = useState(false);
+  const [isJourneyExpanded, setJourneyExpanded] = useState(() => loadExpandedState());
   const [activeSheet, setActiveSheet] = useState<"presets" | "settings" | null>(null);
   const [isDesktopShell] = useState(() => "__TAURI_INTERNALS__" in window);
   const [toast, setToast] = useState<string | null>(null);
@@ -101,6 +105,10 @@ export function App() {
   useEffect(() => {
     saveSelectedLineId(selectedLine.id);
   }, [selectedLine.id]);
+
+  useEffect(() => {
+    saveExpandedState(isJourneyExpanded);
+  }, [isJourneyExpanded]);
 
   useEffect(() => {
     if (!lines.some((line) => line.id === selectedLineId)) {
@@ -159,6 +167,48 @@ export function App() {
 
     return () => window.clearTimeout(desktopResizeTimer.current);
   }, [activeSheet, isDesktopShell, isJourneyExpanded, selectedPreset.visual.compactWidth]);
+
+  useEffect(() => {
+    if (!isDesktopShell) {
+      return;
+    }
+
+    let unlisten: (() => void) | undefined;
+    let cancelled = false;
+
+    async function syncDesktopPosition() {
+      try {
+        const { getCurrentWindow, PhysicalPosition } = await import("@tauri-apps/api/window");
+        const currentWindow = getCurrentWindow();
+        const savedPosition = loadDesktopWindowPosition();
+
+        if (savedPosition) {
+          await currentWindow.setPosition(new PhysicalPosition(savedPosition.x, savedPosition.y));
+        }
+
+        unlisten = await currentWindow.onMoved(({ payload }) => {
+          if (cancelled) {
+            return;
+          }
+
+          saveDesktopWindowPosition({
+            x: Math.round(payload.x),
+            y: Math.round(payload.y),
+          });
+        });
+      } catch {
+        setToast("桌面窗口位置同步不可用");
+        window.setTimeout(() => setToast(null), 2500);
+      }
+    }
+
+    syncDesktopPosition();
+
+    return () => {
+      cancelled = true;
+      unlisten?.();
+    };
+  }, [isDesktopShell]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 1000);
