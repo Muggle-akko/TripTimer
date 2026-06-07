@@ -95,6 +95,7 @@ Reminder scheduling is based on active work time. Break windows pause recurring 
 
 The interface should feel quiet, precise, and premium:
 
+- Mobile-app-like first screen, even when running on desktop.
 - Dense enough for a small floating window.
 - No oversized landing hero.
 - No heavy gradients, decorative orbs, or noisy cards.
@@ -102,6 +103,7 @@ The interface should feel quiet, precise, and premium:
 - Typography is compact and calm.
 - Controls should use icons where obvious.
 - Color should use neutral foundation plus restrained semantic accents, not a single-hue purple/blue theme.
+- Presets and configuration should live behind menu/sheet surfaces, keeping the timer itself as the default screen.
 
 Useful visual references:
 
@@ -150,12 +152,13 @@ Must have:
 - Default presets: Workday, Vibe Coding, Deep Focus.
 - Add/edit/delete presets.
 - Save presets locally.
+- Persist the selected preset locally.
 - Start/end time configuration.
 - Break windows.
 - Effective progress calculation.
 - Resting station state.
 - Water and stand reminder intervals.
-- Compact floating-window-like layout.
+- Compact mobile-app-like layout that can be used as a floating-window core.
 - Responsive behavior for small and normal viewports.
 
 Nice to have:
@@ -191,4 +194,3 @@ Nice to have:
 - Water/stand reminders are visible and understandable.
 - The UI feels polished in a small floating-window-sized viewport.
 - The repository has staged iteration commits that preserve product milestones.
-

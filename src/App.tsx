@@ -2,19 +2,19 @@ import {
   Bell,
   BellOff,
   Clock3,
-  Coffee,
   Copy,
   Droplets,
-  Maximize2,
-  Minimize2,
+  List,
   Pause,
   Play,
   Plus,
   RotateCcw,
+  SlidersHorizontal,
   Sparkles,
   Train,
   Trash2,
   UserRoundCheck,
+  X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { defaultPresets } from "./data/defaultPresets";
@@ -26,7 +26,7 @@ import {
   parseTime,
   reminderLabel,
 } from "./lib/time";
-import { loadPresets, savePresets } from "./lib/storage";
+import { loadPresets, loadSelectedPresetId, savePresets, saveSelectedPresetId } from "./lib/storage";
 import { BreakWindow, JourneyPreset, ReminderKind, VisualConfig } from "./types";
 
 const accentSwatches = ["#2f6f5e", "#e85d4f", "#267c8d", "#d59a22", "#6b5b95", "#222222"];
@@ -41,10 +41,13 @@ const statusText = {
 
 export function App() {
   const [presets, setPresets] = useState<JourneyPreset[]>(() => loadPresets());
-  const [selectedId, setSelectedId] = useState(() => presets[0]?.id ?? defaultPresets[0].id);
+  const [selectedId, setSelectedId] = useState(() => {
+    const savedSelectedId = loadSelectedPresetId();
+    return savedSelectedId ?? presets[0]?.id ?? defaultPresets[0].id;
+  });
   const [now, setNow] = useState(() => new Date());
   const [paused, setPaused] = useState(false);
-  const [viewMode, setViewMode] = useState<"studio" | "float">("studio");
+  const [activeSheet, setActiveSheet] = useState<"presets" | "settings" | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [notificationsEnabled, setNotificationsEnabled] = useState(
     () => typeof Notification !== "undefined" && Notification.permission === "granted"
@@ -60,6 +63,10 @@ export function App() {
   useEffect(() => {
     savePresets(presets);
   }, [presets]);
+
+  useEffect(() => {
+    saveSelectedPresetId(selectedPreset.id);
+  }, [selectedPreset.id]);
 
   useEffect(() => {
     if (paused) {
@@ -203,40 +210,33 @@ export function App() {
   }
 
   return (
-    <main className="app" data-view={viewMode}>
-      <section className="topbar" aria-label="Top controls">
-        <div>
-          <p className="eyebrow">Time Journey</p>
-          <h1>时间旅程</h1>
-        </div>
-        <div className="topbar-actions">
-          <button className="icon-button" type="button" onClick={requestNotifications} title="通知">
-            {notificationsEnabled ? <Bell size={18} /> : <BellOff size={18} />}
+    <main
+      className="app"
+      style={
+        {
+          "--app-accent": selectedPreset.visual.accent,
+          "--compact-width": `${selectedPreset.visual.compactWidth}px`,
+        } as React.CSSProperties
+      }
+    >
+      <section className="phone-shell" aria-label="Time Journey app">
+        <header className="app-header">
+          <button className="icon-button" type="button" onClick={() => setActiveSheet("presets")} title="预设">
+            <List size={18} />
           </button>
-          <button
-            className="icon-button"
-            type="button"
-            onClick={() => setViewMode(viewMode === "studio" ? "float" : "studio")}
-            title={viewMode === "studio" ? "浮窗预览" : "完整编辑"}
-          >
-            {viewMode === "studio" ? <Maximize2 size={18} /> : <Minimize2 size={18} />}
-          </button>
-        </div>
-      </section>
-
-      <section className="workspace">
-        <PresetPanel
-          presets={presets}
-          selectedId={selectedPreset.id}
-          onSelect={(id) => {
-            setSelectedId(id);
-            setPaused(false);
-            setNow(new Date());
-          }}
-          onDuplicate={duplicatePreset}
-          onDelete={deletePreset}
-          onReset={resetDefaults}
-        />
+          <div>
+            <p className="eyebrow">Time Journey</p>
+            <h1>{selectedPreset.name}</h1>
+          </div>
+          <div className="header-actions">
+            <button className="icon-button" type="button" onClick={requestNotifications} title="通知">
+              {notificationsEnabled ? <Bell size={18} /> : <BellOff size={18} />}
+            </button>
+            <button className="icon-button" type="button" onClick={() => setActiveSheet("settings")} title="设置">
+              <SlidersHorizontal size={18} />
+            </button>
+          </div>
+        </header>
 
         <JourneyWidget
           preset={selectedPreset}
@@ -245,7 +245,33 @@ export function App() {
           onPauseToggle={() => setPaused((value) => !value)}
           onSyncNow={syncToNow}
         />
+      </section>
 
+      <Sheet
+        open={activeSheet === "presets"}
+        title="预设"
+        onClose={() => setActiveSheet(null)}
+      >
+        <PresetPanel
+          presets={presets}
+          selectedId={selectedPreset.id}
+          onSelect={(id) => {
+            setSelectedId(id);
+            setPaused(false);
+            setNow(new Date());
+            setActiveSheet(null);
+          }}
+          onDuplicate={duplicatePreset}
+          onDelete={deletePreset}
+          onReset={resetDefaults}
+        />
+      </Sheet>
+
+      <Sheet
+        open={activeSheet === "settings"}
+        title="配置"
+        onClose={() => setActiveSheet(null)}
+      >
         <EditorPanel
           preset={selectedPreset}
           onPatch={patchSelectedPreset}
@@ -255,10 +281,39 @@ export function App() {
           onRemoveBreak={removeBreak}
           onUpdateReminder={updateReminder}
         />
-      </section>
+      </Sheet>
 
       {toast ? <div className="toast">{toast}</div> : null}
     </main>
+  );
+}
+
+type SheetProps = {
+  children: React.ReactNode;
+  open: boolean;
+  title: string;
+  onClose: () => void;
+};
+
+function Sheet({ children, open, title, onClose }: SheetProps) {
+  if (!open) {
+    return null;
+  }
+
+  return (
+    <div className="sheet-layer" role="presentation">
+      <button className="sheet-scrim" type="button" aria-label="关闭" onClick={onClose} />
+      <section className="sheet" aria-label={title}>
+        <span className="sheet-handle" />
+        <header className="sheet-header">
+          <h2>{title}</h2>
+          <button className="icon-button" type="button" onClick={onClose} title="关闭">
+            <X size={18} />
+          </button>
+        </header>
+        {children}
+      </section>
+    </div>
   );
 }
 
@@ -280,7 +335,7 @@ function PresetPanel({
   onReset,
 }: PresetPanelProps) {
   return (
-    <aside className="preset-panel" aria-label="Presets">
+    <section className="preset-panel" aria-label="Presets">
       <div className="panel-heading">
         <span>预设</span>
         <span>{presets.length}</span>
@@ -319,7 +374,7 @@ function PresetPanel({
           默认
         </button>
       </div>
-    </aside>
+    </section>
   );
 }
 
@@ -465,7 +520,7 @@ function EditorPanel({
   const standRule = preset.reminders.find((item) => item.kind === "stand");
 
   return (
-    <aside className="editor-panel" aria-label="Preset editor">
+    <section className="editor-panel" aria-label="Preset editor">
       <div className="panel-heading">
         <span>配置</span>
         <span>已本地保存</span>
@@ -603,7 +658,7 @@ function EditorPanel({
           />
         </label>
       </section>
-    </aside>
+    </section>
   );
 }
 
