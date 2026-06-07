@@ -25,6 +25,12 @@ Open:
 http://127.0.0.1:5177/
 ```
 
+Desktop dev shell:
+
+```bash
+npm run desktop:dev
+```
+
 ## Current Features
 
 - Mobile-app-style main timer screen
@@ -38,6 +44,8 @@ http://127.0.0.1:5177/
 - Water and stand reminder intervals
 - Browser notification permission button
 - Compact width setting for future floating-window use
+- Tauri v2 desktop shell scaffold
+- Always-on-top, frameless, resizable desktop window config
 
 ## Next Desktop Step
 
@@ -45,9 +53,8 @@ Use the current React app as the shared UI core.
 
 Recommended desktop sequence:
 
-1. Add a Tauri v2 shell with a transparent, frameless, resizable window.
-2. Configure always-on-top behavior for the floating timer.
-3. Add system tray show/hide.
-4. Use native notifications for reminders.
+1. Add in-app window controls for hide/close/minimize.
+2. Add system tray show/hide.
+3. Use native notifications for reminders.
+4. Evaluate transparent window support per platform.
 5. Keep Electron as fallback if platform-specific window behavior needs faster iteration.
-

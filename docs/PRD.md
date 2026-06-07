@@ -179,6 +179,20 @@ Nice to have:
 - Global shortcut to show/hide.
 - Native notifications.
 
+V1.2 has started the desktop path with a Tauri v2 shell scaffold:
+
+- Always-on-top main window.
+- Frameless compact window.
+- Resizable window constraints.
+- Shared React UI core.
+
+Remaining desktop work:
+
+- In-app window controls.
+- Tray show/hide.
+- Native reminder notifications.
+- Platform-specific transparent-window QA.
+
 ## 12. Risks
 
 - Time math around cross-midnight schedules can become complex. V1 should support same-day schedules first, then add overnight schedules with tests.

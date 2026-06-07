@@ -225,7 +225,7 @@ export function App() {
           <button className="icon-button" type="button" onClick={() => setActiveSheet("presets")} title="预设">
             <List size={18} />
           </button>
-          <div>
+          <div data-tauri-drag-region>
             <p className="eyebrow">Time Journey</p>
             <h1>{selectedPreset.name}</h1>
           </div>
