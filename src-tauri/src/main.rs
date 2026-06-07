@@ -4,6 +4,7 @@ use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::Manager;
+use tauri::WindowEvent;
 
 const TRAY_TOGGLE_ID: &str = "tray_toggle_window";
 const TRAY_QUIT_ID: &str = "tray_quit";
@@ -23,6 +24,14 @@ fn main() {
             TRAY_TOGGLE_ID => toggle_main_window(app),
             TRAY_QUIT_ID => app.exit(0),
             _ => {}
+        })
+        .on_window_event(|window, event| {
+            if window.label() == "main" {
+                if let WindowEvent::CloseRequested { api, .. } = event {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+            }
         })
         .run(tauri::generate_context!())
         .expect("error while running Time Journey");

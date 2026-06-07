@@ -1184,7 +1184,7 @@ function JourneyWidget({
                 </button>
                 <button type="button" onClick={(event) => runAction(event, () => onDesktopWindowCommand("close"))}>
                   <X size={17} />
-                  关闭
+                  隐藏
                 </button>
               </>
             ) : null}

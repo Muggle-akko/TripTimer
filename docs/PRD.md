@@ -267,9 +267,14 @@ V1.10 adds desktop tray control:
 - Left-clicking the tray icon toggles the floating window without adding controls to the island.
 - Showing the window restores focus and reapplies always-on-top.
 
+V1.11 makes close behave like a tray utility:
+
+- Closing the main desktop window now prevents process exit and hides the floating window to the tray.
+- The expanded island desktop control label changes from `关闭` to `隐藏`.
+- Users still have an explicit `退出 Time Journey` action in the tray menu.
+
 Remaining desktop work:
 
-- In-app window controls.
 - Native reminder notifications.
 - Global shortcut show/hide.
 - Platform-specific transparent-window QA.

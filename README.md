@@ -68,6 +68,7 @@ npm run desktop:dev
 - Transparent macOS floating window config for the island shell
 - Tauri-only window minimize/close controls
 - Tauri system tray with show/hide toggle and quit menu
+- Desktop close hides the floating window to the tray instead of quitting
 - Desktop window width syncs with the compact width setting
 - Desktop window position persistence after moving the floating window
 
