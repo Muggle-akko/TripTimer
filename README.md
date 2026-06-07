@@ -46,6 +46,7 @@ npm run desktop:dev
 - Compact width setting for future floating-window use
 - Tauri v2 desktop shell scaffold
 - Always-on-top, frameless, resizable desktop window config
+- Tauri-only window minimize/close controls
 
 ## Next Desktop Step
 
@@ -53,8 +54,8 @@ Use the current React app as the shared UI core.
 
 Recommended desktop sequence:
 
-1. Add in-app window controls for hide/close/minimize.
-2. Add system tray show/hide.
-3. Use native notifications for reminders.
+1. Add system tray show/hide.
+2. Use native notifications for reminders.
+3. Persist desktop window size and position.
 4. Evaluate transparent window support per platform.
 5. Keep Electron as fallback if platform-specific window behavior needs faster iteration.

@@ -5,6 +5,7 @@ import {
   Copy,
   Droplets,
   List,
+  Minus,
   Pause,
   Play,
   Plus,
@@ -48,6 +49,7 @@ export function App() {
   const [now, setNow] = useState(() => new Date());
   const [paused, setPaused] = useState(false);
   const [activeSheet, setActiveSheet] = useState<"presets" | "settings" | null>(null);
+  const [isDesktopShell] = useState(() => "__TAURI_INTERNALS__" in window);
   const [toast, setToast] = useState<string | null>(null);
   const [notificationsEnabled, setNotificationsEnabled] = useState(
     () => typeof Notification !== "undefined" && Notification.permission === "granted"
@@ -209,6 +211,23 @@ export function App() {
     setNotificationsEnabled(result === "granted");
   }
 
+  async function runDesktopWindowCommand(action: "minimize" | "close") {
+    try {
+      const { getCurrentWindow } = await import("@tauri-apps/api/window");
+      const currentWindow = getCurrentWindow();
+
+      if (action === "minimize") {
+        await currentWindow.minimize();
+        return;
+      }
+
+      await currentWindow.close();
+    } catch {
+      setToast("桌面窗口控制不可用");
+      window.setTimeout(() => setToast(null), 2500);
+    }
+  }
+
   return (
     <main
       className="app"
@@ -236,6 +255,26 @@ export function App() {
             <button className="icon-button" type="button" onClick={() => setActiveSheet("settings")} title="设置">
               <SlidersHorizontal size={18} />
             </button>
+            {isDesktopShell ? (
+              <div className="desktop-window-actions">
+                <button
+                  className="icon-button"
+                  type="button"
+                  onClick={() => runDesktopWindowCommand("minimize")}
+                  title="最小化"
+                >
+                  <Minus size={18} />
+                </button>
+                <button
+                  className="icon-button"
+                  type="button"
+                  onClick={() => runDesktopWindowCommand("close")}
+                  title="关闭"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            ) : null}
           </div>
         </header>
 
