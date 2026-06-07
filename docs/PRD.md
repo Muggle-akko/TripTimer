@@ -360,6 +360,11 @@ V1.24 adds compact weather status:
 - Follow mode without synced weather keeps the glyph hidden, so the compact island does not reserve empty space.
 - The glyph is decorative and does not add another visible action button to the Dynamic Island surface.
 
+V1.25 adds weather mapping smoke coverage:
+
+- `npm run test:weather` verifies the current weather resolver maps clear, cloud, fog, rain, snow, and cold precipitation correctly.
+- The smoke test keeps Open-Meteo code handling from silently regressing as more ambience layers are added.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA.

@@ -37,6 +37,12 @@ Time engine smoke test:
 npm run test:time
 ```
 
+Weather mapping smoke test:
+
+```bash
+npm run test:weather
+```
+
 ## Current Features
 
 - Dynamic-Island-like collapsed train service surface

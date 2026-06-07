@@ -64,7 +64,7 @@ export async function fetchLocalWeather(): Promise<WeatherReport> {
   };
 }
 
-function resolveWeatherLayer(
+export function resolveWeatherLayer(
   weatherCode: number | undefined,
   precipitation: number,
   temperature: number | undefined

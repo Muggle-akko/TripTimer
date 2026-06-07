@@ -37,3 +37,4 @@ Each UI-facing commit should include:
 - [V30 Desktop Build Smoke](2026-06-08-v30-desktop-build-smoke.md)
 - [V31 Weather Ambience Layers](2026-06-08-v31-weather-ambience-layers.md)
 - [V32 Compact Weather Glyph](2026-06-08-v32-compact-weather-glyph.md)
+- [V33 Weather Smoke Coverage](2026-06-08-v33-weather-smoke-coverage.md)
