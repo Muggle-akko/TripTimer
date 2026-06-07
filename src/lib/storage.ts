@@ -146,6 +146,10 @@ export function saveWeatherReport(report: WeatherReport) {
   window.localStorage.setItem(WEATHER_REPORT_KEY, JSON.stringify(report));
 }
 
+export function clearWeatherReport() {
+  window.localStorage.removeItem(WEATHER_REPORT_KEY);
+}
+
 function migratePresets(presets: JourneyPreset[]): JourneyPreset[] {
   return migrateDefaultPresetText(presets).map((preset) => ({
     ...preset,

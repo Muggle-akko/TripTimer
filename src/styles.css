@@ -1242,6 +1242,16 @@ input[type="range"] {
   white-space: nowrap;
 }
 
+.weather-sync-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.weather-sync-actions .icon-button {
+  background: rgba(255, 255, 255, 0.64);
+}
+
 .segmented {
   padding: 4px;
   border: 1px solid rgba(32, 36, 31, 0.1);

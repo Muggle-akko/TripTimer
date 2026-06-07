@@ -70,6 +70,7 @@ npm run test:time
 - Optional light rain layer for scenic mode
 - Optional local-weather follow mode with explicit manual sync before location access
 - Recent local-weather sync cache so refreshes keep the `跟随` ambience for a short window
+- Weather cache reset from the hidden configuration sheet
 - Browser notification permission button
 - Compact width setting for future floating-window use
 - Tauri v2 desktop shell scaffold
@@ -105,4 +106,5 @@ Recommended desktop sequence:
 - V16 separates scenic density from weather, so users can keep a clean rail display, add small station/village decoration, or turn rain ambience on independently.
 - V17 adds an optional `跟随` weather mode backed by a manual local-weather sync entry. It is designed for Open-Meteo's current forecast API and only asks for browser location when the user taps sync.
 - V22 keeps the latest successful local-weather report in localStorage for two hours, so refreshing the floating window preserves the current ambience without immediately asking the user to sync again.
+- V23 adds a compact cache reset control beside weather sync, keeping automatic ambience reversible from the configuration sheet.
 - All scenic and weather effects should be toggleable so the floating window can stay quiet during work.

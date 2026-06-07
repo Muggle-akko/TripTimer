@@ -36,6 +36,7 @@ import {
 import { fetchLocalWeather } from "./lib/weather";
 import type { WeatherReport } from "./lib/weather";
 import {
+  clearWeatherReport,
   loadDesktopWindowPosition,
   loadExpandedState,
   loadLines,
@@ -308,6 +309,14 @@ export function App() {
     }
 
     window.setTimeout(() => setToast(null), 2800);
+  }
+
+  function clearLocalWeather() {
+    clearWeatherReport();
+    setWeatherReport(null);
+    setWeatherStatus("idle");
+    setToast("已清除天气缓存");
+    window.setTimeout(() => setToast(null), 2200);
   }
 
   function patchSelectedLine(patch: Partial<JourneyLine>) {
@@ -690,6 +699,7 @@ export function App() {
           }}
           onPatchVisual={patchVisual}
           onSyncWeather={syncLocalWeather}
+          onClearWeather={clearLocalWeather}
           onAddBreak={addBreak}
           onUpdateBreak={updateBreak}
           onRemoveBreak={removeBreak}
@@ -1268,6 +1278,7 @@ type EditorPanelProps = {
   onMoveToLine: (lineId: string) => void;
   onPatchVisual: (patch: Partial<VisualConfig>) => void;
   onSyncWeather: () => void;
+  onClearWeather: () => void;
   onAddBreak: () => void;
   onUpdateBreak: (id: string, patch: Partial<BreakWindow>) => void;
   onRemoveBreak: (id: string) => void;
@@ -1291,6 +1302,7 @@ function EditorPanel({
   onMoveToLine,
   onPatchVisual,
   onSyncWeather,
+  onClearWeather,
   onAddBreak,
   onUpdateBreak,
   onRemoveBreak,
@@ -1588,10 +1600,23 @@ function EditorPanel({
           {(preset.visual.weather ?? "off") === "auto" ? (
             <div className="weather-sync-panel">
               <span>{weatherSyncText}</span>
-              <button type="button" onClick={onSyncWeather} disabled={weatherStatus === "loading"}>
-                <MapPin size={16} />
-                {weatherStatus === "loading" ? "同步中" : "同步天气"}
-              </button>
+              <div className="weather-sync-actions">
+                {weatherReport ? (
+                  <button
+                    aria-label="清除天气缓存"
+                    className="icon-button small"
+                    title="清除天气缓存"
+                    type="button"
+                    onClick={onClearWeather}
+                  >
+                    <CloudOff size={15} />
+                  </button>
+                ) : null}
+                <button type="button" onClick={onSyncWeather} disabled={weatherStatus === "loading"}>
+                  <MapPin size={16} />
+                  {weatherStatus === "loading" ? "同步中" : "同步天气"}
+                </button>
+              </div>
             </div>
           ) : null}
         </div>

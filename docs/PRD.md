@@ -293,6 +293,12 @@ V1.14 keeps weather-follow mode stable across refreshes:
 - The configuration sheet shows the cached report time so users can decide when to sync again.
 - Failed weather sync attempts keep the existing cached ambience when one is available.
 
+V1.15 makes weather-follow mode reversible:
+
+- The configuration sheet shows a compact clear-cache control when a weather report is available.
+- Clearing the cache returns weather follow mode to `等待同步` without changing the user's selected weather setting.
+- The control keeps automatic ambience optional and reversible, matching the minimal/scenic toggle philosophy.
+
 Remaining desktop work:
 
 - Native reminder notifications.
