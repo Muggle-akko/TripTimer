@@ -579,34 +579,48 @@ function PresetPanel({
         })}
       </div>
 
-      <div className="panel-heading">
-        <span>{selectedLine.name}</span>
-        <span>{linePresets.length} 班</span>
-      </div>
+      <div
+        className="departure-board"
+        style={{ "--line-accent": selectedLine.accent } as React.CSSProperties}
+      >
+        <div className="departure-board-header">
+          <span>{selectedLine.name}</span>
+          <span>{linePresets.length} SERVICES</span>
+        </div>
 
-      <div className="preset-list">
-        {linePresets.map((preset) => (
-          <button
-            className="preset-item"
-            data-selected={preset.id === selectedId}
-            key={preset.id}
-            type="button"
-            onClick={() => onSelect(preset.id)}
-            style={{ "--accent": preset.visual.accent } as React.CSSProperties}
-          >
-            <span className="preset-dot" />
-            <span>
-              <strong>{preset.name}</strong>
-              <small>{serviceCode(preset)} · {preset.startsAt} - {preset.endsAt}</small>
-            </span>
-          </button>
-        ))}
-        {linePresets.length === 0 ? (
-          <div className="empty-state">
-            <strong>这条线路还没有班次</strong>
-            <span>新增一个班次后，它会按发车和抵达时间自动运行。</span>
-          </div>
-        ) : null}
+        <div className="preset-list">
+          {linePresets.map((preset) => {
+            const code = serviceCode(preset);
+
+            return (
+              <button
+                className="preset-item"
+                data-selected={preset.id === selectedId}
+                key={preset.id}
+                type="button"
+                onClick={() => onSelect(preset.id)}
+                style={{ "--accent": preset.visual.accent } as React.CSSProperties}
+              >
+                <span className="preset-code">{code}</span>
+                <span className="preset-main">
+                  <strong>{preset.name}</strong>
+                  <small>{preset.description}</small>
+                </span>
+                <span className="preset-time">
+                  <small>发车</small>
+                  <strong>{preset.startsAt}</strong>
+                  <small>抵达 {preset.endsAt}</small>
+                </span>
+              </button>
+            );
+          })}
+          {linePresets.length === 0 ? (
+            <div className="empty-state">
+              <strong>这条线路还没有班次</strong>
+              <span>新增一个班次后，它会按发车和抵达时间自动运行。</span>
+            </div>
+          ) : null}
+        </div>
       </div>
 
       <div className="panel-actions">

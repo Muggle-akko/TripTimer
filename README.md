@@ -38,6 +38,7 @@ npm run desktop:dev
 - Hidden train-service and settings sheets
 - Train line grouping: services can live inside routes such as `工作线路` and `创作线路`
 - Route switcher in the service sheet
+- Departure-board styled service list for each route
 - New custom route creation with an initial draft service
 - Service movement between routes from the configuration sheet
 - Workday, Vibe Coding, and Deep Focus service presets

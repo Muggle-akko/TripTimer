@@ -642,69 +642,158 @@ button:focus-visible {
   font-weight: 760;
 }
 
+.departure-board {
+  position: relative;
+  overflow: hidden;
+  padding: 10px;
+  border: 1px solid rgba(16, 19, 15, 0.2);
+  border-radius: 8px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07), transparent 44%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.032) 0 1px,
+      transparent 1px 5px
+    ),
+    #12150f;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 16px 34px rgba(32, 36, 31, 0.12);
+}
+
+.departure-board::after {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 6px 6px;
+  content: "";
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.departure-board-header,
+.preset-list {
+  position: relative;
+  z-index: 1;
+}
+
+.departure-board-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 24px;
+  margin-bottom: 8px;
+  color: rgba(248, 250, 245, 0.64);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.departure-board-header span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.departure-board-header span:first-child {
+  color: color-mix(in srgb, var(--line-accent) 48%, #ffffff);
+}
+
 .preset-list {
   display: grid;
-  gap: 8px;
+  gap: 7px;
 }
 
 .preset-item {
   display: grid;
-  grid-template-columns: 10px minmax(0, 1fr);
+  grid-template-columns: 74px minmax(0, 1fr) 84px;
+  align-items: center;
   gap: 10px;
   width: 100%;
-  min-height: 58px;
-  padding: 10px;
-  border: 1px solid transparent;
+  min-height: 66px;
+  padding: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 8px;
-  background: transparent;
-  color: #20231f;
+  background: rgba(255, 255, 255, 0.045);
+  color: #f8faf5;
   text-align: left;
 }
 
 .preset-item[data-selected="true"] {
-  border-color: color-mix(in srgb, var(--accent) 36%, transparent);
-  background: color-mix(in srgb, var(--accent) 9%, white);
+  border-color: color-mix(in srgb, var(--accent) 52%, rgba(255, 255, 255, 0.12));
+  background: color-mix(in srgb, var(--accent) 18%, rgba(255, 255, 255, 0.055));
 }
 
-.preset-dot {
-  width: 8px;
-  height: 8px;
-  margin-top: 5px;
-  border-radius: 50%;
-  background: var(--accent);
+.preset-code {
+  display: inline-grid;
+  place-items: center;
+  min-height: 34px;
+  border: 1px solid color-mix(in srgb, var(--accent) 52%, rgba(255, 255, 255, 0.16));
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--accent) 20%, rgba(255, 255, 255, 0.045));
+  color: #ffffff;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 820;
+  white-space: nowrap;
 }
 
-.preset-item strong,
-.preset-item small {
+.preset-main,
+.preset-time {
+  min-width: 0;
+}
+
+.preset-main strong,
+.preset-main small,
+.preset-time strong,
+.preset-time small {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.preset-item strong {
+.preset-main strong {
+  color: #ffffff;
   font-size: 14px;
-  font-weight: 730;
+  font-weight: 760;
 }
 
-.preset-item small {
-  margin-top: 3px;
-  color: #70766c;
-  font-size: 12px;
+.preset-main small,
+.preset-time small {
+  color: rgba(248, 250, 245, 0.52);
+  font-size: 11px;
+  font-weight: 720;
+}
+
+.preset-main small {
+  margin-top: 4px;
+}
+
+.preset-time {
+  text-align: right;
+}
+
+.preset-time strong {
+  color: color-mix(in srgb, var(--accent) 36%, #ffffff);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 18px;
+  font-weight: 840;
 }
 
 .empty-state {
   display: grid;
   gap: 5px;
   padding: 14px 10px;
-  border: 1px dashed rgba(32, 36, 31, 0.16);
+  border: 1px dashed rgba(255, 255, 255, 0.16);
   border-radius: 8px;
-  color: #71766d;
+  color: rgba(248, 250, 245, 0.62);
   font-size: 12px;
 }
 
 .empty-state strong {
-  color: #282c26;
+  color: #ffffff;
   font-size: 13px;
 }
 
@@ -1116,6 +1205,20 @@ input[type="range"] {
 
   .service-mainline strong {
     font-size: 24px;
+  }
+
+  .preset-item {
+    grid-template-columns: 72px 1fr;
+  }
+
+  .preset-main {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .preset-time {
+    grid-column: 2;
+    grid-row: 1;
   }
 
   .field-grid {
