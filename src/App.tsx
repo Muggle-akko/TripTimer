@@ -1,10 +1,13 @@
 import {
   Bell,
   BellOff,
+  CloudOff,
+  CloudRain,
   Clock3,
   Copy,
   Droplets,
   List,
+  MapPin,
   Minus,
   Plus,
   RotateCcw,
@@ -35,7 +38,7 @@ import {
   saveSelectedLineId,
   saveSelectedPresetId,
 } from "./lib/storage";
-import { BreakWindow, JourneyLine, JourneyPreset, ReminderKind, VisualConfig } from "./types";
+import { BreakWindow, Checkpoint, JourneyLine, JourneyPreset, ReminderKind, VisualConfig } from "./types";
 
 const accentSwatches = ["#2f6f5e", "#e85d4f", "#267c8d", "#d59a22", "#6b5b95", "#222222"];
 
@@ -179,7 +182,7 @@ export function App() {
         }
 
         lastNotificationKey.current = key;
-        const message = `${reminderLabel(rule.kind)}时间`;
+        const message = `${reminderLabel(rule.kind, rule.label)}时间`;
         setToast(message);
         window.setTimeout(() => setToast(null), 3200);
 
@@ -248,7 +251,38 @@ export function App() {
     });
   }
 
-  function updateReminder(kind: ReminderKind, patch: { everyMinutes?: number; enabled?: boolean }) {
+  function addCheckpoint() {
+    patchSelectedPreset({
+      checkpoints: [
+        ...(selectedPreset.checkpoints ?? []),
+        {
+          id: crypto.randomUUID(),
+          label: "新标记",
+          at: formatClock(parseTime(selectedPreset.startsAt) + 45),
+          enabled: true,
+        },
+      ],
+    });
+  }
+
+  function updateCheckpoint(id: string, patch: Partial<Checkpoint>) {
+    patchSelectedPreset({
+      checkpoints: (selectedPreset.checkpoints ?? []).map((item) =>
+        item.id === id ? { ...item, ...patch } : item
+      ),
+    });
+  }
+
+  function removeCheckpoint(id: string) {
+    patchSelectedPreset({
+      checkpoints: (selectedPreset.checkpoints ?? []).filter((item) => item.id !== id),
+    });
+  }
+
+  function updateReminder(
+    kind: ReminderKind,
+    patch: { label?: string; everyMinutes?: number; enabled?: boolean }
+  ) {
     patchSelectedPreset({
       reminders: selectedPreset.reminders.map((item) =>
         item.kind === kind ? { ...item, ...patch } : item
@@ -275,11 +309,16 @@ export function App() {
       startsAt: draftStart,
       endsAt: formatClock(parseTime(draftStart) + 90),
       breaks: [],
+      checkpoints: [],
       reminders: [
-        { kind: "water", everyMinutes: 45, enabled: true },
-        { kind: "stand", everyMinutes: 90, enabled: true },
+        { kind: "water", label: "喝水", everyMinutes: 45, enabled: true },
+        { kind: "stand", label: "站立", everyMinutes: 90, enabled: true },
       ],
-      visual: { ...visual },
+      visual: {
+        ...visual,
+        mode: visual.mode ?? "rail",
+        weather: visual.weather ?? "off",
+      },
     };
   }
 
@@ -442,6 +481,9 @@ export function App() {
           onAddBreak={addBreak}
           onUpdateBreak={updateBreak}
           onRemoveBreak={removeBreak}
+          onAddCheckpoint={addCheckpoint}
+          onUpdateCheckpoint={updateCheckpoint}
+          onRemoveCheckpoint={removeCheckpoint}
           onUpdateReminder={updateReminder}
         />
       </Sheet>
@@ -618,14 +660,16 @@ function JourneyWidget({
   onRequestNotifications,
   onDesktopWindowCommand,
 }: JourneyWidgetProps) {
+  const visualMode = preset.visual.mode ?? "rail";
+  const weatherMode = preset.visual.weather ?? "off";
   const progressPercent = Math.round(snapshot.effectiveProgress * 100);
   const breakEvents = snapshot.events.filter((event) => event.type === "break");
-  const reminderEvents = snapshot.events.filter((event) => event.type !== "break");
+  const markerEvents = snapshot.events.filter((event) => event.type !== "break");
   const nextReminderEventId = snapshot.nextReminder
     ? `${snapshot.nextReminder.kind}-${snapshot.nextReminder.dueAtActiveMinute}`
     : "";
   const timelineLabels = snapshot.events
-    .filter((event) => event.type === "break" || event.id === nextReminderEventId)
+    .filter((event) => event.type === "break" || event.type === "checkpoint" || event.id === nextReminderEventId)
     .slice(0, 5);
   const nextStopText = snapshot.activeBreak
     ? `${snapshot.activeBreak.label} 停靠至 ${snapshot.activeBreak.endsAt}`
@@ -633,7 +677,7 @@ function JourneyWidget({
       ? `下一站 ${snapshot.nextBreak.label} ${snapshot.nextBreak.startsAt}`
       : "直达终点";
   const reminderText = snapshot.nextReminder
-    ? `${reminderLabel(snapshot.nextReminder.kind)} ${snapshot.nextReminder.dueAtLabel}`
+    ? `${snapshot.nextReminder.label} ${snapshot.nextReminder.dueAtLabel}`
     : "暂无提醒";
 
   function runAction(event: React.MouseEvent<HTMLButtonElement>, action: () => void) {
@@ -661,6 +705,8 @@ function JourneyWidget({
           "--vehicle-x": `${snapshot.vehiclePosition * 100}%`,
         } as React.CSSProperties
       }
+      data-mode={visualMode}
+      data-weather={weatherMode}
       aria-label="Train service progress"
     >
       <div
@@ -686,7 +732,21 @@ function JourneyWidget({
           <strong>{progressPercent}%</strong>
         </div>
 
-        <div className="route" data-state={snapshot.state} data-vehicle={preset.visual.vehicle}>
+        <div
+          className="route"
+          data-mode={visualMode}
+          data-state={snapshot.state}
+          data-vehicle={preset.visual.vehicle}
+          data-weather={weatherMode}
+        >
+          {visualMode === "scenic" ? (
+            <div className="route-scenery" aria-hidden="true">
+              <span className="scenery-tree one" />
+              <span className="scenery-house" />
+              <span className="scenery-tree two" />
+              <span className="weather-rain" />
+            </div>
+          ) : null}
           <div className="route-line">
             <span className="route-fill" style={{ width: `${snapshot.vehiclePosition * 100}%` }} />
             {breakEvents.map((event) => (
@@ -699,7 +759,7 @@ function JourneyWidget({
                 }}
               />
             ))}
-            {reminderEvents.map((event) => (
+            {markerEvents.map((event) => (
               <span
                 className={`event-tick ${event.type}`}
                 key={event.id}
@@ -840,7 +900,13 @@ type EditorPanelProps = {
   onAddBreak: () => void;
   onUpdateBreak: (id: string, patch: Partial<BreakWindow>) => void;
   onRemoveBreak: (id: string) => void;
-  onUpdateReminder: (kind: ReminderKind, patch: { everyMinutes?: number; enabled?: boolean }) => void;
+  onAddCheckpoint: () => void;
+  onUpdateCheckpoint: (id: string, patch: Partial<Checkpoint>) => void;
+  onRemoveCheckpoint: (id: string) => void;
+  onUpdateReminder: (
+    kind: ReminderKind,
+    patch: { label?: string; everyMinutes?: number; enabled?: boolean }
+  ) => void;
 };
 
 function EditorPanel({
@@ -854,6 +920,9 @@ function EditorPanel({
   onAddBreak,
   onUpdateBreak,
   onRemoveBreak,
+  onAddCheckpoint,
+  onUpdateCheckpoint,
+  onRemoveCheckpoint,
   onUpdateReminder,
 }: EditorPanelProps) {
   const waterRule = preset.reminders.find((item) => item.kind === "water");
@@ -936,7 +1005,13 @@ function EditorPanel({
       <section className="editor-section">
         <div className="section-title">
           <span>停靠站</span>
-          <button className="icon-button small" type="button" onClick={onAddBreak} title="添加">
+          <button
+            className="icon-button small"
+            type="button"
+            onClick={onAddBreak}
+            title="添加"
+            aria-label="添加停靠站"
+          >
             <Plus size={16} />
           </button>
         </div>
@@ -971,18 +1046,63 @@ function EditorPanel({
 
       <section className="editor-section">
         <div className="section-title">
+          <span>线路标记</span>
+          <button
+            className="icon-button small"
+            type="button"
+            onClick={onAddCheckpoint}
+            title="添加"
+            aria-label="添加线路标记"
+          >
+            <Plus size={16} />
+          </button>
+        </div>
+
+        <div className="checkpoint-list">
+          {(preset.checkpoints ?? []).map((item) => (
+            <div className="checkpoint-row" key={item.id}>
+              <label className="toggle compact">
+                <input
+                  type="checkbox"
+                  checked={item.enabled}
+                  onChange={(event) => onUpdateCheckpoint(item.id, { enabled: event.target.checked })}
+                />
+                <span />
+              </label>
+              <input
+                value={item.label}
+                onChange={(event) => onUpdateCheckpoint(item.id, { label: event.target.value })}
+                aria-label="标记名称"
+              />
+              <input
+                type="time"
+                value={item.at}
+                onChange={(event) => onUpdateCheckpoint(item.id, { at: event.target.value })}
+                aria-label="标记时间"
+              />
+              <button className="icon-button small" type="button" onClick={() => onRemoveCheckpoint(item.id)} title="删除">
+                <Trash2 size={15} />
+              </button>
+            </div>
+          ))}
+          {(preset.checkpoints ?? []).length === 0 ? <div className="tiny-empty">暂无标记</div> : null}
+        </div>
+      </section>
+
+      <section className="editor-section">
+        <div className="section-title">
           <span>提醒</span>
         </div>
         <ReminderRow
           icon={<Droplets size={16} />}
-          label="喝水"
+          label={waterRule?.label ?? "喝水"}
           enabled={waterRule?.enabled ?? false}
           everyMinutes={waterRule?.everyMinutes ?? 0}
           onChange={(patch) => onUpdateReminder("water", patch)}
         />
         <ReminderRow
           icon={<UserRoundCheck size={16} />}
-          label="站立"
+          label={standRule?.label ?? "站立"}
           enabled={standRule?.enabled ?? false}
           everyMinutes={standRule?.everyMinutes ?? 0}
           onChange={(patch) => onUpdateReminder("stand", patch)}
@@ -1008,6 +1128,20 @@ function EditorPanel({
         </div>
 
         <div className="segmented">
+          {(["calm", "rail", "scenic"] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              data-selected={(preset.visual.mode ?? "rail") === mode}
+              onClick={() => onPatchVisual({ mode })}
+            >
+              {mode === "calm" ? <span className="dot-icon" /> : mode === "rail" ? <Train size={16} /> : <MapPin size={16} />}
+              {mode === "calm" ? "简洁" : mode === "rail" ? "轨道" : "拟物"}
+            </button>
+          ))}
+        </div>
+
+        <div className="segmented">
           {(["train", "spark", "dot"] as const).map((vehicle) => (
             <button
               key={vehicle}
@@ -1017,6 +1151,20 @@ function EditorPanel({
             >
               {vehicle === "train" ? <Train size={16} /> : vehicle === "spark" ? <Sparkles size={16} /> : <span className="dot-icon" />}
               {vehicle === "train" ? "列车" : vehicle === "spark" ? "星火" : "光点"}
+            </button>
+          ))}
+        </div>
+
+        <div className="segmented">
+          {(["off", "rain"] as const).map((weather) => (
+            <button
+              key={weather}
+              type="button"
+              data-selected={(preset.visual.weather ?? "off") === weather}
+              onClick={() => onPatchVisual({ weather })}
+            >
+              {weather === "off" ? <CloudOff size={16} /> : <CloudRain size={16} />}
+              {weather === "off" ? "无天气" : "小雨"}
             </button>
           ))}
         </div>
@@ -1042,7 +1190,7 @@ type ReminderRowProps = {
   label: string;
   enabled: boolean;
   everyMinutes: number;
-  onChange: (patch: { everyMinutes?: number; enabled?: boolean }) => void;
+  onChange: (patch: { label?: string; everyMinutes?: number; enabled?: boolean }) => void;
 };
 
 function ReminderRow({ icon, label, enabled, everyMinutes, onChange }: ReminderRowProps) {
@@ -1058,7 +1206,11 @@ function ReminderRow({ icon, label, enabled, everyMinutes, onChange }: ReminderR
       </label>
       <div className="reminder-name">
         {icon}
-        <span>{label}</span>
+        <input
+          value={label}
+          onChange={(event) => onChange({ label: event.target.value })}
+          aria-label={`${label}名称`}
+        />
       </div>
       <input
         type="number"

@@ -1,5 +1,6 @@
 import {
   BreakWindow,
+  Checkpoint,
   JourneyPreset,
   JourneySnapshot,
   ReminderDue,
@@ -12,6 +13,10 @@ const DAY_MINUTES = 24 * 60;
 type NormalizedBreak = BreakWindow & {
   startMinute: number;
   endMinute: number;
+};
+
+type NormalizedCheckpoint = Checkpoint & {
+  minute: number;
 };
 
 export function parseTime(value: string): number {
@@ -103,13 +108,14 @@ export function createPresetCopy(preset: JourneyPreset): JourneyPreset {
     id: crypto.randomUUID(),
     name: `${preset.name} 副本`,
     breaks: preset.breaks.map((item) => ({ ...item, id: crypto.randomUUID() })),
+    checkpoints: (preset.checkpoints ?? []).map((item) => ({ ...item, id: crypto.randomUUID() })),
     reminders: preset.reminders.map((item) => ({ ...item })),
     visual: { ...preset.visual },
   };
 }
 
-export function reminderLabel(kind: ReminderKind): string {
-  return kind === "water" ? "喝水" : "站立";
+export function reminderLabel(kind: ReminderKind, label?: string): string {
+  return label?.trim() || (kind === "water" ? "喝水" : "站立");
 }
 
 function normalizeEndMinute(startMinute: number, endMinute: number): number {
@@ -159,6 +165,7 @@ function createTimelineEvents(
   totalActiveMinutes: number
 ): TimelineEvent[] {
   const wallDuration = Math.max(1, endMinute - startMinute);
+  const checkpoints = normalizeCheckpoints(preset.checkpoints ?? [], startMinute, endMinute);
   const events: TimelineEvent[] = breaks.map((item) => ({
     id: item.id,
     label: item.label,
@@ -167,6 +174,15 @@ function createTimelineEvents(
     rangeEnd: clamp((item.endMinute - startMinute) / wallDuration, 0, 1),
   }));
 
+  checkpoints.forEach((item) => {
+    events.push({
+      id: item.id,
+      label: item.label,
+      type: "checkpoint",
+      position: clamp((item.minute - startMinute) / wallDuration, 0, 1),
+    });
+  });
+
   preset.reminders
     .filter((rule) => rule.enabled && rule.everyMinutes > 0)
     .forEach((rule) => {
@@ -174,7 +190,7 @@ function createTimelineEvents(
         const wallMinute = activeMinuteToWallMinute(activeMinute, startMinute, breaks);
         events.push({
           id: `${rule.kind}-${activeMinute}`,
-          label: reminderLabel(rule.kind),
+          label: reminderLabel(rule.kind, rule.label),
           type: rule.kind,
           position: clamp((wallMinute - startMinute) / wallDuration, 0, 1),
         });
@@ -196,6 +212,7 @@ function createNextReminder(
         Math.floor(elapsedActiveMinutes / rule.everyMinutes + 1) * rule.everyMinutes;
       return {
         kind: rule.kind,
+        label: reminderLabel(rule.kind, rule.label),
         dueAtActiveMinute,
         dueAtLabel: formatDuration(dueAtActiveMinute - elapsedActiveMinutes),
       };
@@ -204,6 +221,29 @@ function createNextReminder(
     .sort((a, b) => a.dueAtActiveMinute - b.dueAtActiveMinute);
 
   return candidates[0];
+}
+
+function normalizeCheckpoints(
+  checkpoints: Checkpoint[],
+  startMinute: number,
+  endMinute: number
+): NormalizedCheckpoint[] {
+  return checkpoints
+    .filter((item) => item.enabled)
+    .map((item) => {
+      let minute = parseTime(item.at);
+
+      if (endMinute > DAY_MINUTES && minute < startMinute) {
+        minute += DAY_MINUTES;
+      }
+
+      return {
+        ...item,
+        minute,
+      };
+    })
+    .filter((item) => item.minute >= startMinute && item.minute <= endMinute)
+    .sort((a, b) => a.minute - b.minute);
 }
 
 function activeMinuteToWallMinute(

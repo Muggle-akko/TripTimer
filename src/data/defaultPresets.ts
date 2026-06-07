@@ -26,14 +26,18 @@ export const defaultPresets: JourneyPreset[] = [
     breaks: [
       { id: "lunch", label: "午休站", startsAt: "11:00", endsAt: "13:00" },
     ],
+    checkpoints: [
+      { id: "hydrate", label: "补水", at: "15:30", enabled: true },
+    ],
     reminders: [
-      { kind: "water", everyMinutes: 50, enabled: true },
-      { kind: "stand", everyMinutes: 90, enabled: true },
+      { kind: "water", label: "喝水", everyMinutes: 50, enabled: true },
+      { kind: "stand", label: "站立", everyMinutes: 90, enabled: true },
     ],
     visual: {
       accent: "#2f6f5e",
       vehicle: "train",
       mode: "rail",
+      weather: "off",
       compactWidth: 460,
     },
   },
@@ -48,14 +52,18 @@ export const defaultPresets: JourneyPreset[] = [
       { id: "reset", label: "重启站", startsAt: "21:30", endsAt: "21:45" },
       { id: "tea", label: "补水站", startsAt: "22:45", endsAt: "22:55" },
     ],
+    checkpoints: [
+      { id: "ship-check", label: "提交", at: "22:20", enabled: true },
+    ],
     reminders: [
-      { kind: "water", everyMinutes: 35, enabled: true },
-      { kind: "stand", everyMinutes: 80, enabled: true },
+      { kind: "water", label: "喝水", everyMinutes: 35, enabled: true },
+      { kind: "stand", label: "站立", everyMinutes: 80, enabled: true },
     ],
     visual: {
       accent: "#e85d4f",
       vehicle: "spark",
       mode: "rail",
+      weather: "off",
       compactWidth: 420,
     },
   },
@@ -69,14 +77,18 @@ export const defaultPresets: JourneyPreset[] = [
     breaks: [
       { id: "breath", label: "呼吸站", startsAt: "10:45", endsAt: "10:50" },
     ],
+    checkpoints: [
+      { id: "review", label: "复盘", at: "11:20", enabled: true },
+    ],
     reminders: [
-      { kind: "water", everyMinutes: 45, enabled: true },
-      { kind: "stand", everyMinutes: 0, enabled: false },
+      { kind: "water", label: "喝水", everyMinutes: 45, enabled: true },
+      { kind: "stand", label: "站立", everyMinutes: 0, enabled: false },
     ],
     visual: {
       accent: "#267c8d",
       vehicle: "dot",
       mode: "calm",
+      weather: "off",
       compactWidth: 380,
     },
   },

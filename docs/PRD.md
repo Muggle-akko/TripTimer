@@ -12,6 +12,7 @@ The first usable version should run in the browser. The product architecture sho
 - Support user-defined train services such as Workday, Focus Sprint, Study, and Vibe Coding.
 - Support train lines as groups, such as Work Line, Weekend Line, and Project Line.
 - Let users define rest windows, water reminders, stand reminders, and custom checkpoints.
+- Let reminder display names be user-defined while keeping `喝水` and `站立` as recommended defaults.
 - Persist all configuration locally.
 - Provide a refined minimal visual style inspired by Apple Watch complications and Wix Studio's clean product surfaces.
 - Keep the main UI comfortable inside a small floating-window-like surface.
@@ -56,13 +57,15 @@ Service editor:
 - Service name and icon theme.
 - Departure and arrival time.
 - Rest windows with start/end time and label.
+- Custom route checkpoints with exact time, label, and enabled state.
 - Reminder rules:
-  - Water every N minutes.
-  - Stand every N minutes.
+  - Water every N minutes, with editable label.
+  - Stand every N minutes, with editable label.
   - Custom checkpoints at exact times.
 - Visual mode:
-  - Rail, orbit, or calm bar.
+  - Calm, rail, or scenic.
   - Vehicle style.
+  - Manual weather layer while automatic location/weather integration is pending.
 - Floating window size preference.
 
 ## 6. Time Model
@@ -77,6 +80,7 @@ type JourneyPreset = {
   startsAt: string; // HH:mm
   endsAt: string; // HH:mm
   breaks: BreakWindow[];
+  checkpoints: Checkpoint[];
   reminders: ReminderRule[];
   visual: VisualConfig;
 };
@@ -216,6 +220,14 @@ V1.4 adds train lines:
 - The service sheet filters by selected line.
 - The configuration sheet can rename the current line and move a service between lines.
 - Important route nodes display labels directly on the progress line.
+
+V1.5 adds customizable nodes and scenic mode:
+
+- Reminder names are editable, while `喝水` and `站立` remain the default recommendations.
+- Services can add exact-time route checkpoints such as `提交`, `复盘`, or `晨间补给`.
+- The main route labels checkpoints and the next recurring reminder.
+- Visual mode supports calm, rail, and scenic choices.
+- A manual light-rain layer is available as the first step toward weather-aware ambience.
 
 Remaining desktop work:
 

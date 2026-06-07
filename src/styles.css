@@ -327,6 +327,11 @@ button:focus-visible {
   background: #b8d8c6;
 }
 
+.event-tick.checkpoint {
+  width: 7px;
+  background: #f0c45f;
+}
+
 .event-label {
   position: absolute;
   top: 18px;
@@ -348,6 +353,96 @@ button:focus-visible {
 .event-label.break {
   background: rgba(213, 154, 34, 0.28);
   color: #fff7df;
+}
+
+.event-label.checkpoint {
+  background: rgba(240, 196, 95, 0.24);
+  color: #fff4d3;
+}
+
+.route[data-mode="calm"] .event-label {
+  display: none;
+}
+
+.route-scenery {
+  position: absolute;
+  inset: 0 18px auto;
+  top: -5px;
+  height: 28px;
+  pointer-events: none;
+}
+
+.scenery-tree,
+.scenery-house,
+.weather-rain {
+  position: absolute;
+  display: block;
+}
+
+.scenery-tree {
+  bottom: 0;
+  width: 9px;
+  height: 10px;
+  border-radius: 8px 8px 4px 4px;
+  background: rgba(142, 176, 143, 0.82);
+}
+
+.scenery-tree::after {
+  position: absolute;
+  bottom: -5px;
+  left: 4px;
+  width: 2px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(214, 188, 141, 0.72);
+  content: "";
+}
+
+.scenery-tree.one {
+  left: 14%;
+}
+
+.scenery-tree.two {
+  right: 18%;
+  transform: scale(0.85);
+}
+
+.scenery-house {
+  right: 33%;
+  bottom: -4px;
+  width: 16px;
+  height: 10px;
+  border-radius: 2px;
+  background: rgba(243, 237, 219, 0.72);
+}
+
+.scenery-house::before {
+  position: absolute;
+  top: -7px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  background: rgba(213, 154, 34, 0.62);
+  clip-path: polygon(50% 0, 100% 56%, 0 56%);
+  content: "";
+}
+
+.weather-rain {
+  inset: -2px 0 auto;
+  display: none;
+  height: 26px;
+  background-image: repeating-linear-gradient(
+    105deg,
+    rgba(177, 213, 221, 0.52) 0 1px,
+    transparent 1px 9px
+  );
+  opacity: 0;
+  animation: rainDrift 880ms linear infinite;
+}
+
+.route[data-weather="rain"] .weather-rain {
+  display: block;
+  opacity: 0.5;
 }
 
 .vehicle {
@@ -675,6 +770,11 @@ input[type="range"] {
   gap: 8px;
 }
 
+.checkpoint-list {
+  display: grid;
+  gap: 8px;
+}
+
 .break-row {
   display: grid;
   grid-template-columns: minmax(92px, 1fr) 84px 84px 28px;
@@ -688,9 +788,30 @@ input[type="range"] {
   font-size: 12px;
 }
 
+.checkpoint-row {
+  display: grid;
+  grid-template-columns: 34px minmax(90px, 1fr) 86px 28px;
+  gap: 6px;
+  align-items: center;
+}
+
+.checkpoint-row input {
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.tiny-empty {
+  padding: 8px 0;
+  color: #777b72;
+  font-size: 12px;
+  font-weight: 700;
+}
+
 .reminder-row {
   display: grid;
-  grid-template-columns: 42px minmax(84px, 1fr) 74px 34px;
+  grid-template-columns: 42px minmax(96px, 1fr) 74px 34px;
   gap: 8px;
   align-items: center;
   min-height: 42px;
@@ -706,10 +827,11 @@ input[type="range"] {
   font-weight: 720;
 }
 
-.reminder-name span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.reminder-name input {
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 8px;
+  font-size: 12px;
 }
 
 .reminder-row input[type="number"] {
@@ -760,6 +882,21 @@ input[type="range"] {
 
 .toggle input:checked + span::after {
   transform: translateX(16px);
+}
+
+.toggle.compact span {
+  width: 32px;
+  height: 22px;
+}
+
+.toggle.compact span::after {
+  top: 3px;
+  width: 16px;
+  height: 16px;
+}
+
+.toggle.compact input:checked + span::after {
+  transform: translateX(10px);
 }
 
 .swatches,
@@ -945,6 +1082,15 @@ input[type="range"] {
   }
 }
 
+@keyframes rainDrift {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 13px 18px;
+  }
+}
+
 @media (max-width: 760px) {
   .app {
     padding: 12px;
@@ -982,6 +1128,23 @@ input[type="range"] {
 
   .break-row input:first-child {
     grid-column: 1 / -1;
+  }
+
+  .checkpoint-row {
+    grid-template-columns: 34px 1fr 28px;
+  }
+
+  .checkpoint-row input[aria-label="标记名称"] {
+    grid-column: 2 / 3;
+  }
+
+  .checkpoint-row input[type="time"] {
+    grid-column: 1 / -1;
+  }
+
+  .checkpoint-row .icon-button {
+    grid-column: 3 / 4;
+    grid-row: 1;
   }
 
   .reminder-row {

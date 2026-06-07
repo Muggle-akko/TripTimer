@@ -78,6 +78,16 @@ function migratePresets(presets: JourneyPreset[]): JourneyPreset[] {
   return migrateDefaultPresetText(presets).map((preset) => ({
     ...preset,
     lineId: preset.lineId ?? inferLineId(preset),
+    checkpoints: preset.checkpoints ?? [],
+    reminders: preset.reminders.map((rule) => ({
+      ...rule,
+      label: rule.label ?? defaultReminderLabel(rule.kind),
+    })),
+    visual: {
+      ...preset.visual,
+      mode: preset.visual.mode ?? "rail",
+      weather: preset.visual.weather ?? "off",
+    },
   }));
 }
 
@@ -112,4 +122,8 @@ function inferLineId(preset: JourneyPreset) {
   }
 
   return "work";
+}
+
+function defaultReminderLabel(kind: JourneyPreset["reminders"][number]["kind"]) {
+  return kind === "water" ? "喝水" : "站立";
 }

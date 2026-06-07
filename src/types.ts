@@ -18,16 +18,27 @@ export type JourneyLine = {
 
 export type ReminderRule = {
   kind: ReminderKind;
+  label: string;
   everyMinutes: number;
   enabled: boolean;
 };
 
-export type VisualMode = "rail" | "orbit" | "calm";
+export type Checkpoint = {
+  id: string;
+  label: string;
+  at: string;
+  enabled: boolean;
+};
+
+export type VisualMode = "rail" | "orbit" | "calm" | "scenic";
+
+export type WeatherMode = "off" | "rain";
 
 export type VisualConfig = {
   accent: string;
   vehicle: "train" | "dot" | "spark";
   mode: VisualMode;
+  weather: WeatherMode;
   compactWidth: number;
 };
 
@@ -39,12 +50,14 @@ export type JourneyPreset = {
   startsAt: string;
   endsAt: string;
   breaks: BreakWindow[];
+  checkpoints: Checkpoint[];
   reminders: ReminderRule[];
   visual: VisualConfig;
 };
 
 export type ReminderDue = {
   kind: ReminderKind;
+  label: string;
   dueAtActiveMinute: number;
   dueAtLabel: string;
 };
@@ -52,7 +65,7 @@ export type ReminderDue = {
 export type TimelineEvent = {
   id: string;
   label: string;
-  type: "break" | "water" | "stand";
+  type: "break" | "water" | "stand" | "checkpoint";
   position: number;
   rangeEnd?: number;
 };

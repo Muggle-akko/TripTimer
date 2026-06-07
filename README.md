@@ -48,9 +48,12 @@ npm run desktop:dev
 - Selected route persistence
 - Departure/arrival time editing
 - Break windows as rail stations with visible labels on the route
+- Custom route checkpoints with labels and exact times
 - Effective progress excluding break time
-- Water and stand reminder intervals
+- Water and stand reminder intervals with editable display names
 - Next reminder label on the route
+- Minimal, rail, and scenic visual modes
+- Optional light rain layer for scenic mode
 - Browser notification permission button
 - Compact width setting for future floating-window use
 - Tauri v2 desktop shell scaffold
@@ -79,5 +82,5 @@ Recommended desktop sequence:
 
 - Minimal mode: keep the current clean rail line with compact labels.
 - Scenic mode: add an optional small train, trees, houses, and low-density station decoration.
-- Weather layer: read the user's region weather later and render optional rain/snow/cloud ambience.
+- Weather layer: V9 includes a manual light-rain toggle; later versions can read the user's region weather and switch ambience automatically.
 - All scenic and weather effects should be toggleable so the floating window can stay quiet during work.
