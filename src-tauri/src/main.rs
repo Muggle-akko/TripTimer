@@ -13,6 +13,7 @@ const TRAY_QUIT_ID: &str = "tray_quit";
 
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_notification::init())
         .setup(|app| {
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.set_always_on_top(true);

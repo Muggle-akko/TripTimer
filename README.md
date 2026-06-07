@@ -75,6 +75,7 @@ npm run test:time
 - Browser notification permission button
 - Notification test after permission is granted
 - Reminder notifications include train code and service name
+- Tauri native notifications for the desktop shell, with browser fallback
 - Compact width setting for future floating-window use
 - Tauri v2 desktop shell scaffold
 - Always-on-top, frameless, resizable desktop window config
@@ -98,9 +99,8 @@ Use the current React app as the shared UI core.
 Recommended desktop sequence:
 
 1. Persist expanded/collapsed floating-window height and position.
-2. Use native notifications for reminders.
-3. Evaluate transparent window support per platform.
-4. Keep Electron as fallback if platform-specific window behavior needs faster iteration.
+2. Evaluate transparent window support per platform.
+3. Keep Electron as fallback if platform-specific window behavior needs faster iteration.
 
 ## Visual Roadmap
 

@@ -326,9 +326,15 @@ V1.19 improves reminder notification confidence:
 - Once notification permission is already granted, tapping the notification action sends a test notification instead of silently doing nothing.
 - Permission grant and denial results now show explicit toasts.
 
+V1.20 adds native desktop notifications:
+
+- The Tauri desktop shell initializes the notification plugin and grants `notification:default` capability.
+- Desktop reminders and notification tests prefer Tauri native notifications.
+- Browser builds keep the Web Notification path as a fallback.
+- Desktop startup syncs the native notification permission state into the island action.
+
 Remaining desktop work:
 
-- Native reminder notifications.
 - Platform-specific transparent-window QA.
 
 ## 12. Risks

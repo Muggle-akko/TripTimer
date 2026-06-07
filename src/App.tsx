@@ -150,6 +150,33 @@ export function App() {
 
     let cancelled = false;
 
+    async function syncDesktopNotificationPermission() {
+      try {
+        const { isPermissionGranted } = await import("@tauri-apps/plugin-notification");
+        const granted = await isPermissionGranted();
+
+        if (!cancelled) {
+          setNotificationsEnabled(granted);
+        }
+      } catch {
+        // Browser notification fallback remains available when the desktop plugin is unavailable.
+      }
+    }
+
+    syncDesktopNotificationPermission();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isDesktopShell]);
+
+  useEffect(() => {
+    if (!isDesktopShell) {
+      return;
+    }
+
+    let cancelled = false;
+
     async function syncTrayTooltip() {
       try {
         const { invoke } = await import("@tauri-apps/api/core");
@@ -313,10 +340,11 @@ export function App() {
         setToast(message);
         window.setTimeout(() => setToast(null), 3200);
 
-        if (notificationsEnabled && typeof Notification !== "undefined") {
-          new Notification(`Time Journey · ${trainCode}`, {
-            body: `${selectedPreset.name} · ${reminderName}时间`,
-          });
+        if (notificationsEnabled) {
+          void sendUserNotification(
+            `Time Journey · ${trainCode}`,
+            `${selectedPreset.name} · ${reminderName}时间`
+          );
         }
       });
   }, [notificationsEnabled, selectedPreset, snapshot.elapsedActiveMinutes, snapshot.state]);
@@ -628,7 +656,69 @@ export function App() {
     setNow(new Date());
   }
 
+  async function sendUserNotification(title: string, body: string) {
+    if (isDesktopShell) {
+      try {
+        const { sendNotification } = await import("@tauri-apps/plugin-notification");
+        sendNotification({ title, body });
+        return true;
+      } catch {
+        // Fall through to Web Notification when the desktop plugin is unavailable.
+      }
+    }
+
+    if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+      new Notification(title, { body });
+      return true;
+    }
+
+    return false;
+  }
+
+  async function requestDesktopNotifications(title: string, grantedBody: string, testBody: string) {
+    try {
+      const { isPermissionGranted, requestPermission, sendNotification } = await import(
+        "@tauri-apps/plugin-notification"
+      );
+      const alreadyGranted = await isPermissionGranted();
+
+      if (alreadyGranted) {
+        setNotificationsEnabled(true);
+        sendNotification({ title, body: testBody });
+        setToast("测试通知已发送");
+        window.setTimeout(() => setToast(null), 2500);
+        return true;
+      }
+
+      const result = await requestPermission();
+      const granted = result === "granted";
+      setNotificationsEnabled(granted);
+      setToast(granted ? "桌面通知已开启" : "通知未开启");
+
+      if (granted) {
+        sendNotification({ title, body: grantedBody });
+      }
+
+      window.setTimeout(() => setToast(null), 2500);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   async function requestNotifications() {
+    const title = `Time Journey · ${serviceCode(selectedPreset)}`;
+    const grantedBody = `${selectedPreset.name} · 通知已连接`;
+    const testBody = `${selectedPreset.name} · 测试通知已连接`;
+
+    if (isDesktopShell) {
+      const handledByDesktop = await requestDesktopNotifications(title, grantedBody, testBody);
+
+      if (handledByDesktop) {
+        return;
+      }
+    }
+
     if (typeof Notification === "undefined") {
       setToast("当前浏览器不支持通知");
       window.setTimeout(() => setToast(null), 2500);
@@ -637,9 +727,7 @@ export function App() {
 
     if (Notification.permission === "granted") {
       setNotificationsEnabled(true);
-      new Notification(`Time Journey · ${serviceCode(selectedPreset)}`, {
-        body: `${selectedPreset.name} · 测试通知已连接`,
-      });
+      new Notification(title, { body: testBody });
       setToast("测试通知已发送");
       window.setTimeout(() => setToast(null), 2500);
       return;
@@ -650,9 +738,7 @@ export function App() {
     setToast(result === "granted" ? "通知已开启" : "通知未开启");
 
     if (result === "granted") {
-      new Notification(`Time Journey · ${serviceCode(selectedPreset)}`, {
-        body: `${selectedPreset.name} · 通知已连接`,
-      });
+      new Notification(title, { body: grantedBody });
     }
 
     window.setTimeout(() => setToast(null), 2500);
