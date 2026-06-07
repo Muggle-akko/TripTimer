@@ -340,9 +340,16 @@ V1.21 remembers manual desktop resizing:
 - The resulting width is clamped to the same `340-560px` range as the configuration slider and saved to the selected service.
 - Height remains state-driven so collapsed, expanded, and sheet layouts stay visually stable.
 
+V1.22 verifies desktop release build:
+
+- `npm run desktop:build` succeeds with the current transparent, frameless, always-on-top Tauri window configuration.
+- The release binary is produced at `src-tauri/target/release/time-journey`.
+- This validates packaging-level integration of the React app, Tauri shell, global shortcut plugin, tray behavior, and notification plugin.
+- Manual visual QA is still needed to inspect real transparent-window appearance on macOS and future target platforms.
+
 Remaining desktop work:
 
-- Platform-specific transparent-window QA.
+- Manual transparent-window visual QA.
 
 ## 12. Risks
 

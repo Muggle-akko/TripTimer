@@ -34,3 +34,4 @@ Each UI-facing commit should include:
 - [V27 Notification Confidence](2026-06-08-v27-notification-confidence.md)
 - [V28 Native Desktop Notifications](2026-06-08-v28-native-desktop-notifications.md)
 - [V29 Manual Resize Memory](2026-06-08-v29-manual-resize-memory.md)
+- [V30 Desktop Build Smoke](2026-06-08-v30-desktop-build-smoke.md)

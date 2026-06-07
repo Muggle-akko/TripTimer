@@ -88,6 +88,7 @@ npm run test:time
 - Desktop window width syncs with the compact width setting
 - Manual desktop window resize writes back to the compact width setting
 - Desktop window position persistence after moving the floating window
+- Desktop release binary smoke build with `npm run desktop:build`
 
 ## Iteration Reports
 
@@ -99,7 +100,7 @@ Use the current React app as the shared UI core.
 
 Recommended desktop sequence:
 
-1. Evaluate transparent window support per platform.
+1. Run manual transparent-window visual QA in the Tauri shell.
 2. Keep Electron as fallback if platform-specific window behavior needs faster iteration.
 
 ## Visual Roadmap
