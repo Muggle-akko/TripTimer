@@ -81,6 +81,7 @@ npm run test:time
 - Tauri system tray with show/hide toggle and quit menu
 - Desktop close hides the floating window to the tray instead of quitting
 - Live document title and desktop tray tooltip with service progress/status
+- Desktop global shortcut for show/hide: `Command/Windows + Shift + Space`
 - Desktop window width syncs with the compact width setting
 - Desktop window position persistence after moving the floating window
 
@@ -96,9 +97,8 @@ Recommended desktop sequence:
 
 1. Persist expanded/collapsed floating-window height and position.
 2. Use native notifications for reminders.
-3. Add global shortcut show/hide.
-4. Evaluate transparent window support per platform.
-5. Keep Electron as fallback if platform-specific window behavior needs faster iteration.
+3. Evaluate transparent window support per platform.
+4. Keep Electron as fallback if platform-specific window behavior needs faster iteration.
 
 ## Visual Roadmap
 

@@ -313,10 +313,15 @@ V1.17 adds motion comfort controls:
 - Quiet mode softens rain, disables resting pulse, and reduces expansion motion.
 - The app also respects system `prefers-reduced-motion` by preventing repeated animation loops.
 
+V1.18 adds global show/hide shortcut:
+
+- The Tauri desktop shell registers `Command/Windows + Shift + Space` as a global show/hide shortcut.
+- The shortcut uses the same toggle path as the tray item, including focus restoration and always-on-top refresh.
+- Shortcut registration failure is non-fatal, so an occupied system shortcut does not prevent the app from launching.
+
 Remaining desktop work:
 
 - Native reminder notifications.
-- Global shortcut show/hide.
 - Platform-specific transparent-window QA.
 
 ## 12. Risks

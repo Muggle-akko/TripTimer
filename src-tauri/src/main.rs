@@ -5,6 +5,8 @@ use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::Manager;
 use tauri::WindowEvent;
+#[cfg(desktop)]
+use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
 const TRAY_TOGGLE_ID: &str = "tray_toggle_window";
 const TRAY_QUIT_ID: &str = "tray_quit";
@@ -17,6 +19,7 @@ fn main() {
             }
 
             setup_tray(app)?;
+            setup_global_shortcut(app)?;
 
             Ok(())
         })
@@ -67,6 +70,37 @@ fn setup_tray(app: &mut tauri::App) -> tauri::Result<()> {
         .build(app)?;
 
     Ok(())
+}
+
+#[cfg(desktop)]
+fn setup_global_shortcut(app: &mut tauri::App) -> tauri::Result<()> {
+    let handler_shortcut = time_journey_shortcut();
+
+    app.handle().plugin(
+        tauri_plugin_global_shortcut::Builder::new()
+            .with_handler(move |app, shortcut, event| {
+                if shortcut == &handler_shortcut && event.state() == ShortcutState::Pressed {
+                    toggle_main_window(app);
+                }
+            })
+            .build(),
+    )?;
+
+    if let Err(error) = app.global_shortcut().register(time_journey_shortcut()) {
+        eprintln!("failed to register Time Journey global shortcut: {error}");
+    }
+
+    Ok(())
+}
+
+#[cfg(not(desktop))]
+fn setup_global_shortcut(_app: &mut tauri::App) -> tauri::Result<()> {
+    Ok(())
+}
+
+#[cfg(desktop)]
+fn time_journey_shortcut() -> Shortcut {
+    Shortcut::new(Some(Modifiers::SUPER | Modifiers::SHIFT), Code::Space)
 }
 
 fn toggle_main_window<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
