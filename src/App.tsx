@@ -23,6 +23,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { defaultLines, defaultPresets } from "./data/defaultPresets";
 import { createJourneyBackup, parseJourneyBackup } from "./lib/backup";
+import type { JourneyBackup } from "./lib/backup";
 import {
   createPresetCopy,
   createSnapshot,
@@ -78,6 +79,8 @@ export function App() {
   const [activeSheet, setActiveSheet] = useState<"presets" | "settings" | null>(null);
   const [isDesktopShell] = useState(() => "__TAURI_INTERNALS__" in window);
   const [toast, setToast] = useState<string | null>(null);
+  const [isImportPanelOpen, setImportPanelOpen] = useState(false);
+  const [pendingImport, setPendingImport] = useState<JourneyBackup | null>(null);
   const [notificationsEnabled, setNotificationsEnabled] = useState(
     () => typeof Notification !== "undefined" && Notification.permission === "granted"
   );
@@ -466,6 +469,10 @@ export function App() {
   }
 
   function requestImportConfig() {
+    setImportPanelOpen(true);
+  }
+
+  function chooseImportFile() {
     importInputRef.current?.click();
   }
 
@@ -479,18 +486,36 @@ export function App() {
 
     try {
       const backup = parseJourneyBackup(await file.text());
-      setLines(backup.lines);
-      setPresets(backup.presets);
-      setSelectedLineId(backup.selectedLineId);
-      setSelectedId(backup.selectedPresetId);
-      setNow(new Date());
+      setPendingImport(backup);
+      setImportPanelOpen(true);
       setActiveSheet("presets");
-      setToast("已导入配置");
+      setToast("已读取配置，确认后导入");
     } catch {
       setToast("导入失败，请检查配置文件");
     }
 
     window.setTimeout(() => setToast(null), 2500);
+  }
+
+  function confirmImportConfig() {
+    if (!pendingImport) {
+      return;
+    }
+
+    setLines(pendingImport.lines);
+    setPresets(pendingImport.presets);
+    setSelectedLineId(pendingImport.selectedLineId);
+    setSelectedId(pendingImport.selectedPresetId);
+    setPendingImport(null);
+    setImportPanelOpen(false);
+    setNow(new Date());
+    setToast("已导入配置");
+    window.setTimeout(() => setToast(null), 2500);
+  }
+
+  function cancelImportConfig() {
+    setPendingImport(null);
+    setImportPanelOpen(false);
   }
 
   function resetDefaults() {
@@ -563,7 +588,9 @@ export function App() {
       >
         <PresetPanel
           lines={lines}
+          isImportPanelOpen={isImportPanelOpen}
           now={now}
+          pendingImport={pendingImport}
           presets={presets}
           selectedLineId={selectedLine.id}
           selectedId={selectedPreset.id}
@@ -584,6 +611,9 @@ export function App() {
           onDuplicate={duplicatePreset}
           onDelete={deletePreset}
           onDeleteLine={deleteSelectedLine}
+          onCancelImport={cancelImportConfig}
+          onChooseImportFile={chooseImportFile}
+          onConfirmImport={confirmImportConfig}
           onExport={exportConfig}
           onRequestImport={requestImportConfig}
           onReset={resetDefaults}
@@ -662,7 +692,9 @@ function Sheet({ children, open, title, onClose }: SheetProps) {
 
 type PresetPanelProps = {
   lines: JourneyLine[];
+  isImportPanelOpen: boolean;
   now: Date;
+  pendingImport: JourneyBackup | null;
   presets: JourneyPreset[];
   selectedLineId: string;
   selectedId: string;
@@ -673,6 +705,9 @@ type PresetPanelProps = {
   onDuplicate: () => void;
   onDelete: () => void;
   onDeleteLine: () => void;
+  onCancelImport: () => void;
+  onChooseImportFile: () => void;
+  onConfirmImport: () => void;
   onExport: () => void;
   onRequestImport: () => void;
   onReset: () => void;
@@ -680,7 +715,9 @@ type PresetPanelProps = {
 
 function PresetPanel({
   lines,
+  isImportPanelOpen,
   now,
+  pendingImport,
   presets,
   selectedLineId,
   selectedId,
@@ -691,6 +728,9 @@ function PresetPanel({
   onDuplicate,
   onDelete,
   onDeleteLine,
+  onCancelImport,
+  onChooseImportFile,
+  onConfirmImport,
   onExport,
   onRequestImport,
   onReset,
@@ -832,6 +872,34 @@ function PresetPanel({
             >
               确认删除
             </button>
+          </div>
+        </div>
+      ) : null}
+
+      {isImportPanelOpen ? (
+        <div className="backup-panel">
+          <div>
+            <strong>{pendingImport ? "导入预览" : "导入配置"}</strong>
+            <span>
+              {pendingImport
+                ? `${pendingImport.lines.length} 条线路 · ${pendingImport.presets.length} 个班次`
+                : "选择 JSON 备份文件"}
+            </span>
+          </div>
+          <div>
+            <button type="button" onClick={onCancelImport}>
+              取消
+            </button>
+            {pendingImport ? (
+              <button type="button" onClick={onConfirmImport}>
+                确认导入
+              </button>
+            ) : (
+              <button type="button" onClick={onChooseImportFile}>
+                <Upload size={16} />
+                选择文件
+              </button>
+            )}
           </div>
         </div>
       ) : null}

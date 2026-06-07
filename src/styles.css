@@ -864,6 +864,42 @@ button:focus-visible {
   color: #ffffff;
 }
 
+.backup-panel {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px;
+  border: 1px solid rgba(47, 111, 94, 0.18);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent, #2f6f5e) 7%, #ffffff);
+}
+
+.backup-panel > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.backup-panel strong,
+.backup-panel span {
+  display: block;
+  min-width: 0;
+}
+
+.backup-panel strong {
+  color: #22332d;
+  font-size: 13px;
+  font-weight: 790;
+}
+
+.backup-panel span {
+  color: #60736b;
+  font-size: 12px;
+  font-weight: 700;
+}
+
 .icon-button {
   width: 36px;
   min-width: 36px;

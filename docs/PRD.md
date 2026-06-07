@@ -237,6 +237,12 @@ V1.6 adds local backup:
 - Users can import a JSON backup with basic shape validation and field sanitization.
 - Backup actions live inside the service sheet instead of the main island.
 
+V1.7 makes backup import safer:
+
+- Import now opens a preview panel before replacing the current local timetable data.
+- Users choose a JSON file, review imported route and service counts, then explicitly confirm.
+- Canceling the preview leaves the existing lines and train services untouched.
+
 Remaining desktop work:
 
 - In-app window controls.
