@@ -57,8 +57,7 @@ button:focus {
   outline: none;
 }
 
-button:focus-visible,
-.journey-widget:focus-visible {
+button:focus-visible {
   outline: 3px solid color-mix(in srgb, var(--accent, #2f6f5e) 22%, transparent);
   outline-offset: 3px;
 }
@@ -137,9 +136,20 @@ button:focus-visible,
   display: grid;
   gap: 9px;
   padding: 12px 14px 10px;
+  border-radius: 30px;
+  cursor: pointer;
   transition:
     gap 260ms ease,
     padding 260ms ease;
+}
+
+.train-island-core:focus {
+  outline: none;
+}
+
+.train-island-core:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 36%, rgba(255, 255, 255, 0.14));
+  outline-offset: -5px;
 }
 
 .journey-widget[data-expanded="true"] .train-island-core {

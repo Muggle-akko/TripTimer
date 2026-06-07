@@ -436,6 +436,15 @@ function JourneyWidget({
     action();
   }
 
+  function handleCoreKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (event.key !== "Enter" && event.key !== " ") {
+      return;
+    }
+
+    event.preventDefault();
+    onToggleExpanded();
+  }
+
   return (
     <section
       className="journey-widget"
@@ -448,10 +457,17 @@ function JourneyWidget({
         } as React.CSSProperties
       }
       aria-label="Train service progress"
-      aria-expanded={expanded}
-      onClick={onToggleExpanded}
     >
-      <div className="train-island-core" data-tauri-drag-region>
+      <div
+        className="train-island-core"
+        data-tauri-drag-region
+        role="button"
+        tabIndex={0}
+        aria-label={expanded ? "收起班次岛" : "展开班次岛"}
+        aria-expanded={expanded}
+        onClick={onToggleExpanded}
+        onKeyDown={handleCoreKeyDown}
+      >
         <div className="service-topline">
           <span className="service-code">{serviceCode(preset)}</span>
           <span className="service-time">{preset.startsAt} - {preset.endsAt}</span>
@@ -721,7 +737,7 @@ function EditorPanel({
         </div>
 
         <label className="field">
-          <span>浮窗宽度</span>
+          <span>浮窗宽度 · {preset.visual.compactWidth}px</span>
           <input
             type="range"
             min="340"
