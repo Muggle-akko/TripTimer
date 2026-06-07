@@ -67,6 +67,7 @@ npm run desktop:dev
 - Always-on-top, frameless, resizable desktop window config
 - Transparent macOS floating window config for the island shell
 - Tauri-only window minimize/close controls
+- Tauri system tray with show/hide toggle and quit menu
 - Desktop window width syncs with the compact width setting
 - Desktop window position persistence after moving the floating window
 
@@ -81,8 +82,8 @@ Use the current React app as the shared UI core.
 Recommended desktop sequence:
 
 1. Persist expanded/collapsed floating-window height and position.
-2. Add system tray show/hide.
-3. Use native notifications for reminders.
+2. Use native notifications for reminders.
+3. Add global shortcut show/hide.
 4. Evaluate transparent window support per platform.
 5. Keep Electron as fallback if platform-specific window behavior needs faster iteration.
 

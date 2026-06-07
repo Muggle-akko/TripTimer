@@ -22,3 +22,4 @@ Each UI-facing commit should include:
 - [V15 Import Preview](2026-06-08-v15-import-preview.md)
 - [V16 Scenic Weather Controls](2026-06-08-v16-scenic-weather.md)
 - [V17 Auto Weather Entry](2026-06-08-v17-auto-weather.md)
+- [V18 Desktop Tray Toggle](2026-06-08-v18-desktop-tray.md)

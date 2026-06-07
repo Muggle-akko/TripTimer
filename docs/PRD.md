@@ -260,11 +260,18 @@ V1.9 adds the first permissioned weather-follow path:
 - Rain ambience is enabled only when current weather code or precipitation indicates rain.
 - The app keeps weather as an optional visual ambience layer, not a required timer dependency.
 
+V1.10 adds desktop tray control:
+
+- The Tauri desktop shell now creates a native tray/menu bar item.
+- The tray has `显示/隐藏浮窗` and `退出 Time Journey` menu actions.
+- Left-clicking the tray icon toggles the floating window without adding controls to the island.
+- Showing the window restores focus and reapplies always-on-top.
+
 Remaining desktop work:
 
 - In-app window controls.
-- Tray show/hide.
 - Native reminder notifications.
+- Global shortcut show/hide.
 - Platform-specific transparent-window QA.
 
 ## 12. Risks
