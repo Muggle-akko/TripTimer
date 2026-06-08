@@ -25,7 +25,10 @@ vm.runInNewContext(
 const {
   collectPendingDueReminders,
   formatReminderLabelList,
+  formatReminderNotificationBody,
+  formatReminderNotificationTitle,
   formatReminderNoticeText,
+  formatReminderToastText,
   localDateKey,
   reminderNotificationKey,
 } = moduleContext.exports;
@@ -54,6 +57,21 @@ const firstBatch = collectPendingDueReminders({
 assert.equal(JSON.stringify(firstBatch.map((reminder) => reminder.label)), JSON.stringify(["喝水", "站立", "护眼"]));
 assert.equal(formatReminderLabelList(firstBatch), "喝水、站立、护眼");
 assert.equal(formatReminderNoticeText(firstBatch), "喝水、站立、护眼时间");
+assert.equal(
+  formatReminderToastText({ reminders: firstBatch, trainCode: "G901次" }),
+  "G901次 · 喝水、站立、护眼时间"
+);
+assert.equal(formatReminderNotificationTitle("G901次"), "Time Journey · G901次");
+assert.equal(
+  formatReminderNotificationBody({ reminders: firstBatch, serviceName: "工作日号" }),
+  "工作日号 · 喝水、站立、护眼时间"
+);
+assert.equal(formatReminderToastText({ reminders: [], trainCode: " " }), "班次 · 提醒时间");
+assert.equal(formatReminderNotificationTitle(" "), "Time Journey · 班次");
+assert.equal(
+  formatReminderNotificationBody({ reminders: [], serviceName: " " }),
+  "当前班次 · 提醒时间"
+);
 assert.equal(
   formatReminderLabelList([
     { id: "blank-540", label: " ", dueAtMinute: 540, dueAtLabel: "0m", tone: "mint" },

@@ -75,3 +75,30 @@ export function formatReminderLabelList(reminders: ReminderDue[]): string {
 export function formatReminderNoticeText(reminders: ReminderDue[]): string {
   return `${formatReminderLabelList(reminders)}时间`;
 }
+
+export function formatReminderToastText({
+  reminders,
+  trainCode,
+}: {
+  reminders: ReminderDue[];
+  trainCode: string;
+}): string {
+  const safeTrainCode = trainCode.trim() || "班次";
+  return `${safeTrainCode} · ${formatReminderNoticeText(reminders)}`;
+}
+
+export function formatReminderNotificationTitle(trainCode: string): string {
+  const safeTrainCode = trainCode.trim() || "班次";
+  return `Time Journey · ${safeTrainCode}`;
+}
+
+export function formatReminderNotificationBody({
+  reminders,
+  serviceName,
+}: {
+  reminders: ReminderDue[];
+  serviceName: string;
+}): string {
+  const safeServiceName = serviceName.trim() || "当前班次";
+  return `${safeServiceName} · ${formatReminderNoticeText(reminders)}`;
+}

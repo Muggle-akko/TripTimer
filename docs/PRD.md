@@ -626,6 +626,12 @@ V1.64 centralizes reminder notice copy:
 - The formatter produces copy such as `喝水、站立、护眼时间` and reuses the blank-label fallback from V1.63.
 - Notification smoke coverage now guards both label-list and final notice-text output.
 
+V1.65 centralizes full reminder notification copy:
+
+- Reminder toast text, desktop notification titles, and desktop notification bodies now come from pure formatter functions.
+- Blank train codes fall back to `班次`; blank service names fall back to `当前班次`.
+- Notification smoke coverage now guards complete toast/title/body strings, not only the inner reminder label text.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.
