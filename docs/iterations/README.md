@@ -55,3 +55,4 @@
 - [V48 桌面窗口几何测试](2026-06-08-v48-window-geometry-tests.md)
 - [V49 真实桌面收起态兜底](2026-06-08-v49-real-desktop-collapsed-state.md)
 - [V50 岛体外形与展开态返工](2026-06-08-v50-island-shell-repair.md)
+- [V51 低存在感圆角矩形小岛](2026-06-08-v51-low-presence-rounded-island.md)

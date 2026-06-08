@@ -33,15 +33,15 @@ function plainPosition(position) {
   return { x: position.x, y: position.y };
 }
 
-assert.equal(estimateDesktopHeight(420, "collapsed"), 113);
-assert.equal(estimateDesktopHeight(340, "collapsed"), 104);
+assert.equal(estimateDesktopHeight(420, "collapsed"), 104);
+assert.equal(estimateDesktopHeight(340, "collapsed"), 92);
 assert.equal(estimateDesktopHeight(380, "expanded"), 372);
-assert.equal(estimateDesktopHeight(560, "expanded"), 450);
+assert.equal(estimateDesktopHeight(560, "expanded"), 410);
 assert.equal(estimateDesktopHeight(420, "sheet"), 560);
 assert.equal(estimateDesktopHeight(560, "sheet"), 717);
 
-assert.equal(resolveDesktopHeight({ measuredHeight: 76, state: "collapsed", width: 420 }), 110);
-assert.equal(resolveDesktopHeight({ measuredHeight: 404, state: "expanded", width: 420 }), 428);
+assert.equal(resolveDesktopHeight({ measuredHeight: 76, state: "collapsed", width: 420 }), 90);
+assert.equal(resolveDesktopHeight({ measuredHeight: 404, state: "expanded", width: 420 }), 410);
 assert.equal(resolveDesktopHeight({ measuredHeight: 800, state: "sheet", width: 420 }), 720);
 assert.equal(resolveDesktopHeight({ measuredHeight: null, state: "sheet", width: 420 }), 560);
 

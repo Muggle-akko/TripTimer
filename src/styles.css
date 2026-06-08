@@ -140,49 +140,27 @@ button:focus-visible {
   max-height: none;
   gap: 0;
   overflow: hidden;
-  border-radius: 32px;
+  border-radius: 24px;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0) 48%),
-    rgba(10, 11, 10, 0.95);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0) 45%),
+    rgba(12, 12, 13, 0.9);
   box-shadow:
-    0 18px 42px rgba(12, 13, 11, 0.24),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.052),
-    inset 0 1px 0 rgba(255, 255, 255, 0.085);
-  backdrop-filter: blur(22px) saturate(1.12);
-  -webkit-backdrop-filter: blur(22px) saturate(1.12);
+    0 12px 28px rgba(12, 13, 11, 0.18),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.045),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(20px) saturate(1.08);
+  -webkit-backdrop-filter: blur(20px) saturate(1.08);
 }
 
 .app[data-desktop-shell="true"] .journey-widget[data-expanded="true"] {
   display: flex;
   flex-direction: column;
   max-height: none;
-  border-radius: 32px;
+  border-radius: 24px;
   box-shadow:
-    0 18px 42px rgba(12, 13, 11, 0.24),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.052),
-    inset 0 1px 0 rgba(255, 255, 255, 0.085);
-}
-
-.desktop-drag-zone {
-  display: none;
-}
-
-.app[data-desktop-shell="true"] .desktop-drag-zone {
-  position: absolute;
-  top: 6px;
-  right: 18px;
-  left: 18px;
-  z-index: 4;
-  display: block;
-  height: 26px;
-  border-radius: 999px;
-  background: transparent;
-  cursor: grab;
-  -webkit-app-region: drag;
-}
-
-.app[data-desktop-shell="true"] .desktop-drag-zone:active {
-  cursor: grabbing;
+    0 12px 28px rgba(12, 13, 11, 0.18),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.045),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
 
 .train-island-core,
@@ -199,23 +177,23 @@ button:focus-visible {
 
 .train-island-core {
   display: grid;
-  gap: 6px;
-  min-height: 92px;
-  padding: 10px 14px 12px;
+  gap: 4px;
+  min-height: 78px;
+  padding: 9px 15px 10px;
   overflow: hidden;
-  border-radius: 32px;
+  border-radius: 22px;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0) 50%),
-    rgba(10, 11, 10, 0.95);
-  backdrop-filter: blur(22px) saturate(1.12);
-  -webkit-backdrop-filter: blur(22px) saturate(1.12);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0) 48%),
+    rgba(12, 12, 13, 0.88);
+  backdrop-filter: blur(20px) saturate(1.08);
+  -webkit-backdrop-filter: blur(20px) saturate(1.08);
   box-shadow:
-    0 18px 42px rgba(12, 13, 11, 0.24),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.052),
-    inset 0 1px 0 rgba(255, 255, 255, 0.085);
+    0 10px 24px rgba(12, 13, 11, 0.16),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.045),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
   cursor: pointer;
   isolation: isolate;
-  clip-path: inset(0 round 32px);
+  clip-path: inset(0 round 22px);
   transform-origin: center top;
   transition:
     min-height 260ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -305,9 +283,9 @@ button:focus-visible {
 }
 
 .journey-widget[data-expanded="true"] .train-island-core {
-  min-height: 132px;
-  gap: 9px;
-  padding: 12px 14px 12px;
+  min-height: 112px;
+  gap: 7px;
+  padding: 12px 15px 8px;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
@@ -316,7 +294,7 @@ button:focus-visible {
 
 .app[data-desktop-shell="true"] .journey-widget[data-expanded="true"] .train-island-core {
   flex: 0 0 auto;
-  padding-bottom: 10px;
+  padding-bottom: 8px;
 }
 
 .service-topline,
@@ -324,13 +302,13 @@ button:focus-visible {
 .service-footline {
   display: grid;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   min-width: 0;
 }
 
 .service-topline {
   grid-template-columns: auto minmax(0, 1fr) auto;
-  min-height: 24px;
+  min-height: 22px;
 }
 
 .service-mainline {
@@ -384,13 +362,13 @@ button:focus-visible {
 .journey-widget:not([data-expanded="true"]) .service-mainline h2,
 .train-island-core[aria-expanded="false"] .service-mainline h2,
 .train-island-core[data-expanded="false"] .service-mainline h2 {
-  font-size: 14px;
+  font-size: 12px;
 }
 
 .journey-widget:not([data-expanded="true"]) .service-mainline strong,
 .train-island-core[aria-expanded="false"] .service-mainline strong,
 .train-island-core[data-expanded="false"] .service-mainline strong {
-  font-size: 18px;
+  font-size: 16px;
 }
 
 .journey-widget:not([data-expanded="true"]) .service-footline,
@@ -402,31 +380,40 @@ button:focus-visible {
 .journey-widget:not([data-expanded="true"]) .train-island-core,
 .train-island-core[aria-expanded="false"],
 .train-island-core[data-expanded="false"] {
-  min-height: 76px;
-  gap: 5px;
-  padding: 8px 14px 10px;
-  border-radius: 999px;
-  clip-path: inset(0 round 999px);
+  min-height: 58px;
+  gap: 3px;
+  padding: 7px 15px 8px;
+  border-radius: 20px;
+  clip-path: inset(0 round 20px);
 }
 
 .service-code {
   display: inline-grid;
   place-items: center;
-  min-height: 22px;
-  padding: 0 8px;
+  min-height: 20px;
+  padding: 0 7px;
   border: 1px solid color-mix(in srgb, var(--accent) 42%, rgba(255, 255, 255, 0.2));
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 22%, rgba(255, 255, 255, 0.06));
   color: #ffffff;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 800;
   white-space: nowrap;
 }
 
+.app[data-desktop-shell="true"] .service-code {
+  cursor: grab;
+  -webkit-app-region: drag;
+}
+
+.app[data-desktop-shell="true"] .service-code:active {
+  cursor: grabbing;
+}
+
 .journey-widget:not([data-expanded="true"]) .service-code {
-  min-height: 18px;
-  padding: 0 7px;
-  font-size: 10px;
+  min-height: 17px;
+  padding: 0 6px;
+  font-size: 9px;
 }
 
 .service-time,
@@ -442,15 +429,15 @@ button:focus-visible {
   align-items: center;
   gap: 5px;
   color: rgba(248, 250, 245, 0.58);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 730;
 }
 
 .service-line-mark {
   display: inline-block;
-  width: 4px;
-  min-width: 4px;
-  height: 14px;
+  width: 3px;
+  min-width: 3px;
+  height: 13px;
   border-radius: 999px;
   background: var(--line-accent, var(--accent));
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1);
@@ -475,14 +462,14 @@ button:focus-visible {
   min-width: 0;
   overflow: hidden;
   color: #ffffff;
-  font-size: 16px;
+  font-size: 15px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .service-mainline strong {
   color: #ffffff;
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 780;
   line-height: 1;
 }
@@ -515,13 +502,13 @@ button:focus-visible {
 .status-chip {
   display: inline-flex;
   align-items: center;
-  min-height: 22px;
-  padding: 0 8px;
+  min-height: 20px;
+  padding: 0 7px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 999px;
   color: #f8faf5;
   background: rgba(255, 255, 255, 0.07);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 760;
   white-space: nowrap;
 }
@@ -539,43 +526,67 @@ button:focus-visible {
 }
 
 .route {
-  padding: 7px 0 9px;
+  padding: 6px 0 8px;
 }
 
 .route-line {
-  height: 5px;
-  margin: 0 18px;
+  height: 4px;
+  margin: 0 22px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.14);
 }
 
+.journey-widget:not([data-expanded="true"]) .route {
+  padding: 2px 0 4px;
+}
+
+.journey-widget:not([data-expanded="true"]) .route-line {
+  height: 3px;
+}
+
+.journey-widget:not([data-expanded="true"]) .break-range {
+  top: -3px;
+  height: 9px;
+}
+
+.journey-widget:not([data-expanded="true"]) .station {
+  width: 7px;
+  height: 7px;
+  border-width: 1.5px;
+}
+
+.journey-widget:not([data-expanded="true"]) .event-tick {
+  top: 8px;
+  height: 5px;
+}
+
 .journey-widget[data-expanded="true"] .route {
-  padding: 11px 0 16px;
+  padding: 10px 0 14px;
 }
 
 .journey-widget[data-expanded="true"] .route-line {
-  height: 6px;
+  height: 5px;
 }
 
 .journey-widget[data-expanded="true"] .break-range {
   top: -4px;
-  height: 15px;
+  height: 13px;
 }
 
 .journey-widget[data-expanded="true"] .station {
-  width: 11px;
-  height: 11px;
+  width: 10px;
+  height: 10px;
   border-width: 2px;
 }
 
 .journey-widget[data-expanded="true"] .event-tick {
-  top: 15px;
+  top: 13px;
   width: 3px;
-  height: 9px;
+  height: 8px;
 }
 
 .journey-widget[data-expanded="true"] .event-tick.checkpoint {
-  width: 6px;
+  width: 5px;
 }
 
 .route-fill {
@@ -589,7 +600,7 @@ button:focus-visible {
 .break-range {
   position: absolute;
   top: -4px;
-  height: 13px;
+  height: 12px;
   border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 999px;
   background: rgba(213, 154, 34, 0.28);
@@ -598,8 +609,8 @@ button:focus-visible {
 .station {
   position: absolute;
   top: 50%;
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
   border: 2px solid #10130f;
   border-radius: 50%;
   background: #f8faf5;
@@ -618,9 +629,9 @@ button:focus-visible {
 
 .event-tick {
   position: absolute;
-  top: 11px;
-  width: 3px;
-  height: 7px;
+  top: 10px;
+  width: 2px;
+  height: 6px;
   border-radius: 999px;
   background: var(--node-color, rgba(255, 255, 255, 0.56));
   box-shadow:
@@ -846,13 +857,13 @@ button:focus-visible {
 
 .vehicle {
   position: absolute;
-  top: -11px;
+  top: -9px;
   left: var(--vehicle-x);
   display: grid;
   place-items: center;
-  width: 17px;
-  height: 17px;
-  border: 1.5px solid #10130f;
+  width: 14px;
+  height: 14px;
+  border: 1px solid #10130f;
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 84%, white);
   box-shadow: 0 8px 18px color-mix(in srgb, var(--accent) 24%, transparent);
@@ -864,34 +875,45 @@ button:focus-visible {
 }
 
 .vehicle svg {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
+}
+
+.journey-widget:not([data-expanded="true"]) .vehicle {
+  top: -8px;
+  width: 12px;
+  height: 12px;
+}
+
+.journey-widget:not([data-expanded="true"]) .vehicle svg {
+  width: 7px;
+  height: 7px;
 }
 
 .journey-widget[data-expanded="true"] .vehicle {
-  top: -13px;
-  width: 19px;
-  height: 19px;
-  border-width: 1.5px;
+  top: -12px;
+  width: 17px;
+  height: 17px;
+  border-width: 1px;
 }
 
 .journey-widget[data-expanded="true"] .vehicle svg {
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
 }
 
 .route[data-vehicle="dot"] .vehicle {
-  top: -11px;
-  width: 14px;
-  height: 14px;
+  top: -10px;
+  width: 12px;
+  height: 12px;
   border: 0;
   background: transparent;
   box-shadow: none;
 }
 
 .route[data-vehicle="dot"] .vehicle::before {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: color-mix(in srgb, var(--accent) 80%, #ffffff);
   box-shadow:
@@ -901,23 +923,29 @@ button:focus-visible {
 }
 
 .route[data-mode="scenic"][data-vehicle="train"] .vehicle {
-  top: -15px;
-  width: 26px;
-  height: 16px;
+  top: -12px;
+  width: 21px;
+  height: 13px;
   border-radius: 5px 10px 7px 5px;
 }
 
+.journey-widget:not([data-expanded="true"]) .route[data-mode="scenic"][data-vehicle="train"] .vehicle {
+  top: -10px;
+  width: 18px;
+  height: 11px;
+}
+
 .journey-widget[data-expanded="true"] .route[data-mode="scenic"][data-vehicle="train"] .vehicle {
-  top: -15px;
-  width: 26px;
-  height: 16px;
+  top: -13px;
+  width: 23px;
+  height: 14px;
 }
 
 .route[data-mode="scenic"][data-vehicle="train"] .vehicle svg {
   position: relative;
   z-index: 1;
-  width: 10px;
-  transform: translateX(5px);
+  width: 9px;
+  transform: translateX(4px);
 }
 
 .route[data-mode="scenic"][data-vehicle="train"] .vehicle::before,
@@ -1005,10 +1033,10 @@ button:focus-visible {
 
 .island-expanded-panel {
   display: grid;
-  gap: 8px;
+  gap: 7px;
   margin-top: 0;
   overflow: hidden;
-  padding: 0 12px 12px;
+  padding: 0 14px 14px;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -1033,9 +1061,9 @@ button:focus-visible {
 .app[data-desktop-shell="true"] .island-expanded-panel {
   flex: 0 0 auto;
   align-content: start;
-  gap: 8px;
+  gap: 7px;
   min-height: 0;
-  padding: 0 12px 12px;
+  padding: 0 14px 14px;
   border-radius: 0;
 }
 
@@ -1064,11 +1092,11 @@ button:focus-visible {
 }
 
 .journey-widget[data-expanded="true"] .service-mainline h2 {
-  font-size: 18px;
+  font-size: 16px;
 }
 
 .journey-widget[data-expanded="true"] .service-mainline strong {
-  font-size: 32px;
+  font-size: 29px;
 }
 
 .metric-row {
@@ -1087,8 +1115,8 @@ button:focus-visible {
 }
 
 .metric-row > div {
-  min-height: 58px;
-  padding: 10px 11px;
+  min-height: 52px;
+  padding: 9px 10px;
 }
 
 .metric-value,
@@ -1099,13 +1127,13 @@ button:focus-visible {
 .metric-value {
   overflow-wrap: anywhere;
   color: #ffffff;
-  font-size: 21px;
+  font-size: 20px;
   font-weight: 780;
   line-height: 1;
 }
 
 .metric-label {
-  margin-top: 5px;
+  margin-top: 4px;
   color: rgba(248, 250, 245, 0.58);
   font-size: 11px;
   font-weight: 700;
@@ -1120,8 +1148,8 @@ button:focus-visible {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 31px;
-  padding: 0 10px;
+  min-height: 29px;
+  padding: 0 9px;
   color: rgba(248, 250, 245, 0.78);
   font-size: 12px;
   font-weight: 680;
@@ -1150,12 +1178,12 @@ button:focus-visible {
 
 .widget-actions button {
   min-width: 0;
-  min-height: 34px;
+  min-height: 31px;
   border-color: rgba(255, 255, 255, 0.095);
-  border-radius: 14px;
+  border-radius: 13px;
   background: rgba(255, 255, 255, 0.075);
   color: #ffffff;
-  font-size: 12px;
+  font-size: 11px;
   white-space: nowrap;
 }
 

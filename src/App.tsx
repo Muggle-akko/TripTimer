@@ -449,7 +449,8 @@ export function App() {
         }
 
         const currentWindow = getCurrentWindow();
-        const width = selectedPreset.visual.compactWidth;
+        const [currentSize, scaleFactor] = await Promise.all([currentWindow.innerSize(), currentWindow.scaleFactor()]);
+        const width = Math.round(currentSize.width / scaleFactor);
         const height = measuredDesktopHeight(width);
         const previousSize = desktopLastSize.current;
 
@@ -458,10 +459,9 @@ export function App() {
           desktopLastSize.current = { width, height };
         }
 
-        const [monitor, position, scaleFactor] = await Promise.all([
+        const [monitor, position] = await Promise.all([
           currentMonitor(),
           currentWindow.outerPosition(),
-          currentWindow.scaleFactor(),
         ]);
 
         if (!monitor || cancelled) {
@@ -530,7 +530,7 @@ export function App() {
 
       resizeObserver?.disconnect();
     };
-  }, [activeSheet, isDesktopShell, isJourneyExpanded, selectedPreset.id, selectedPreset.visual.compactWidth]);
+  }, [activeSheet, isDesktopShell, isJourneyExpanded, selectedPreset.id]);
 
   useEffect(() => {
     if (!isDesktopShell) {
@@ -1659,10 +1659,13 @@ function JourneyWidget({
     action();
   }
 
-  function startDesktopDrag(event: React.MouseEvent<HTMLDivElement>) {
+  function startDesktopDrag(event: React.MouseEvent<HTMLElement>) {
     if (!isDesktopShell || event.button !== 0) {
       return;
     }
+
+    event.preventDefault();
+    event.stopPropagation();
 
     const desktopWindow = desktopDragWindowRef.current;
     const startDragFromBackend = desktopDragCommandRef.current;
@@ -1705,14 +1708,6 @@ function JourneyWidget({
       data-scenery={sceneryMode}
       aria-label="Train service progress"
     >
-      {isDesktopShell ? (
-        <div
-          className="desktop-drag-zone"
-          data-tauri-drag-region
-          aria-hidden="true"
-          onMouseDown={startDesktopDrag}
-        />
-      ) : null}
       <div
         className="train-island-core"
         data-expanded={expanded}
@@ -1724,7 +1719,13 @@ function JourneyWidget({
         onKeyDown={handleCoreKeyDown}
       >
         <div className="service-topline">
-          <span className="service-code">{serviceCode(preset)}</span>
+          <span
+            className="service-code"
+            data-tauri-drag-region={isDesktopShell ? "" : undefined}
+            onMouseDown={isDesktopShell ? startDesktopDrag : undefined}
+          >
+            {serviceCode(preset)}
+          </span>
           <span className="service-time">
             <span className="service-line-mark" aria-hidden="true" />
             <span className="service-now-compact">现在 {currentTimeText}</span>
@@ -1740,7 +1741,7 @@ function JourneyWidget({
         </div>
 
         <div className="service-mainline">
-          <h2>{preset.name}</h2>
+          <h2>{serviceDisplayName(preset)}</h2>
           <strong>{progressPercent}%</strong>
         </div>
 
@@ -1895,6 +1896,11 @@ function serviceCode(preset: JourneyPreset) {
   const seed = [...preset.id, ...preset.name].reduce((sum, char) => sum + char.charCodeAt(0), 0);
   const prefix = servicePrefix(preset.visual.vehicle);
   return `${prefix}${(seed % 900) + 100}次`;
+}
+
+function serviceDisplayName(preset: JourneyPreset) {
+  const withoutCode = preset.name.replace(/^[a-z]\d{2,4}(?:次)?[\s·-]*/i, "").trim();
+  return withoutCode || preset.name;
 }
 
 function nextDraftServiceCode(presets: JourneyPreset[], vehicle: JourneyPreset["visual"]["vehicle"]) {

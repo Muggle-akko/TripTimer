@@ -53,7 +53,7 @@ npm run test:desktop-window
 
 - Dynamic-Island-like collapsed train service surface
 - Click-to-expand controls for service list, configuration, notifications, and desktop window actions
-- Slimmer pill island with a unified rounded expanded shell and release/receive expand animation
+- Low-presence rounded island with a unified expanded shell and release/receive expand animation
 - Hidden train-service and settings sheets
 - Train line grouping: services can live inside routes such as `工作线路` and `创作线路`
 - Current line name appears on the compact train island beside the timetable
@@ -100,7 +100,7 @@ npm run test:desktop-window
 - Tauri v2 desktop shell scaffold
 - Always-on-top, frameless, resizable desktop window config
 - Transparent macOS floating window config for the island shell
-- Desktop shell auto-shrinks to the slimmer collapsed island height
+- Desktop shell auto-shrinks to the low-presence collapsed island height
 - Desktop height is resynced from the rendered island or sheet content
 - Desktop window nudges itself back into the visible monitor work area after expansion
 - Desktop window geometry smoke coverage for height and edge containment
@@ -115,7 +115,7 @@ npm run test:desktop-window
 - Desktop window position persistence after moving the floating window
 - Desktop release binary smoke build with `npm run desktop:build`
 - macOS `.app` bundle generation with Tauri icon assets
-- Stable rounded desktop island with an inset native drag hot zone
+- Stable rounded desktop island with a draggable train-code badge
 
 ## Iteration Reports
 

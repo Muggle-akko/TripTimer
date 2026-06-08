@@ -45,7 +45,7 @@ export const defaultPresets: JourneyPreset[] = [
       weather: "off",
       scenery: "low",
       motion: "normal",
-      compactWidth: 460,
+      compactWidth: 360,
     },
   },
   {
@@ -78,7 +78,7 @@ export const defaultPresets: JourneyPreset[] = [
       weather: "off",
       scenery: "full",
       motion: "normal",
-      compactWidth: 420,
+      compactWidth: 350,
     },
   },
   {
@@ -110,7 +110,7 @@ export const defaultPresets: JourneyPreset[] = [
       weather: "off",
       scenery: "low",
       motion: "quiet",
-      compactWidth: 420,
+      compactWidth: 350,
     },
   },
   {
@@ -142,7 +142,7 @@ export const defaultPresets: JourneyPreset[] = [
       weather: "off",
       scenery: "off",
       motion: "quiet",
-      compactWidth: 380,
+      compactWidth: 340,
     },
   },
 ];

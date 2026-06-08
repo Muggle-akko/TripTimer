@@ -300,7 +300,7 @@ function sanitizeVisual(value: unknown): VisualConfig {
     weather,
     scenery,
     motion,
-    compactWidth: clampNumber(visual.compactWidth, 340, 560, 420),
+    compactWidth: clampNumber(visual.compactWidth, 300, 560, 360),
   };
 }
 

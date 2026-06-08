@@ -474,6 +474,13 @@ V1.41 repairs the island shell visual model:
 - Desktop widget height returns to natural content measurement instead of `height: 100%`, reducing transparent right-angle window area.
 - The desktop drag hot zone is inset inside the island shape so it no longer feels like a hidden top bar.
 
+V1.42 lowers the mac floating-window presence:
+
+- Collapsed mode changes from a large capsule to a smaller rounded rectangle inspired by `ipfred/focus-island`'s low-height island.
+- The train code remains as a badge, while the main title removes duplicate train-code prefixes.
+- Desktop width is no longer automatically driven by the selected service. The app only resyncs height from the current window width, so manual mac window resizing stays in the user's control.
+- The train-code badge becomes the native drag handle, preserving drag without a hidden top overlay.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.

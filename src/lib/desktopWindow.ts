@@ -13,8 +13,8 @@ export type DesktopSize = {
 export type DesktopWorkArea = DesktopPosition & DesktopSize;
 
 export const desktopHeightBounds = {
-  collapsed: { min: 104, max: 142, padding: 34 },
-  expanded: { min: 360, max: 450, padding: 24 },
+  collapsed: { min: 70, max: 104, padding: 14 },
+  expanded: { min: 300, max: 410, padding: 18 },
   sheet: { min: 560, max: 720, padding: 22 },
 } as const satisfies Record<DesktopHeightState, { max: number; min: number; padding: number }>;
 

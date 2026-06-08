@@ -13,6 +13,12 @@ const NOTIFICATION_GLOBAL_KEY = "time-journey.notificationsEnabled.v1";
 const WEATHER_REPORT_MAX_AGE_MS = 2 * 60 * 60 * 1000;
 const WEATHER_LAYERS = new Set<WeatherLayer>(["clear", "cloud", "fog", "rain", "snow"]);
 const NODE_TONES = new Set<NodeTone>(["mint", "sky", "amber", "violet", "rose", "slate"]);
+const legacyDefaultCompactWidths: Record<string, { from: number[]; to: number }> = {
+  "deep-focus": { from: [380, 360], to: 340 },
+  "night-run": { from: [420, 400], to: 350 },
+  "vibe-coding": { from: [420, 400], to: 350 },
+  workday: { from: [460, 420], to: 360 },
+};
 
 export type DesktopWindowPosition = {
   x: number;
@@ -181,9 +187,25 @@ function migratePresets(presets: JourneyPreset[]): JourneyPreset[] {
         weather: preset.visual.weather ?? "off",
         scenery: preset.visual.scenery ?? defaultScenery(preset.visual.mode),
         motion: preset.visual.motion ?? defaultMotion(preset),
+        compactWidth: migrateCompactWidth(preset),
       },
     };
   });
+}
+
+function migrateCompactWidth(preset: JourneyPreset) {
+  const width = preset.visual.compactWidth;
+  const migration = legacyDefaultCompactWidths[preset.id];
+
+  if (migration?.from.includes(width)) {
+    return migration.to;
+  }
+
+  if (Number.isFinite(width)) {
+    return width;
+  }
+
+  return defaultPresets.find((item) => item.id === preset.id)?.visual.compactWidth ?? 360;
 }
 
 function migrateDefaultPresetText(presets: JourneyPreset[]): JourneyPreset[] {
