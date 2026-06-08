@@ -51,6 +51,15 @@ import {
   isOvernightService,
   parseTime,
 } from "./lib/time";
+import {
+  clampTimeToService,
+  dayMinutes,
+  normalizeServiceEnd,
+  repairBreakTimes,
+  repairNodeTimeDraft,
+  repairServiceTimes,
+  safeServiceStart,
+} from "./lib/timeInputRepair";
 import { fetchLocalWeather } from "./lib/weather";
 import type { WeatherLayer, WeatherReport } from "./lib/weather";
 import {
@@ -87,10 +96,6 @@ import {
 } from "./types";
 
 const accentSwatches = ["#2f6f5e", "#e85d4f", "#267c8d", "#d59a22", "#6b5b95", "#222222"];
-const dayMinutes = 24 * 60;
-const defaultServiceStart = "09:00";
-const defaultBreakDurationMinutes = 15;
-const maxServiceMinutes = dayMinutes - 1;
 const nodeToneOptions: { label: string; tone: NodeTone; color: string }[] = [
   { label: "薄荷绿", tone: "mint", color: "#7fc7a2" },
   { label: "天空蓝", tone: "sky", color: "#7eb7d8" },
@@ -263,46 +268,6 @@ function groupRouteMarkers(events: TimelineEvent[]): RouteMarkerCluster[] {
       });
       return groups;
     }, []);
-}
-
-function isClockString(value: string | undefined): value is string {
-  return Boolean(value && /^([01]\d|2[0-3]):[0-5]\d$/.test(value));
-}
-
-function normalizeServiceEnd(startsAt: string, endsAt: string) {
-  const safeStartsAt = isClockString(startsAt) ? startsAt : defaultServiceStart;
-  const safeEndsAt = isClockString(endsAt) ? endsAt : formatClock(parseTime(safeStartsAt) + 90);
-
-  if (safeStartsAt !== safeEndsAt) {
-    return safeEndsAt;
-  }
-
-  return formatClock(parseTime(safeStartsAt) + maxServiceMinutes);
-}
-
-function clampNodeTimeToService(value: string, preset: JourneyPreset) {
-  if (!isClockString(value)) {
-    return preset.startsAt;
-  }
-
-  const startMinute = parseTime(preset.startsAt);
-  const endMinute = startMinute + serviceDurationMinutes(preset);
-  let minute = parseTime(value);
-
-  if (minute < startMinute) {
-    minute += dayMinutes;
-  }
-
-  return formatClock(Math.min(endMinute, Math.max(startMinute, minute)));
-}
-
-function serviceDurationMinutes(preset: Pick<JourneyPreset, "startsAt" | "endsAt">) {
-  const startsAt = isClockString(preset.startsAt) ? preset.startsAt : defaultServiceStart;
-  const endsAt = normalizeServiceEnd(startsAt, preset.endsAt);
-  const startMinute = parseTime(startsAt);
-  const endMinute = parseTime(endsAt);
-  const duration = endMinute > startMinute ? endMinute - startMinute : endMinute + dayMinutes - startMinute;
-  return duration === 0 ? maxServiceMinutes : Math.min(maxServiceMinutes, duration);
 }
 
 function closeFloatingMenus(except?: HTMLDetailsElement) {
@@ -854,8 +819,8 @@ export function App() {
       nextPreset.endsAt = normalizeServiceEnd(nextPreset.startsAt, nextPreset.endsAt);
       nextPreset.nodes = nextPreset.nodes.map((node) => ({
         ...node,
-        startsAt: clampNodeTimeToService(node.startsAt, nextPreset),
-        endsAt: node.endsAt ? clampNodeTimeToService(node.endsAt, nextPreset) : nextPreset.endsAt,
+        startsAt: clampTimeToService(node.startsAt, nextPreset),
+        endsAt: node.endsAt ? clampTimeToService(node.endsAt, nextPreset) : nextPreset.endsAt,
       }));
     }
 
@@ -907,7 +872,7 @@ export function App() {
   }
 
   function addBreak() {
-    const baseStart = parseTime(selectedPreset.startsAt);
+    const baseStart = parseTime(safeServiceStart(selectedPreset.startsAt));
     const nextStart = formatClock(baseStart + 60);
     const nextEnd = formatClock(baseStart + 75);
 
@@ -979,8 +944,12 @@ export function App() {
 
         return {
           ...nextNode,
-          startsAt: nextNode.startsAt ? clampNodeTimeToService(nextNode.startsAt, selectedPreset) : selectedPreset.startsAt,
-          endsAt: nextNode.endsAt ? clampNodeTimeToService(nextNode.endsAt, selectedPreset) : selectedPreset.endsAt,
+          startsAt: nextNode.startsAt
+            ? clampTimeToService(nextNode.startsAt, selectedPreset)
+            : safeServiceStart(selectedPreset.startsAt),
+          endsAt: nextNode.endsAt
+            ? clampTimeToService(nextNode.endsAt, selectedPreset)
+            : normalizeServiceEnd(selectedPreset.startsAt, selectedPreset.endsAt),
           everyMinutes: nextNode.everyMinutes
             ? Math.min(240, Math.max(5, Math.round(nextNode.everyMinutes)))
             : nextNode.everyMinutes,
@@ -2431,14 +2400,15 @@ function formatPresetCardState(
 }
 
 function formatNextDepartureText(preset: JourneyPreset, date: Date) {
-  const startMinute = parseTime(preset.startsAt);
+  const startsAt = safeServiceStart(preset.startsAt);
+  const startMinute = parseTime(startsAt);
   const currentMinute = date.getHours() * 60 + date.getMinutes();
   const isToday = currentMinute < startMinute;
   const minutesToDeparture = isToday
     ? startMinute - currentMinute
     : startMinute + dayMinutes - currentMinute;
 
-  return `${isToday ? "今日" : "明日"} ${preset.startsAt} 发车 · ${formatDuration(minutesToDeparture)}`;
+  return `${isToday ? "今日" : "明日"} ${startsAt} 发车 · ${formatDuration(minutesToDeparture)}`;
 }
 
 function isInteractiveDragTarget(target: EventTarget | null) {
@@ -2598,8 +2568,7 @@ function EditorPanel({
           : "等待同步";
 
   function commitServiceTimeFields() {
-    const startsAt = isClockString(preset.startsAt) ? preset.startsAt : defaultServiceStart;
-    const endsAt = normalizeServiceEnd(startsAt, preset.endsAt);
+    const { endsAt, startsAt } = repairServiceTimes(preset);
 
     if (startsAt !== preset.startsAt || endsAt !== preset.endsAt) {
       onPatch({ startsAt, endsAt });
@@ -2607,15 +2576,7 @@ function EditorPanel({
   }
 
   function commitBreakTimeFields(item: BreakWindow) {
-    const serviceStart = isClockString(preset.startsAt) ? preset.startsAt : defaultServiceStart;
-    const startsAt = isClockString(item.startsAt) ? item.startsAt : serviceStart;
-    let endsAt = isClockString(item.endsAt)
-      ? item.endsAt
-      : formatClock(parseTime(startsAt) + defaultBreakDurationMinutes);
-
-    if (startsAt === endsAt) {
-      endsAt = formatClock(parseTime(startsAt) + defaultBreakDurationMinutes);
-    }
+    const { endsAt, startsAt } = repairBreakTimes(item, preset);
 
     if (startsAt !== item.startsAt || endsAt !== item.endsAt) {
       onUpdateBreak(item.id, { startsAt, endsAt });
@@ -2974,12 +2935,12 @@ function NodeRow({ node, preset, onChange, onRemove }: NodeRowProps) {
   }
 
   function commitStartTimeDraft(rawValue = startTimeDraft) {
-    const fallbackValue = isClockString(node.startsAt)
-      ? node.startsAt
-      : isClockString(preset.startsAt)
-        ? preset.startsAt
-        : defaultServiceStart;
-    const nextValue = clampNodeTimeToService(isClockString(rawValue) ? rawValue : fallbackValue, preset);
+    const nextValue = repairNodeTimeDraft({
+      currentValue: node.startsAt,
+      fallbackValue: preset.startsAt,
+      preset,
+      value: rawValue,
+    });
 
     setStartTimeDraft(nextValue);
 
@@ -2989,12 +2950,12 @@ function NodeRow({ node, preset, onChange, onRemove }: NodeRowProps) {
   }
 
   function commitEndTimeDraft(rawValue = endTimeDraft) {
-    const fallbackValue = isClockString(node.endsAt)
-      ? node.endsAt
-      : isClockString(preset.endsAt)
-        ? preset.endsAt
-        : normalizeServiceEnd(preset.startsAt, preset.endsAt);
-    const nextValue = clampNodeTimeToService(isClockString(rawValue) ? rawValue : fallbackValue, preset);
+    const nextValue = repairNodeTimeDraft({
+      currentValue: node.endsAt,
+      fallbackValue: normalizeServiceEnd(preset.startsAt, preset.endsAt),
+      preset,
+      value: rawValue,
+    });
 
     setEndTimeDraft(nextValue);
 

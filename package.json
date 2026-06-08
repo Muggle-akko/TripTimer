@@ -7,6 +7,7 @@
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
     "test:time": "node scripts/time-engine-smoke.mjs",
+    "test:time-input": "node scripts/time-input-repair-smoke.mjs",
     "test:notifications": "node scripts/reminder-notification-smoke.mjs",
     "test:copy": "node scripts/journey-copy-smoke.mjs",
     "test:storage": "node scripts/storage-keys-smoke.mjs",

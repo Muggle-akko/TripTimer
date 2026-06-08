@@ -675,6 +675,12 @@ V1.72 improves node time editing:
 - Empty node time drafts no longer snap back immediately; they repair only when the field loses focus.
 - The existing service-window clamp remains the final commit rule.
 
+V1.73 centralizes time-input repair:
+
+- Configuration time repair now lives in a pure `timeInputRepair` helper instead of being scattered through the App component.
+- Service, stop, and node input repair share one set of constants for default start time, default duration, and 24-hour service limit.
+- A new smoke test guards blank inputs, equal start/end times, overnight clamping, and node-time fallback behavior.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.
