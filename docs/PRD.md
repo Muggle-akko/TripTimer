@@ -532,6 +532,15 @@ V1.49 updates time fields and recurring route markers:
 - Recurring route nodes now display the next nearest occurrence on the route, while reminder scheduling still uses the full recurring event list.
 - A just-passed recurring route marker gets a short `leaving` phase and the next occurrence gets an `entering` phase, enabling subtle fade-out/fade-in motion.
 
+V1.50 polishes backup flow and mac desktop behavior:
+
+- Export now asks the user where to save when the platform supports a save dialog; the browser-only fallback clearly behaves as a download.
+- Import uses a file picker flow with a disabled background action state, so the user can see that other service actions are unavailable while choosing or previewing a backup file.
+- The `恢复默认` action is removed from the service panel to reduce accidental destructive changes.
+- The line folder selector becomes a custom attached menu instead of a native select, improving visual fit and dropdown positioning.
+- The mac floating window keeps always-on-top behavior and adds a persisted setting for visibility across all desktops.
+- QA storage can be isolated with a query namespace such as `?qa=v60`, keeping local verification data separate from the user's real saved services.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.

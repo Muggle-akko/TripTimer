@@ -2,11 +2,10 @@
 
 这个目录用于记录 Time Journey 的产品迭代报告。
 
-每个影响 UI 或可用性的提交应尽量包含：
+每个影响 UI 或可用性的提交尽量保持轻量，只记录：
 
 - 产品变化概要。
-- 已完成的验证。
-- 界面变化对应的截图或视觉检查说明。
+- 关键设计取舍。
 - 下一轮可以继续推进的候选项。
 
 ## 报告
@@ -63,3 +62,4 @@
 - [V56 节点编辑器紧凑化](2026-06-08-v56-node-layout-polish.md)
 - [V57 显示设置折叠收纳](2026-06-08-v57-visual-settings-disclosure.md)
 - [V58 时间表单与循环节点位置](2026-06-08-v58-time-fields-and-recurring-markers.md)
+- [V59 导入导出与桌面显示偏好](2026-06-08-v59-import-export-desktop-spaces.md)

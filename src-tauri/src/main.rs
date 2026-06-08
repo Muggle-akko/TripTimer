@@ -1,5 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use std::fs;
+use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -10,9 +12,11 @@ use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut,
 
 const TRAY_TOGGLE_ID: &str = "tray_toggle_window";
 const TRAY_QUIT_ID: &str = "tray_quit";
+static MAIN_WINDOW_VISIBLE_ON_ALL_WORKSPACES: AtomicBool = AtomicBool::new(true);
 
 fn main() {
     let app = tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
         .setup(|app| {
             if let Some(window) = app.get_webview_window("main") {
@@ -37,7 +41,13 @@ fn main() {
                 }
             }
         })
-        .invoke_handler(tauri::generate_handler![update_tray_tooltip, start_window_drag])
+        .invoke_handler(tauri::generate_handler![
+            apply_desktop_window_behavior,
+            read_text_file,
+            update_tray_tooltip,
+            start_window_drag,
+            write_text_file
+        ])
         .build(tauri::generate_context!())
         .expect("error while running Time Journey");
 
@@ -136,7 +146,23 @@ fn show_main_window<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
 
 fn keep_main_window_floating<R: tauri::Runtime>(window: &tauri::WebviewWindow<R>) {
     let _ = window.set_always_on_top(true);
-    let _ = window.set_visible_on_all_workspaces(true);
+    let _ = window.set_visible_on_all_workspaces(
+        MAIN_WINDOW_VISIBLE_ON_ALL_WORKSPACES.load(Ordering::Relaxed),
+    );
+}
+
+#[tauri::command]
+fn apply_desktop_window_behavior<R: tauri::Runtime>(
+    window: tauri::WebviewWindow<R>,
+    visible_on_all_workspaces: bool,
+) -> Result<(), String> {
+    MAIN_WINDOW_VISIBLE_ON_ALL_WORKSPACES.store(visible_on_all_workspaces, Ordering::Relaxed);
+    window
+        .set_always_on_top(true)
+        .map_err(|error| error.to_string())?;
+    window
+        .set_visible_on_all_workspaces(visible_on_all_workspaces)
+        .map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -152,4 +178,14 @@ fn update_tray_tooltip(app: tauri::AppHandle, tooltip: String) -> Result<(), Str
 #[tauri::command]
 fn start_window_drag(window: tauri::WebviewWindow) -> Result<(), String> {
     window.start_dragging().map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn read_text_file(path: String) -> Result<String, String> {
+    fs::read_to_string(path).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn write_text_file(path: String, contents: String) -> Result<(), String> {
+    fs::write(path, contents).map_err(|error| error.to_string())
 }

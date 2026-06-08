@@ -14,7 +14,6 @@ import {
   MapPin,
   Minus,
   Plus,
-  RotateCcw,
   SlidersHorizontal,
   Snowflake,
   Sparkles,
@@ -51,6 +50,7 @@ import { fetchLocalWeather } from "./lib/weather";
 import type { WeatherLayer, WeatherReport } from "./lib/weather";
 import {
   clearWeatherReport,
+  loadDesktopAllSpacesState,
   loadDesktopWindowPosition,
   loadExpandedState,
   loadLines,
@@ -60,6 +60,7 @@ import {
   loadSelectedPresetId,
   loadWeatherReport,
   saveDesktopWindowPosition,
+  saveDesktopAllSpacesState,
   saveExpandedState,
   saveLines,
   saveNotificationGlobalState,
@@ -125,6 +126,23 @@ type DesktopDragWindow = {
   startDragging: () => Promise<void>;
 };
 type DesktopDragCommand = () => Promise<void>;
+type FilePickerAccept = Record<string, string[]>;
+type BrowserFilePickerWindow = Window & {
+  showOpenFilePicker?: (options?: {
+    excludeAcceptAllOption?: boolean;
+    multiple?: boolean;
+    types?: { accept: FilePickerAccept; description: string }[];
+  }) => Promise<{ getFile: () => Promise<File> }[]>;
+  showSaveFilePicker?: (options?: {
+    suggestedName?: string;
+    types?: { accept: FilePickerAccept; description: string }[];
+  }) => Promise<{
+    createWritable: () => Promise<{
+      close: () => Promise<void>;
+      write: (data: Blob | string) => Promise<void>;
+    }>;
+  }>;
+};
 
 function formatWeatherReportText(report: WeatherReport, withUpdatedAt = false) {
   const temperatureText = report.temperature === undefined ? "" : ` · ${report.temperature}C`;
@@ -141,6 +159,12 @@ function formatWeatherUpdatedAt(updatedAt: string) {
   }
 
   return `${formatClock(date.getHours() * 60 + date.getMinutes())}更新`;
+}
+
+function isFileDialogAbort(error: unknown) {
+  return error instanceof DOMException
+    ? error.name === "AbortError" || error.name === "NotAllowedError"
+    : String(error).toLowerCase().includes("cancel");
 }
 
 function resolveWeatherLayer(setting: WeatherMode, report: WeatherReport | null): ResolvedWeatherLayer {
@@ -302,7 +326,11 @@ export function App() {
   const [isDesktopShell] = useState(() => "__TAURI_INTERNALS__" in window);
   const [toast, setToast] = useState<string | null>(null);
   const [isImportPanelOpen, setImportPanelOpen] = useState(false);
+  const [isImportChoosing, setImportChoosing] = useState(false);
   const [pendingImport, setPendingImport] = useState<JourneyBackup | null>(null);
+  const [desktopAllSpacesEnabled, setDesktopAllSpacesEnabled] = useState(
+    () => loadDesktopAllSpacesState()
+  );
   const [weatherReport, setWeatherReport] = useState<WeatherReport | null>(initialWeatherReport);
   const [weatherStatus, setWeatherStatus] = useState<WeatherSyncStatus>(
     initialWeatherReport ? "ready" : "idle"
@@ -402,6 +430,39 @@ export function App() {
   useEffect(() => {
     saveNotificationGlobalState(notificationsEnabled);
   }, [notificationsEnabled]);
+
+  useEffect(() => {
+    saveDesktopAllSpacesState(desktopAllSpacesEnabled);
+  }, [desktopAllSpacesEnabled]);
+
+  useEffect(() => {
+    if (!isDesktopShell) {
+      return;
+    }
+
+    let cancelled = false;
+
+    async function syncDesktopWindowBehavior() {
+      try {
+        const { invoke } = await import("@tauri-apps/api/core");
+
+        if (!cancelled) {
+          await invoke("apply_desktop_window_behavior", {
+            visibleOnAllWorkspaces: desktopAllSpacesEnabled,
+          });
+        }
+      } catch {
+        setToast("桌面显示偏好同步不可用");
+        window.setTimeout(() => setToast(null), 2500);
+      }
+    }
+
+    syncDesktopWindowBehavior();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [desktopAllSpacesEnabled, isDesktopShell]);
 
   useEffect(() => {
     saveLines(lines);
@@ -1038,50 +1099,189 @@ export function App() {
     setNow(new Date());
   }
 
-  function exportConfig() {
+  function showToast(message: string, duration = 2500) {
+    setToast(message);
+    window.setTimeout(() => setToast(null), duration);
+  }
+
+  function backupFileName() {
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    return `time-journey-${dateStamp}.json`;
+  }
+
+  async function exportConfig() {
     const backup = createJourneyBackup(lines, presets, selectedLine.id, selectedPreset.id);
-    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+    const backupText = JSON.stringify(backup, null, 2);
+    const suggestedName = backupFileName();
+
+    if (isDesktopShell) {
+      try {
+        const [{ save }, { invoke }] = await Promise.all([
+          import("@tauri-apps/plugin-dialog"),
+          import("@tauri-apps/api/core"),
+        ]);
+        const path = await save({
+          defaultPath: suggestedName,
+          filters: [{ name: "JSON 配置", extensions: ["json"] }],
+        });
+
+        if (!path) {
+          showToast("已取消导出");
+          return;
+        }
+
+        await invoke("write_text_file", { path, contents: backupText });
+        showToast("已导出到所选位置");
+        return;
+      } catch {
+        showToast("原生保存面板不可用，已改用浏览器导出");
+      }
+    }
+
+    try {
+      const pickerWindow = window as BrowserFilePickerWindow;
+
+      if (pickerWindow.showSaveFilePicker) {
+        const handle = await pickerWindow.showSaveFilePicker({
+          suggestedName,
+          types: [
+            {
+              description: "JSON 配置",
+              accept: { "application/json": [".json"] },
+            },
+          ],
+        });
+        const writable = await handle.createWritable();
+        const blob = new Blob([backupText], { type: "application/json" });
+
+        await writable.write(blob);
+        await writable.close();
+        showToast("已导出到所选位置");
+        return;
+      }
+    } catch (error) {
+      if (isFileDialogAbort(error)) {
+        showToast("已取消导出");
+        return;
+      }
+
+      showToast("保存位置选择失败，已改用下载");
+    }
+
+    const blob = new Blob([backupText], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
-    const dateStamp = new Date().toISOString().slice(0, 10);
 
     anchor.href = url;
-    anchor.download = `time-journey-${dateStamp}.json`;
+    anchor.download = suggestedName;
     document.body.append(anchor);
     anchor.click();
     anchor.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 500);
-    setToast("已导出配置");
-    window.setTimeout(() => setToast(null), 2500);
+    showToast("已下载到浏览器默认目录");
   }
 
   function requestImportConfig() {
     setImportPanelOpen(true);
   }
 
-  function chooseImportFile() {
-    importInputRef.current?.click();
+  async function chooseImportFile() {
+    setImportChoosing(true);
+
+    try {
+      if (isDesktopShell) {
+        const [{ open }, { invoke }] = await Promise.all([
+          import("@tauri-apps/plugin-dialog"),
+          import("@tauri-apps/api/core"),
+        ]);
+        const path = await open({
+          multiple: false,
+          filters: [{ name: "JSON 配置", extensions: ["json"] }],
+        });
+
+        if (!path || Array.isArray(path)) {
+          showToast("已取消选择文件");
+          return;
+        }
+
+        const rawValue = await invoke<string>("read_text_file", { path });
+        prepareImportBackup(rawValue);
+        return;
+      }
+
+      const pickerWindow = window as BrowserFilePickerWindow;
+
+      if (pickerWindow.showOpenFilePicker) {
+        const [handle] = await pickerWindow.showOpenFilePicker({
+          excludeAcceptAllOption: false,
+          multiple: false,
+          types: [
+            {
+              description: "JSON 配置",
+              accept: { "application/json": [".json"] },
+            },
+          ],
+        });
+
+        if (!handle) {
+          showToast("已取消选择文件");
+          return;
+        }
+
+        const file = await handle.getFile();
+        prepareImportBackup(await file.text());
+        return;
+      }
+    } catch (error) {
+      if (isFileDialogAbort(error)) {
+        showToast("已取消选择文件");
+        return;
+      }
+
+      showToast("文件选择不可用，已改用基础导入");
+    } finally {
+      setImportChoosing(false);
+    }
+
+    const input = importInputRef.current;
+
+    if (!input) {
+      setImportChoosing(false);
+      return;
+    }
+
+    const releaseChoosing = () => {
+      window.setTimeout(() => setImportChoosing(false), 220);
+    };
+
+    setImportChoosing(true);
+    window.addEventListener("focus", releaseChoosing, { once: true });
+    window.setTimeout(() => setImportChoosing(false), 15000);
+    input.click();
+  }
+
+  function prepareImportBackup(rawValue: string) {
+    try {
+      const backup = parseJourneyBackup(rawValue);
+      setPendingImport(backup);
+      setImportPanelOpen(true);
+      setActiveSheet("presets");
+      showToast("已读取配置，确认后导入");
+    } catch {
+      showToast("导入失败，请检查配置文件");
+    }
   }
 
   async function importConfig(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
+    setImportChoosing(false);
 
     if (!file) {
       return;
     }
 
-    try {
-      const backup = parseJourneyBackup(await file.text());
-      setPendingImport(backup);
-      setImportPanelOpen(true);
-      setActiveSheet("presets");
-      setToast("已读取配置，确认后导入");
-    } catch {
-      setToast("导入失败，请检查配置文件");
-    }
-
-    window.setTimeout(() => setToast(null), 2500);
+    prepareImportBackup(await file.text());
   }
 
   function confirmImportConfig() {
@@ -1095,6 +1295,7 @@ export function App() {
     setSelectedId(pendingImport.selectedPresetId);
     setPendingImport(null);
     setImportPanelOpen(false);
+    setImportChoosing(false);
     setNow(new Date());
     setToast("已导入配置");
     window.setTimeout(() => setToast(null), 2500);
@@ -1103,14 +1304,7 @@ export function App() {
   function cancelImportConfig() {
     setPendingImport(null);
     setImportPanelOpen(false);
-  }
-
-  function resetDefaults() {
-    setPresets(defaultPresets);
-    setLines(defaultLines);
-    setSelectedId(defaultPresets[0].id);
-    setSelectedLineId(defaultPresets[0].lineId);
-    setNow(new Date());
+    setImportChoosing(false);
   }
 
   async function sendUserNotification(title: string, body: string) {
@@ -1280,6 +1474,7 @@ export function App() {
         <PresetPanel
           lines={lines}
           isImportPanelOpen={isImportPanelOpen}
+          isImportChoosing={isImportChoosing}
           now={now}
           pendingImport={pendingImport}
           presets={presets}
@@ -1307,7 +1502,6 @@ export function App() {
           onConfirmImport={confirmImportConfig}
           onExport={exportConfig}
           onRequestImport={requestImportConfig}
-          onReset={resetDefaults}
         />
       </Sheet>
 
@@ -1317,6 +1511,8 @@ export function App() {
         onClose={() => setActiveSheet(null)}
       >
         <EditorPanel
+          desktopAllSpacesEnabled={desktopAllSpacesEnabled}
+          isDesktopShell={isDesktopShell}
           lines={lines}
           selectedLine={selectedLine}
           preset={selectedPreset}
@@ -1330,6 +1526,7 @@ export function App() {
           onPatchVisual={patchVisual}
           onSyncWeather={syncLocalWeather}
           onClearWeather={clearLocalWeather}
+          onToggleDesktopAllSpaces={() => setDesktopAllSpacesEnabled((value) => !value)}
           onAddBreak={addBreak}
           onUpdateBreak={updateBreak}
           onRemoveBreak={removeBreak}
@@ -1386,6 +1583,7 @@ function Sheet({ children, open, title, onClose }: SheetProps) {
 type PresetPanelProps = {
   lines: JourneyLine[];
   isImportPanelOpen: boolean;
+  isImportChoosing: boolean;
   now: Date;
   pendingImport: JourneyBackup | null;
   presets: JourneyPreset[];
@@ -1403,12 +1601,12 @@ type PresetPanelProps = {
   onConfirmImport: () => void;
   onExport: () => void;
   onRequestImport: () => void;
-  onReset: () => void;
 };
 
 function PresetPanel({
   lines,
   isImportPanelOpen,
+  isImportChoosing,
   now,
   pendingImport,
   presets,
@@ -1426,18 +1624,22 @@ function PresetPanel({
   onConfirmImport,
   onExport,
   onRequestImport,
-  onReset,
 }: PresetPanelProps) {
   const [deleteMode, setDeleteMode] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<{ type: "line" | "preset"; id: string } | null>(null);
   const selectedLine = lines.find((line) => line.id === selectedLineId) ?? lines[0] ?? defaultLines[0];
   const linePresets = presets.filter((preset) => preset.lineId === selectedLine.id);
+  const actionsDisabled = isImportPanelOpen || isImportChoosing;
 
   useEffect(() => {
     setPendingDelete(null);
   }, [selectedLine.id]);
 
   function toggleDeleteMode() {
+    if (actionsDisabled) {
+      return;
+    }
+
     setDeleteMode((value) => !value);
     setPendingDelete(null);
   }
@@ -1458,6 +1660,10 @@ function PresetPanel({
   ) {
     event.stopPropagation();
 
+    if (actionsDisabled) {
+      return;
+    }
+
     if (pendingDelete?.type === type && pendingDelete.id === id) {
       if (type === "line") {
         onDeleteLine(id);
@@ -1475,7 +1681,7 @@ function PresetPanel({
 
   return (
     <section className="preset-panel" aria-label="Presets">
-      <div className="line-switcher" role="tablist" aria-label="线路">
+      <div className="line-switcher" data-disabled={actionsDisabled} role="tablist" aria-label="线路">
         {lines.map((line) => {
           const count = presets.filter((preset) => preset.lineId === line.id).length;
           const isPendingDelete = pendingDelete?.type === "line" && pendingDelete.id === line.id;
@@ -1487,10 +1693,19 @@ function PresetPanel({
               data-delete-mode={deleteMode}
               key={line.id}
               role="tab"
-              tabIndex={0}
+              tabIndex={actionsDisabled ? -1 : 0}
+              aria-disabled={actionsDisabled}
               aria-selected={line.id === selectedLine.id}
-              onClick={() => onSelectLine(line.id)}
-              onKeyDown={(event) => handleSelectKey(event, () => onSelectLine(line.id))}
+              onClick={() => {
+                if (!actionsDisabled) {
+                  onSelectLine(line.id);
+                }
+              }}
+              onKeyDown={(event) => handleSelectKey(event, () => {
+                if (!actionsDisabled) {
+                  onSelectLine(line.id);
+                }
+              })}
               style={{ "--line-accent": line.accent } as React.CSSProperties}
             >
               <span className="line-tab-mark" />
@@ -1505,6 +1720,7 @@ function PresetPanel({
                   type="button"
                   aria-label={isPendingDelete ? `确认删除线路 ${line.name}` : `准备删除线路 ${line.name}`}
                   title={isPendingDelete ? "再次点击确认删除" : "删除线路"}
+                  disabled={actionsDisabled}
                   onClick={(event) => requestCardDelete(event, "line", line.id)}
                 >
                   {isPendingDelete ? "确认" : <Trash2 size={12} />}
@@ -1540,9 +1756,18 @@ function PresetPanel({
                 data-delete-mode={deleteMode}
                 key={preset.id}
                 role="button"
-                tabIndex={0}
-                onClick={() => onSelect(preset.id)}
-                onKeyDown={(event) => handleSelectKey(event, () => onSelect(preset.id))}
+                tabIndex={actionsDisabled ? -1 : 0}
+                aria-disabled={actionsDisabled}
+                onClick={() => {
+                  if (!actionsDisabled) {
+                    onSelect(preset.id);
+                  }
+                }}
+                onKeyDown={(event) => handleSelectKey(event, () => {
+                  if (!actionsDisabled) {
+                    onSelect(preset.id);
+                  }
+                })}
                 style={{ "--accent": preset.visual.accent } as React.CSSProperties}
               >
                 <span className="preset-code">{code}</span>
@@ -1562,6 +1787,7 @@ function PresetPanel({
                     type="button"
                     aria-label={isPendingDelete ? `确认删除班次 ${preset.name}` : `准备删除班次 ${preset.name}`}
                     title={isPendingDelete ? "再次点击确认删除" : "删除班次"}
+                    disabled={actionsDisabled}
                     onClick={(event) => requestCardDelete(event, "preset", preset.id)}
                   >
                     {isPendingDelete ? "确认" : <Trash2 size={12} />}
@@ -1580,33 +1806,29 @@ function PresetPanel({
       </div>
 
       <div className="panel-actions">
-        <button type="button" onClick={onCreate}>
+        <button type="button" onClick={onCreate} disabled={actionsDisabled}>
           <Plus size={16} />
           新增
         </button>
-        <button type="button" onClick={onCreateLine}>
+        <button type="button" onClick={onCreateLine} disabled={actionsDisabled}>
           <Train size={16} />
           新线路
         </button>
-        <button type="button" onClick={onDuplicate}>
+        <button type="button" onClick={onDuplicate} disabled={actionsDisabled}>
           <Copy size={16} />
           复制
         </button>
-        <button type="button" data-active={deleteMode} onClick={toggleDeleteMode}>
+        <button type="button" data-active={deleteMode} onClick={toggleDeleteMode} disabled={actionsDisabled}>
           <Trash2 size={16} />
           {deleteMode ? "退出删除" : "删除"}
         </button>
-        <button type="button" onClick={onExport}>
+        <button type="button" onClick={onExport} disabled={actionsDisabled}>
           <Download size={16} />
           导出
         </button>
-        <button type="button" onClick={onRequestImport}>
+        <button type="button" onClick={onRequestImport} disabled={actionsDisabled}>
           <Upload size={16} />
           导入
-        </button>
-        <button type="button" onClick={onReset}>
-          <RotateCcw size={16} />
-          恢复默认
         </button>
       </div>
 
@@ -1629,9 +1851,9 @@ function PresetPanel({
                 确认导入
               </button>
             ) : (
-              <button type="button" onClick={onChooseImportFile}>
+              <button type="button" onClick={onChooseImportFile} disabled={isImportChoosing}>
                 <Upload size={16} />
-                选择文件
+                {isImportChoosing ? "选择中" : "选择文件"}
               </button>
             )}
           </div>
@@ -2136,7 +2358,50 @@ function NodeTonePicker({ value = "violet", onChange }: NodeTonePickerProps) {
   );
 }
 
+type LineFolderPickerProps = {
+  lines: JourneyLine[];
+  value: string;
+  onChange: (lineId: string) => void;
+};
+
+function LineFolderPicker({ lines, value, onChange }: LineFolderPickerProps) {
+  const selectedLine = lines.find((line) => line.id === value) ?? lines[0] ?? defaultLines[0];
+
+  return (
+    <details
+      className="line-folder-select"
+      data-no-drag
+      style={{ "--line-accent": selectedLine.accent } as React.CSSProperties}
+    >
+      <summary aria-label="移动到线路" title="移动到线路">
+        <span>{selectedLine.name}</span>
+      </summary>
+      <div className="line-folder-menu" role="listbox" aria-label="移动到线路">
+        {lines.map((line) => (
+          <button
+            key={line.id}
+            type="button"
+            data-selected={line.id === value}
+            role="option"
+            aria-selected={line.id === value}
+            style={{ "--line-accent": line.accent } as React.CSSProperties}
+            onClick={(event) => {
+              onChange(line.id);
+              event.currentTarget.closest("details")?.removeAttribute("open");
+            }}
+          >
+            <span className="line-folder-option-dot" />
+            <span>{line.name}</span>
+          </button>
+        ))}
+      </div>
+    </details>
+  );
+}
+
 type EditorPanelProps = {
+  desktopAllSpacesEnabled: boolean;
+  isDesktopShell: boolean;
   lines: JourneyLine[];
   selectedLine: JourneyLine;
   preset: JourneyPreset;
@@ -2147,6 +2412,7 @@ type EditorPanelProps = {
   onPatchVisual: (patch: Partial<VisualConfig>) => void;
   onSyncWeather: () => void;
   onClearWeather: () => void;
+  onToggleDesktopAllSpaces: () => void;
   onAddBreak: () => void;
   onUpdateBreak: (id: string, patch: Partial<BreakWindow>) => void;
   onRemoveBreak: (id: string) => void;
@@ -2156,6 +2422,8 @@ type EditorPanelProps = {
 };
 
 function EditorPanel({
+  desktopAllSpacesEnabled,
+  isDesktopShell,
   lines,
   selectedLine,
   preset,
@@ -2166,6 +2434,7 @@ function EditorPanel({
   onPatchVisual,
   onSyncWeather,
   onClearWeather,
+  onToggleDesktopAllSpaces,
   onAddBreak,
   onUpdateBreak,
   onRemoveBreak,
@@ -2180,6 +2449,11 @@ function EditorPanel({
     preset.visual.vehicle === "train" ? "列车" : preset.visual.vehicle === "spark" ? "星火" : "光点";
   const weatherSetting = preset.visual.weather ?? "off";
   const weatherSummaryText = weatherSetting === "off" ? "天气关闭" : weatherControlText[weatherSetting];
+  const desktopBehaviorText = isDesktopShell
+    ? desktopAllSpacesEnabled
+      ? "所有桌面"
+      : "当前桌面"
+    : "";
   const weatherSyncText =
     weatherStatus === "loading"
       ? "正在同步"
@@ -2210,16 +2484,7 @@ function EditorPanel({
             <strong>{selectedLine.name}</strong>
             <small>{selectedLine.description}</small>
           </div>
-          <label className="line-folder-select">
-            <span className="visually-hidden">移动到</span>
-            <select value={preset.lineId} onChange={(event) => onMoveToLine(event.target.value)}>
-              {lines.map((line) => (
-                <option key={line.id} value={line.id}>
-                  {line.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <LineFolderPicker lines={lines} value={preset.lineId} onChange={onMoveToLine} />
         </div>
       </section>
 
@@ -2362,7 +2627,9 @@ function EditorPanel({
           </span>
           <span className="visual-summary-copy">
             <strong>显示与天气</strong>
-            <small>{vehicleText} · {weatherSummaryText}</small>
+            <small>
+              {[vehicleText, weatherSummaryText, desktopBehaviorText].filter(Boolean).join(" · ")}
+            </small>
           </span>
           <span
             className="visual-summary-accent"
@@ -2441,6 +2708,26 @@ function EditorPanel({
               </div>
             ) : null}
           </div>
+
+          {isDesktopShell ? (
+            <div className="appearance-control desktop-behavior-control">
+              <div className="desktop-behavior-row">
+                <span>
+                  <strong>所有桌面显示</strong>
+                  <small>切换桌面时保持浮窗可见</small>
+                </span>
+                <label className="toggle compact" title="所有桌面显示">
+                  <input
+                    type="checkbox"
+                    checked={desktopAllSpacesEnabled}
+                    onChange={onToggleDesktopAllSpaces}
+                    aria-label="所有桌面显示"
+                  />
+                  <span />
+                </label>
+              </div>
+            </div>
+          ) : null}
         </div>
       </details>
     </section>

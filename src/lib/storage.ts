@@ -1,5 +1,6 @@
 import { defaultLines, defaultPresets } from "../data/defaultPresets";
 import { Checkpoint, JourneyLine, JourneyNode, JourneyPreset, NodeTone, ReminderRule } from "../types";
+import { resolveStorageKey } from "./storageKeys";
 import type { WeatherLayer, WeatherReport } from "./weather";
 
 const STORAGE_KEY = "time-journey.presets.v1";
@@ -8,6 +9,7 @@ const LINES_STORAGE_KEY = "time-journey.lines.v1";
 const SELECTED_LINE_KEY = "time-journey.selectedLine.v1";
 const EXPANDED_STATE_KEY = "time-journey.isExpanded.v1";
 const DESKTOP_POSITION_KEY = "time-journey.desktopPosition.v1";
+const DESKTOP_ALL_SPACES_KEY = "time-journey.desktopAllSpaces.v1";
 const WEATHER_REPORT_KEY = "time-journey.weatherReport.v1";
 const NOTIFICATION_GLOBAL_KEY = "time-journey.notificationsEnabled.v1";
 const WEATHER_REPORT_MAX_AGE_MS = 2 * 60 * 60 * 1000;
@@ -47,7 +49,7 @@ const legacyDefaultNodeIds: Record<string, string[]> = {
 };
 
 export function loadPresets(): JourneyPreset[] {
-  const rawValue = window.localStorage.getItem(STORAGE_KEY);
+  const rawValue = window.localStorage.getItem(resolveStorageKey(STORAGE_KEY));
 
   if (!rawValue) {
     return defaultPresets;
@@ -62,19 +64,19 @@ export function loadPresets(): JourneyPreset[] {
 }
 
 export function savePresets(presets: JourneyPreset[]) {
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(presets));
+  window.localStorage.setItem(resolveStorageKey(STORAGE_KEY), JSON.stringify(presets));
 }
 
 export function loadSelectedPresetId(): string | null {
-  return window.localStorage.getItem(SELECTED_PRESET_KEY);
+  return window.localStorage.getItem(resolveStorageKey(SELECTED_PRESET_KEY));
 }
 
 export function saveSelectedPresetId(id: string) {
-  window.localStorage.setItem(SELECTED_PRESET_KEY, id);
+  window.localStorage.setItem(resolveStorageKey(SELECTED_PRESET_KEY), id);
 }
 
 export function loadLines(): JourneyLine[] {
-  const rawValue = window.localStorage.getItem(LINES_STORAGE_KEY);
+  const rawValue = window.localStorage.getItem(resolveStorageKey(LINES_STORAGE_KEY));
 
   if (!rawValue) {
     return defaultLines;
@@ -89,35 +91,35 @@ export function loadLines(): JourneyLine[] {
 }
 
 export function saveLines(lines: JourneyLine[]) {
-  window.localStorage.setItem(LINES_STORAGE_KEY, JSON.stringify(lines));
+  window.localStorage.setItem(resolveStorageKey(LINES_STORAGE_KEY), JSON.stringify(lines));
 }
 
 export function loadSelectedLineId(): string | null {
-  return window.localStorage.getItem(SELECTED_LINE_KEY);
+  return window.localStorage.getItem(resolveStorageKey(SELECTED_LINE_KEY));
 }
 
 export function saveSelectedLineId(id: string) {
-  window.localStorage.setItem(SELECTED_LINE_KEY, id);
+  window.localStorage.setItem(resolveStorageKey(SELECTED_LINE_KEY), id);
 }
 
 export function loadExpandedState(): boolean {
-  return window.localStorage.getItem(EXPANDED_STATE_KEY) === "true";
+  return window.localStorage.getItem(resolveStorageKey(EXPANDED_STATE_KEY)) === "true";
 }
 
 export function saveExpandedState(isExpanded: boolean) {
-  window.localStorage.setItem(EXPANDED_STATE_KEY, String(isExpanded));
+  window.localStorage.setItem(resolveStorageKey(EXPANDED_STATE_KEY), String(isExpanded));
 }
 
 export function loadNotificationGlobalState(): boolean {
-  return window.localStorage.getItem(NOTIFICATION_GLOBAL_KEY) === "true";
+  return window.localStorage.getItem(resolveStorageKey(NOTIFICATION_GLOBAL_KEY)) === "true";
 }
 
 export function saveNotificationGlobalState(isEnabled: boolean) {
-  window.localStorage.setItem(NOTIFICATION_GLOBAL_KEY, String(isEnabled));
+  window.localStorage.setItem(resolveStorageKey(NOTIFICATION_GLOBAL_KEY), String(isEnabled));
 }
 
 export function loadDesktopWindowPosition(): DesktopWindowPosition | null {
-  const rawValue = window.localStorage.getItem(DESKTOP_POSITION_KEY);
+  const rawValue = window.localStorage.getItem(resolveStorageKey(DESKTOP_POSITION_KEY));
 
   if (!rawValue) {
     return null;
@@ -132,11 +134,19 @@ export function loadDesktopWindowPosition(): DesktopWindowPosition | null {
 }
 
 export function saveDesktopWindowPosition(position: DesktopWindowPosition) {
-  window.localStorage.setItem(DESKTOP_POSITION_KEY, JSON.stringify(position));
+  window.localStorage.setItem(resolveStorageKey(DESKTOP_POSITION_KEY), JSON.stringify(position));
+}
+
+export function loadDesktopAllSpacesState(): boolean {
+  return window.localStorage.getItem(resolveStorageKey(DESKTOP_ALL_SPACES_KEY)) !== "false";
+}
+
+export function saveDesktopAllSpacesState(isEnabled: boolean) {
+  window.localStorage.setItem(resolveStorageKey(DESKTOP_ALL_SPACES_KEY), String(isEnabled));
 }
 
 export function loadWeatherReport(): WeatherReport | null {
-  const rawValue = window.localStorage.getItem(WEATHER_REPORT_KEY);
+  const rawValue = window.localStorage.getItem(resolveStorageKey(WEATHER_REPORT_KEY));
 
   if (!rawValue) {
     return null;
@@ -146,30 +156,30 @@ export function loadWeatherReport(): WeatherReport | null {
     const parsed = JSON.parse(rawValue) as unknown;
 
     if (!isWeatherReport(parsed)) {
-      window.localStorage.removeItem(WEATHER_REPORT_KEY);
+      window.localStorage.removeItem(resolveStorageKey(WEATHER_REPORT_KEY));
       return null;
     }
 
     const updatedAt = Date.parse(parsed.updatedAt);
 
     if (Date.now() - updatedAt > WEATHER_REPORT_MAX_AGE_MS) {
-      window.localStorage.removeItem(WEATHER_REPORT_KEY);
+      window.localStorage.removeItem(resolveStorageKey(WEATHER_REPORT_KEY));
       return null;
     }
 
     return parsed;
   } catch {
-    window.localStorage.removeItem(WEATHER_REPORT_KEY);
+    window.localStorage.removeItem(resolveStorageKey(WEATHER_REPORT_KEY));
     return null;
   }
 }
 
 export function saveWeatherReport(report: WeatherReport) {
-  window.localStorage.setItem(WEATHER_REPORT_KEY, JSON.stringify(report));
+  window.localStorage.setItem(resolveStorageKey(WEATHER_REPORT_KEY), JSON.stringify(report));
 }
 
 export function clearWeatherReport() {
-  window.localStorage.removeItem(WEATHER_REPORT_KEY);
+  window.localStorage.removeItem(resolveStorageKey(WEATHER_REPORT_KEY));
 }
 
 function migratePresets(presets: JourneyPreset[]): JourneyPreset[] {
