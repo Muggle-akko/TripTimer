@@ -81,3 +81,4 @@
 - [V75 提醒标签去重](2026-06-08-v75-reminder-label-dedupe.md)
 - [V76 下一提醒文案兜底](2026-06-08-v76-next-reminder-copy.md)
 - [V77 停靠站文案兜底](2026-06-08-v77-stop-copy-fallback.md)
+- [V78 时间输入运行时防御](2026-06-08-v78-time-input-runtime-guard.md)

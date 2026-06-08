@@ -13,6 +13,9 @@ import {
 
 const DAY_MINUTES = 24 * 60;
 const ROUTE_MARKER_FADE_MINUTES = 0.12;
+const DEFAULT_SERVICE_START_MINUTE = 9 * 60;
+const DEFAULT_SERVICE_DURATION_MINUTES = 90;
+const CLOCK_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
 type NormalizedBreak = BreakWindow & {
   startMinute: number;
@@ -35,8 +38,7 @@ const defaultReminderTones: Record<ReminderKind, NodeTone> = {
 };
 
 export function parseTime(value: string): number {
-  const [hour, minute] = value.split(":").map(Number);
-  return hour * 60 + minute;
+  return parseClockMinute(value) ?? 0;
 }
 
 export function formatDuration(minutes: number): string {
@@ -63,15 +65,23 @@ export function getCurrentMinute(date = new Date()): number {
 }
 
 export function isOvernightService(preset: JourneyPreset): boolean {
-  return parseTime(preset.endsAt) <= parseTime(preset.startsAt);
+  const startMinute = parseClockMinute(preset.startsAt) ?? DEFAULT_SERVICE_START_MINUTE;
+  const endMinute =
+    parseClockMinute(preset.endsAt) ??
+    ((startMinute + DEFAULT_SERVICE_DURATION_MINUTES) % DAY_MINUTES);
+
+  return endMinute <= startMinute;
 }
 
 export function createSnapshot(
   preset: JourneyPreset,
   date = new Date()
 ): JourneySnapshot {
-  const startMinute = parseTime(preset.startsAt);
-  const endMinute = normalizeEndMinute(startMinute, parseTime(preset.endsAt));
+  const startMinute = parseClockMinute(preset.startsAt) ?? DEFAULT_SERVICE_START_MINUTE;
+  const rawEndMinute =
+    parseClockMinute(preset.endsAt) ??
+    ((startMinute + DEFAULT_SERVICE_DURATION_MINUTES) % DAY_MINUTES);
+  const endMinute = normalizeEndMinute(startMinute, rawEndMinute);
   const nowMinute = normalizeNowMinute(getCurrentMinute(date), startMinute, endMinute);
   const breaks = normalizeBreaks(preset.breaks, startMinute, endMinute);
   const totalWallMinutes = Math.max(1, endMinute - startMinute);
@@ -145,6 +155,16 @@ export function reminderRuleId(rule: ReminderRule): string {
   return rule.id ?? rule.kind;
 }
 
+function parseClockMinute(value: string | null | undefined): number | null {
+  const match = typeof value === "string" ? CLOCK_PATTERN.exec(value) : null;
+
+  if (!match) {
+    return null;
+  }
+
+  return Number(match[1]) * 60 + Number(match[2]);
+}
+
 function normalizeEndMinute(startMinute: number, endMinute: number): number {
   if (endMinute === startMinute) {
     return startMinute + DAY_MINUTES - 1;
@@ -168,9 +188,14 @@ function normalizeBreaks(
   endMinute: number
 ): NormalizedBreak[] {
   return breaks
-    .map((item) => {
-      const rawStart = parseTime(item.startsAt);
-      const rawEnd = parseTime(item.endsAt);
+    .flatMap((item) => {
+      const rawStart = parseClockMinute(item.startsAt);
+      const rawEnd = parseClockMinute(item.endsAt);
+
+      if (rawStart === null || rawEnd === null) {
+        return [];
+      }
+
       let breakStart = rawStart;
       let breakEnd = normalizeEndMinute(rawStart, rawEnd);
 
@@ -179,11 +204,11 @@ function normalizeBreaks(
         breakEnd += DAY_MINUTES;
       }
 
-      return {
+      return [{
         ...item,
         startMinute: breakStart,
         endMinute: breakEnd,
-      };
+      }];
     })
     .filter((item) => item.endMinute > startMinute && item.startMinute < endMinute)
     .sort((a, b) => a.startMinute - b.startMinute);
@@ -367,10 +392,13 @@ function normalizeNodes(
   return nodesForPreset(preset)
     .filter((node) => node.enabled)
     .map((node) => {
-      const start = normalizeServiceMinute(parseTime(node.startsAt), startMinute, endMinute);
-      const rawEnd = node.endsAt
-        ? normalizeServiceMinute(parseTime(node.endsAt), startMinute, endMinute)
-        : endMinute;
+      const rawStart = parseClockMinute(node.startsAt) ?? (startMinute % DAY_MINUTES);
+      const parsedEnd = node.endsAt ? parseClockMinute(node.endsAt) : null;
+      const start = normalizeServiceMinute(rawStart, startMinute, endMinute);
+      const rawEnd =
+        parsedEnd === null
+          ? endMinute
+          : normalizeServiceMinute(parsedEnd, startMinute, endMinute);
       const end = node.mode === "recurring" ? Math.max(start, rawEnd) : start;
 
       return {
@@ -433,17 +461,23 @@ function normalizeCheckpoints(
 ): NormalizedCheckpoint[] {
   return checkpoints
     .filter((item) => item.enabled)
-    .map((item) => {
-      let minute = parseTime(item.at);
+    .flatMap((item) => {
+      const parsedMinute = parseClockMinute(item.at);
+
+      if (parsedMinute === null) {
+        return [];
+      }
+
+      let minute = parsedMinute;
 
       if (endMinute > DAY_MINUTES && minute < startMinute) {
         minute += DAY_MINUTES;
       }
 
-      return {
+      return [{
         ...item,
         minute,
-      };
+      }];
     })
     .filter((item) => item.minute >= startMinute && item.minute <= endMinute)
     .sort((a, b) => a.minute - b.minute);

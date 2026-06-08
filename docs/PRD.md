@@ -650,6 +650,13 @@ V1.68 hardens stop/station copy:
 - Blank stop labels fall back to `停靠站`, preventing empty status copy such as `下一站  15:30`.
 - `npm run test:copy` covers active stop, next stop, blank labels, and blank time suffixes.
 
+V1.69 adds runtime time-input guards:
+
+- The time engine no longer lets blank or malformed clock strings produce `NaN` progress.
+- Invalid service times fall back to a safe `09:00` plus `90m` service window for the current snapshot.
+- Invalid stop/checkpoint times are ignored for the current snapshot, while invalid node times fall back into the active service window.
+- `npm run test:time` covers blank service, stop, checkpoint, and node time inputs.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.

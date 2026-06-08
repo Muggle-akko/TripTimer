@@ -23,7 +23,7 @@ vm.runInNewContext(
   { filename: "time.js" }
 );
 
-const { createSnapshot, isOvernightService } = moduleContext.exports;
+const { createSnapshot, isOvernightService, parseTime } = moduleContext.exports;
 
 const overnightPreset = {
   id: "night-service",
@@ -152,5 +152,40 @@ const maxDurationPreset = {
 const maxDurationSnapshot = createSnapshot(maxDurationPreset, at(14, 58));
 assert.equal(maxDurationSnapshot.totalActiveMinutes, 1439);
 assert.equal(maxDurationSnapshot.state, "active");
+
+const invalidTimePreset = {
+  ...overnightPreset,
+  id: "invalid-time-service",
+  startsAt: "",
+  endsAt: "",
+  breaks: [{ id: "bad-break", label: "坏停靠", startsAt: "", endsAt: "" }],
+  checkpoints: [{ id: "bad-check", label: "坏标记", at: "", enabled: true }],
+  reminders: [],
+  nodes: [
+    {
+      id: "bad-node",
+      label: "坏节点",
+      enabled: true,
+      mode: "recurring",
+      startsAt: "",
+      endsAt: "",
+      everyMinutes: 30,
+      notify: true,
+      tone: "mint",
+    },
+  ],
+};
+const invalidTimeSnapshot = createSnapshot(invalidTimePreset, at(9, 15));
+assert.equal(parseTime(""), 0);
+assert.equal(isOvernightService(invalidTimePreset), false);
+assert.equal(invalidTimeSnapshot.startMinute, 540);
+assert.equal(invalidTimeSnapshot.endMinute, 630);
+assert.equal(invalidTimeSnapshot.state, "active");
+assert.equal(invalidTimeSnapshot.events.some((event) => event.id === "bad-break"), false);
+assert.equal(invalidTimeSnapshot.events.some((event) => event.id === "bad-check"), false);
+assert.equal(invalidTimeSnapshot.nextReminder?.label, "坏节点");
+assert.equal(invalidTimeSnapshot.nextReminder?.dueAtLabel, "15m");
+assert.equal(Number.isFinite(invalidTimeSnapshot.effectiveProgress), true);
+assert.equal(Number.isFinite(invalidTimeSnapshot.vehiclePosition), true);
 
 console.log("time engine smoke tests passed");
