@@ -33,6 +33,11 @@ export const defaultPresets: JourneyPreset[] = [
       { kind: "water", label: "喝水", everyMinutes: 50, enabled: true, tone: "mint" },
       { kind: "stand", label: "站立", everyMinutes: 90, enabled: true, tone: "sky" },
     ],
+    nodes: [
+      { id: "hydrate", label: "补水", enabled: true, mode: "single", startsAt: "15:30", notify: false, tone: "mint" },
+      { id: "water", label: "喝水", enabled: true, mode: "recurring", startsAt: "09:00", endsAt: "18:00", everyMinutes: 50, notify: true, tone: "mint" },
+      { id: "stand", label: "站立", enabled: true, mode: "recurring", startsAt: "09:00", endsAt: "18:00", everyMinutes: 90, notify: true, tone: "sky" },
+    ],
     visual: {
       accent: "#2f6f5e",
       vehicle: "train",
@@ -61,6 +66,11 @@ export const defaultPresets: JourneyPreset[] = [
       { kind: "water", label: "喝水", everyMinutes: 35, enabled: true, tone: "mint" },
       { kind: "stand", label: "站立", everyMinutes: 80, enabled: true, tone: "sky" },
     ],
+    nodes: [
+      { id: "ship-check", label: "提交", enabled: true, mode: "single", startsAt: "22:20", notify: false, tone: "rose" },
+      { id: "water", label: "喝水", enabled: true, mode: "recurring", startsAt: "20:00", endsAt: "23:30", everyMinutes: 35, notify: true, tone: "mint" },
+      { id: "stand", label: "站立", enabled: true, mode: "recurring", startsAt: "20:00", endsAt: "23:30", everyMinutes: 80, notify: true, tone: "sky" },
+    ],
     visual: {
       accent: "#e85d4f",
       vehicle: "spark",
@@ -88,6 +98,11 @@ export const defaultPresets: JourneyPreset[] = [
       { kind: "water", label: "喝水", everyMinutes: 50, enabled: true, tone: "mint" },
       { kind: "stand", label: "站立", everyMinutes: 80, enabled: true, tone: "sky" },
     ],
+    nodes: [
+      { id: "night-review", label: "复盘", enabled: true, mode: "single", startsAt: "01:15", notify: false, tone: "violet" },
+      { id: "water", label: "喝水", enabled: true, mode: "recurring", startsAt: "22:00", endsAt: "02:00", everyMinutes: 50, notify: true, tone: "mint" },
+      { id: "stand", label: "站立", enabled: true, mode: "recurring", startsAt: "22:00", endsAt: "02:00", everyMinutes: 80, notify: true, tone: "sky" },
+    ],
     visual: {
       accent: "#6b5b95",
       vehicle: "train",
@@ -114,6 +129,11 @@ export const defaultPresets: JourneyPreset[] = [
     reminders: [
       { kind: "water", label: "喝水", everyMinutes: 45, enabled: true, tone: "mint" },
       { kind: "stand", label: "站立", everyMinutes: 0, enabled: false, tone: "sky" },
+    ],
+    nodes: [
+      { id: "review", label: "复盘", enabled: true, mode: "single", startsAt: "11:20", notify: false, tone: "violet" },
+      { id: "water", label: "喝水", enabled: true, mode: "recurring", startsAt: "10:00", endsAt: "11:30", everyMinutes: 45, notify: true, tone: "mint" },
+      { id: "stand", label: "站立", enabled: false, mode: "recurring", startsAt: "10:00", endsAt: "11:30", everyMinutes: 90, notify: true, tone: "sky" },
     ],
     visual: {
       accent: "#267c8d",

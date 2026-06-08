@@ -35,8 +35,6 @@ import {
   formatDuration,
   isOvernightService,
   parseTime,
-  reminderLabel,
-  reminderRuleId,
 } from "./lib/time";
 import { fetchLocalWeather } from "./lib/weather";
 import type { WeatherLayer, WeatherReport } from "./lib/weather";
@@ -45,6 +43,7 @@ import {
   loadDesktopWindowPosition,
   loadExpandedState,
   loadLines,
+  loadNotificationGlobalState,
   loadPresets,
   loadSelectedLineId,
   loadSelectedPresetId,
@@ -52,14 +51,17 @@ import {
   saveDesktopWindowPosition,
   saveExpandedState,
   saveLines,
+  saveNotificationGlobalState,
   savePresets,
   saveSelectedLineId,
   saveSelectedPresetId,
   saveWeatherReport,
 } from "./lib/storage";
-import { BreakWindow, Checkpoint, JourneyLine, JourneyPreset, NodeTone, VisualConfig, WeatherMode } from "./types";
+import { BreakWindow, JourneyLine, JourneyNode, JourneyPreset, NodeTone, VisualConfig, WeatherMode } from "./types";
 
 const accentSwatches = ["#2f6f5e", "#e85d4f", "#267c8d", "#d59a22", "#6b5b95", "#222222"];
+const dayMinutes = 24 * 60;
+const maxServiceMinutes = dayMinutes - 1;
 const nodeToneOptions: { label: string; tone: NodeTone; color: string }[] = [
   { label: "补水", tone: "mint", color: "#7fc7a2" },
   { label: "站立", tone: "sky", color: "#7eb7d8" },
@@ -89,14 +91,15 @@ const weatherControlText: Record<WeatherMode, string> = {
   fog: "薄雾",
   auto: "跟随",
 };
-const reminderTemplates = [
-  { label: "护眼", everyMinutes: 20 },
-  { label: "呼吸", everyMinutes: 30 },
-  { label: "复盘", everyMinutes: 60 },
-] as const;
+type ReminderTemplate = { label: string; everyMinutes: number; tone: NodeTone };
+
+const reminderTemplates: ReminderTemplate[] = [
+  { label: "护眼", everyMinutes: 20, tone: "sky" },
+  { label: "呼吸", everyMinutes: 30, tone: "violet" },
+  { label: "复盘", everyMinutes: 60, tone: "rose" },
+];
 
 type ResolvedWeatherLayer = WeatherLayer | "off";
-type ReminderTemplate = (typeof reminderTemplates)[number];
 type DesktopDragWindow = {
   startDragging: () => Promise<void>;
 };
@@ -167,6 +170,46 @@ function nodeToneColor(tone?: NodeTone) {
   return nodeToneOptions.find((option) => option.tone === tone)?.color ?? nodeToneOptions[3].color;
 }
 
+function isClockString(value: string | undefined) {
+  return Boolean(value && /^([01]\d|2[0-3]):[0-5]\d$/.test(value));
+}
+
+function normalizeServiceEnd(startsAt: string, endsAt: string) {
+  const safeStartsAt = isClockString(startsAt) ? startsAt : "09:00";
+  const safeEndsAt = isClockString(endsAt) ? endsAt : formatClock(parseTime(safeStartsAt) + 90);
+
+  if (safeStartsAt !== safeEndsAt) {
+    return safeEndsAt;
+  }
+
+  return formatClock(parseTime(safeStartsAt) + maxServiceMinutes);
+}
+
+function clampNodeTimeToService(value: string, preset: JourneyPreset) {
+  if (!isClockString(value)) {
+    return preset.startsAt;
+  }
+
+  const startMinute = parseTime(preset.startsAt);
+  const endMinute = startMinute + serviceDurationMinutes(preset);
+  let minute = parseTime(value);
+
+  if (minute < startMinute) {
+    minute += dayMinutes;
+  }
+
+  return formatClock(Math.min(endMinute, Math.max(startMinute, minute)));
+}
+
+function serviceDurationMinutes(preset: Pick<JourneyPreset, "startsAt" | "endsAt">) {
+  const startsAt = isClockString(preset.startsAt) ? preset.startsAt : "09:00";
+  const endsAt = normalizeServiceEnd(startsAt, preset.endsAt);
+  const startMinute = parseTime(startsAt);
+  const endMinute = parseTime(endsAt);
+  const duration = endMinute > startMinute ? endMinute - startMinute : endMinute + dayMinutes - startMinute;
+  return duration === 0 ? maxServiceMinutes : Math.min(maxServiceMinutes, duration);
+}
+
 function clampDesktopWidth(width: number) {
   return Math.min(560, Math.max(340, Math.round(width / 10) * 10));
 }
@@ -201,7 +244,10 @@ export function App() {
     initialWeatherReport ? "ready" : "idle"
   );
   const [notificationsEnabled, setNotificationsEnabled] = useState(
-    () => typeof Notification !== "undefined" && Notification.permission === "granted"
+    () =>
+      loadNotificationGlobalState() &&
+      typeof Notification !== "undefined" &&
+      Notification.permission === "granted"
   );
   const lastNotificationKey = useRef<string>("");
   const desktopResizeTimer = useRef<number>();
@@ -247,7 +293,7 @@ export function App() {
         const granted = await isPermissionGranted();
 
         if (!cancelled) {
-          setNotificationsEnabled(granted);
+          setNotificationsEnabled(granted && loadNotificationGlobalState());
         }
       } catch {
         // Browser notification fallback remains available when the desktop plugin is unavailable.
@@ -286,6 +332,10 @@ export function App() {
       cancelled = true;
     };
   }, [desktopTooltip, isDesktopShell]);
+
+  useEffect(() => {
+    saveNotificationGlobalState(notificationsEnabled);
+  }, [notificationsEnabled]);
 
   useEffect(() => {
     saveLines(lines);
@@ -471,43 +521,52 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (snapshot.state !== "active") {
+    if (snapshot.state === "upcoming" || snapshot.state === "complete") {
       return;
     }
 
-    selectedPreset.reminders
-      .filter((rule) => rule.enabled && rule.everyMinutes > 0)
-      .forEach((rule) => {
-        const dueSlot = Math.floor(snapshot.elapsedActiveMinutes / rule.everyMinutes) * rule.everyMinutes;
-        const secondsSinceDue = (snapshot.elapsedActiveMinutes - dueSlot) * 60;
-        const key = `${selectedPreset.id}-${reminderRuleId(rule)}-${dueSlot}`;
+    snapshot.dueReminders.forEach((reminder) => {
+      const key = `${selectedPreset.id}-${reminder.id}`;
 
-        if (dueSlot <= 0 || secondsSinceDue > 3 || lastNotificationKey.current === key) {
-          return;
-        }
+      if (lastNotificationKey.current === key) {
+        return;
+      }
 
-        lastNotificationKey.current = key;
-        const trainCode = serviceCode(selectedPreset);
-        const reminderName = reminderLabel(rule.kind, rule.label);
-        const message = `${trainCode} · ${reminderName}时间`;
-        setToast(message);
-        window.setTimeout(() => setToast(null), 3200);
+      lastNotificationKey.current = key;
+      const trainCode = serviceCode(selectedPreset);
+      const message = `${trainCode} · ${reminder.label}时间`;
+      setToast(message);
+      window.setTimeout(() => setToast(null), 3200);
 
-        if (notificationsEnabled) {
-          void sendUserNotification(
-            `Time Journey · ${trainCode}`,
-            `${selectedPreset.name} · ${reminderName}时间`
-          );
-        }
-      });
-  }, [notificationsEnabled, selectedPreset, snapshot.elapsedActiveMinutes, snapshot.state]);
+      if (notificationsEnabled) {
+        void sendUserNotification(
+          `Time Journey · ${trainCode}`,
+          `${selectedPreset.name} · ${reminder.label}时间`
+        );
+      }
+    });
+  }, [notificationsEnabled, selectedPreset, snapshot.dueReminders, snapshot.state]);
 
   function updateSelectedPreset(nextPreset: JourneyPreset) {
     setPresets((items) => items.map((item) => (item.id === nextPreset.id ? nextPreset : item)));
   }
 
   function patchSelectedPreset(patch: Partial<JourneyPreset>) {
-    updateSelectedPreset({ ...selectedPreset, ...patch });
+    const nextPreset = {
+      ...selectedPreset,
+      ...patch,
+    };
+
+    if (patch.startsAt || patch.endsAt) {
+      nextPreset.endsAt = normalizeServiceEnd(nextPreset.startsAt, nextPreset.endsAt);
+      nextPreset.nodes = nextPreset.nodes.map((node) => ({
+        ...node,
+        startsAt: clampNodeTimeToService(node.startsAt, nextPreset),
+        endsAt: node.endsAt ? clampNodeTimeToService(node.endsAt, nextPreset) : nextPreset.endsAt,
+      }));
+    }
+
+    updateSelectedPreset(nextPreset);
   }
 
   function patchVisual(patch: Partial<VisualConfig>) {
@@ -590,65 +649,62 @@ export function App() {
     });
   }
 
-  function addCheckpoint() {
+  function addNode(template?: ReminderTemplate) {
+    const isTemplate = Boolean(template);
+
     patchSelectedPreset({
-      checkpoints: [
-        ...(selectedPreset.checkpoints ?? []),
+      nodes: [
+        ...selectedPreset.nodes,
         {
           id: crypto.randomUUID(),
-          label: "新标记",
-          at: formatClock(parseTime(selectedPreset.startsAt) + 45),
+          label: template?.label ?? "新节点",
           enabled: true,
-          tone: "violet",
-        },
-      ],
-    });
-  }
-
-  function updateCheckpoint(id: string, patch: Partial<Checkpoint>) {
-    patchSelectedPreset({
-      checkpoints: (selectedPreset.checkpoints ?? []).map((item) =>
-        item.id === id ? { ...item, ...patch } : item
-      ),
-    });
-  }
-
-  function removeCheckpoint(id: string) {
-    patchSelectedPreset({
-      checkpoints: (selectedPreset.checkpoints ?? []).filter((item) => item.id !== id),
-    });
-  }
-
-  function addReminder(template?: ReminderTemplate) {
-    patchSelectedPreset({
-      reminders: [
-        ...selectedPreset.reminders,
-        {
-          id: crypto.randomUUID(),
-          kind: "custom",
-          label: template?.label ?? "新提醒",
+          mode: isTemplate ? "recurring" : "single",
+          startsAt: selectedPreset.startsAt,
+          endsAt: selectedPreset.endsAt,
           everyMinutes: template?.everyMinutes ?? 60,
-          enabled: true,
-          tone: "violet",
+          notify: isTemplate,
+          tone: template?.tone ?? "violet",
         },
       ],
     });
   }
 
-  function updateReminder(
+  function updateNode(
     id: string,
-    patch: { label?: string; everyMinutes?: number; enabled?: boolean; tone?: NodeTone }
+    patch: Partial<JourneyNode>
   ) {
     patchSelectedPreset({
-      reminders: selectedPreset.reminders.map((item) =>
-        reminderRuleId(item) === id ? { ...item, ...patch } : item
-      ),
+      nodes: selectedPreset.nodes.map((item) => {
+        if (item.id !== id) {
+          return item;
+        }
+
+        const nextNode = { ...item, ...patch };
+
+        if (patch.mode === "recurring" && !nextNode.endsAt) {
+          nextNode.endsAt = selectedPreset.endsAt;
+        }
+
+        if (patch.mode === "recurring" && !nextNode.everyMinutes) {
+          nextNode.everyMinutes = 60;
+        }
+
+        return {
+          ...nextNode,
+          startsAt: nextNode.startsAt ? clampNodeTimeToService(nextNode.startsAt, selectedPreset) : selectedPreset.startsAt,
+          endsAt: nextNode.endsAt ? clampNodeTimeToService(nextNode.endsAt, selectedPreset) : selectedPreset.endsAt,
+          everyMinutes: nextNode.everyMinutes
+            ? Math.min(240, Math.max(5, Math.round(nextNode.everyMinutes)))
+            : nextNode.everyMinutes,
+        };
+      }),
     });
   }
 
-  function removeReminder(id: string) {
+  function removeNode(id: string) {
     patchSelectedPreset({
-      reminders: selectedPreset.reminders.filter((item) => reminderRuleId(item) !== id || item.kind !== "custom"),
+      nodes: selectedPreset.nodes.filter((item) => item.id !== id),
     });
   }
 
@@ -675,6 +731,30 @@ export function App() {
       reminders: [
         { kind: "water", label: "喝水", everyMinutes: 45, enabled: true, tone: "mint" },
         { kind: "stand", label: "站立", everyMinutes: 90, enabled: true, tone: "sky" },
+      ],
+      nodes: [
+        {
+          id: crypto.randomUUID(),
+          label: "喝水",
+          enabled: true,
+          mode: "recurring",
+          startsAt: draftStart,
+          endsAt: formatClock(parseTime(draftStart) + 90),
+          everyMinutes: 45,
+          notify: true,
+          tone: "mint",
+        },
+        {
+          id: crypto.randomUUID(),
+          label: "站立",
+          enabled: true,
+          mode: "recurring",
+          startsAt: draftStart,
+          endsAt: formatClock(parseTime(draftStart) + 90),
+          everyMinutes: 90,
+          notify: true,
+          tone: "sky",
+        },
       ],
       visual: {
         ...visual,
@@ -890,6 +970,13 @@ export function App() {
   }
 
   async function requestNotifications() {
+    if (notificationsEnabled) {
+      setNotificationsEnabled(false);
+      setToast("全局桌面通知已关闭");
+      window.setTimeout(() => setToast(null), 2500);
+      return;
+    }
+
     if (isDesktopShell) {
       const handledByDesktop = await requestDesktopNotifications();
 
@@ -1027,12 +1114,9 @@ export function App() {
           onAddBreak={addBreak}
           onUpdateBreak={updateBreak}
           onRemoveBreak={removeBreak}
-          onAddCheckpoint={addCheckpoint}
-          onUpdateCheckpoint={updateCheckpoint}
-          onRemoveCheckpoint={removeCheckpoint}
-          onAddReminder={addReminder}
-          onUpdateReminder={updateReminder}
-          onRemoveReminder={removeReminder}
+          onAddNode={addNode}
+          onUpdateNode={updateNode}
+          onRemoveNode={removeNode}
         />
       </Sheet>
 
@@ -1640,7 +1724,7 @@ function JourneyWidget({
             </button>
             <button type="button" onClick={(event) => runAction(event, onRequestNotifications)}>
               {notificationsEnabled ? <Bell size={17} /> : <BellOff size={17} />}
-              {notificationsEnabled ? "通知已开" : "开通知"}
+              {notificationsEnabled ? "全局通知" : "通知关闭"}
             </button>
             {isDesktopShell ? (
               <>
@@ -1732,15 +1816,9 @@ type EditorPanelProps = {
   onAddBreak: () => void;
   onUpdateBreak: (id: string, patch: Partial<BreakWindow>) => void;
   onRemoveBreak: (id: string) => void;
-  onAddCheckpoint: () => void;
-  onUpdateCheckpoint: (id: string, patch: Partial<Checkpoint>) => void;
-  onRemoveCheckpoint: (id: string) => void;
-  onAddReminder: (template?: ReminderTemplate) => void;
-  onUpdateReminder: (
-    id: string,
-    patch: { label?: string; everyMinutes?: number; enabled?: boolean; tone?: NodeTone }
-  ) => void;
-  onRemoveReminder: (id: string) => void;
+  onAddNode: (template?: ReminderTemplate) => void;
+  onUpdateNode: (id: string, patch: Partial<JourneyNode>) => void;
+  onRemoveNode: (id: string) => void;
 };
 
 function EditorPanel({
@@ -1758,20 +1836,18 @@ function EditorPanel({
   onAddBreak,
   onUpdateBreak,
   onRemoveBreak,
-  onAddCheckpoint,
-  onUpdateCheckpoint,
-  onRemoveCheckpoint,
-  onAddReminder,
-  onUpdateReminder,
-  onRemoveReminder,
+  onAddNode,
+  onUpdateNode,
+  onRemoveNode,
 }: EditorPanelProps) {
-  const waterRule = preset.reminders.find((item) => item.kind === "water");
-  const standRule = preset.reminders.find((item) => item.kind === "stand");
-  const customReminderRules = preset.reminders.filter((item) => item.kind === "custom");
+  const singleNodes = preset.nodes.filter((item) => item.mode === "single");
+  const recurringNodes = preset.nodes.filter((item) => item.mode === "recurring");
+  const activeNodeCount = preset.nodes.filter((item) => item.enabled).length;
   const visualMode = preset.visual.mode ?? "rail";
   const sceneryMode = preset.visual.scenery ?? (visualMode === "scenic" ? "low" : "off");
   const motionMode = preset.visual.motion ?? "normal";
   const isOvernight = isOvernightService(preset);
+  const normalizedEndsAt = normalizeServiceEnd(preset.startsAt, preset.endsAt);
   const weatherSyncText =
     weatherStatus === "loading"
       ? "正在同步"
@@ -1844,15 +1920,18 @@ function EditorPanel({
           <input
             type="time"
             value={preset.startsAt}
-            onChange={(event) => onPatch({ startsAt: event.target.value })}
+            onChange={(event) => {
+              const startsAt = event.target.value;
+              onPatch({ startsAt, endsAt: normalizeServiceEnd(startsAt, preset.endsAt) });
+            }}
           />
         </label>
         <label className="field">
           <span>{isOvernight ? "抵达 · 次日" : "抵达"}</span>
           <input
             type="time"
-            value={preset.endsAt}
-            onChange={(event) => onPatch({ endsAt: event.target.value })}
+            value={normalizedEndsAt}
+            onChange={(event) => onPatch({ endsAt: normalizeServiceEnd(preset.startsAt, event.target.value) })}
           />
         </label>
       </div>
@@ -1899,107 +1978,79 @@ function EditorPanel({
         </div>
       </section>
 
-      <section className="editor-section">
+      <section className="editor-section node-editor">
         <div className="section-title">
-          <span>线路标记</span>
-          <button
-            className="icon-button small"
-            type="button"
-            onClick={onAddCheckpoint}
-            title="添加"
-            aria-label="添加线路标记"
-          >
-            <Plus size={16} />
-          </button>
+          <span>线路节点</span>
+          <span>{activeNodeCount} 启用</span>
         </div>
 
-        <div className="checkpoint-list">
-          {(preset.checkpoints ?? []).map((item) => (
-            <div className="checkpoint-row" key={item.id}>
-              <label className="toggle compact">
-                <input
-                  type="checkbox"
-                  checked={item.enabled}
-                  onChange={(event) => onUpdateCheckpoint(item.id, { enabled: event.target.checked })}
-                />
-                <span />
-              </label>
-              <NodeTonePicker
-                value={item.tone}
-                onChange={(tone) => onUpdateCheckpoint(item.id, { tone })}
-              />
-              <input
-                value={item.label}
-                onChange={(event) => onUpdateCheckpoint(item.id, { label: event.target.value })}
-                aria-label="标记名称"
-              />
-              <input
-                type="time"
-                value={item.at}
-                onChange={(event) => onUpdateCheckpoint(item.id, { at: event.target.value })}
-                aria-label="标记时间"
-              />
-              <button className="icon-button small" type="button" onClick={() => onRemoveCheckpoint(item.id)} title="删除">
-                <Trash2 size={15} />
+        <div className="node-board">
+          <div className="node-lane">
+            <div className="node-lane-heading">
+              <span>单次</span>
+              <small>{singleNodes.length}</small>
+              <button
+                className="icon-button small"
+                type="button"
+                onClick={() => onAddNode()}
+                title="添加"
+                aria-label="添加单次节点"
+              >
+                <Plus size={16} />
               </button>
             </div>
-          ))}
-          {(preset.checkpoints ?? []).length === 0 ? <div className="tiny-empty">暂无标记</div> : null}
-        </div>
-      </section>
 
-      <section className="editor-section">
-        <div className="section-title">
-          <span>提醒</span>
-          <button
-            className="icon-button small"
-            type="button"
-            onClick={() => onAddReminder()}
-            title="添加"
-            aria-label="添加自定义提醒"
-          >
-            <Plus size={16} />
-          </button>
-        </div>
-        <ReminderRow
-          icon={<Droplets size={16} />}
-          label={waterRule?.label ?? "喝水"}
-          enabled={waterRule?.enabled ?? false}
-          everyMinutes={waterRule?.everyMinutes ?? 0}
-          tone={waterRule?.tone ?? "mint"}
-          onChange={(patch) => onUpdateReminder("water", patch)}
-        />
-        <ReminderRow
-          icon={<UserRoundCheck size={16} />}
-          label={standRule?.label ?? "站立"}
-          enabled={standRule?.enabled ?? false}
-          everyMinutes={standRule?.everyMinutes ?? 0}
-          tone={standRule?.tone ?? "sky"}
-          onChange={(patch) => onUpdateReminder("stand", patch)}
-        />
-        {customReminderRules.map((rule) => {
-          const id = reminderRuleId(rule);
+            <div className="node-list">
+              {singleNodes.map((node) => (
+                <NodeRow
+                  key={node.id}
+                  node={node}
+                  preset={preset}
+                  onChange={(patch) => onUpdateNode(node.id, patch)}
+                  onRemove={() => onRemoveNode(node.id)}
+                />
+              ))}
+              {singleNodes.length === 0 ? <div className="tiny-empty">暂无单次节点</div> : null}
+            </div>
+          </div>
 
-          return (
-            <ReminderRow
-              icon={<Bell size={16} />}
-              key={id}
-              label={rule.label}
-              enabled={rule.enabled}
-              everyMinutes={rule.everyMinutes}
-              tone={rule.tone ?? "violet"}
-              onChange={(patch) => onUpdateReminder(id, patch)}
-              onRemove={() => onRemoveReminder(id)}
-            />
-          );
-        })}
-        <div className="reminder-templates">
-          {reminderTemplates.map((template) => (
-            <button key={template.label} type="button" onClick={() => onAddReminder(template)}>
-              <Plus size={14} />
-              {template.label} · {template.everyMinutes}m
-            </button>
-          ))}
+          <div className="node-lane">
+            <div className="node-lane-heading">
+              <span>循环</span>
+              <small>{recurringNodes.length}</small>
+              <button
+                className="icon-button small"
+                type="button"
+                onClick={() => onAddNode({ label: "新循环", everyMinutes: 60, tone: "violet" })}
+                title="添加"
+                aria-label="添加循环节点"
+              >
+                <Plus size={16} />
+              </button>
+            </div>
+
+            <div className="node-list">
+              {recurringNodes.map((node) => (
+                <NodeRow
+                  key={node.id}
+                  node={node}
+                  preset={preset}
+                  onChange={(patch) => onUpdateNode(node.id, patch)}
+                  onRemove={() => onRemoveNode(node.id)}
+                />
+              ))}
+              {recurringNodes.length === 0 ? <div className="tiny-empty">暂无循环节点</div> : null}
+            </div>
+
+            <div className="reminder-templates">
+              {reminderTemplates.map((template) => (
+                <button key={template.label} type="button" onClick={() => onAddNode(template)}>
+                  <Plus size={14} />
+                  {template.label} · {template.everyMinutes}m
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 
@@ -2137,52 +2188,107 @@ function EditorPanel({
   );
 }
 
-type ReminderRowProps = {
-  icon: React.ReactNode;
-  label: string;
-  enabled: boolean;
-  everyMinutes: number;
-  tone: NodeTone;
-  onChange: (patch: { label?: string; everyMinutes?: number; enabled?: boolean; tone?: NodeTone }) => void;
-  onRemove?: () => void;
+type NodeRowProps = {
+  node: JourneyNode;
+  preset: JourneyPreset;
+  onChange: (patch: Partial<JourneyNode>) => void;
+  onRemove: () => void;
 };
 
-function ReminderRow({ icon, label, enabled, everyMinutes, tone, onChange, onRemove }: ReminderRowProps) {
+function NodeRow({ node, preset, onChange, onRemove }: NodeRowProps) {
+  const isRecurring = node.mode === "recurring";
+
   return (
-    <div className="reminder-row" data-removable={Boolean(onRemove)}>
+    <div className="node-row" data-mode={node.mode}>
       <label className="toggle">
         <input
           type="checkbox"
-          checked={enabled}
+          checked={node.enabled}
           onChange={(event) => onChange({ enabled: event.target.checked })}
         />
         <span />
       </label>
-      <div className="reminder-name">
-        {icon}
+
+      <NodeTonePicker value={node.tone} onChange={(tone) => onChange({ tone })} />
+
+      <div className="node-name">
+        <Bell size={15} />
         <input
-          value={label}
+          value={node.label}
           onChange={(event) => onChange({ label: event.target.value })}
-          aria-label={`${label}名称`}
+          aria-label="节点名称"
         />
       </div>
-      <NodeTonePicker value={tone} onChange={(nextTone) => onChange({ tone: nextTone })} />
-      <input
-        type="number"
-        min="5"
-        max="240"
-        step="5"
-        value={everyMinutes}
-        onChange={(event) => onChange({ everyMinutes: Number(event.target.value) })}
-        disabled={!enabled}
-        aria-label={`${label}间隔`}
-      />
-      <small>min</small>
-      {onRemove ? (
-        <button className="icon-button small" type="button" onClick={onRemove} title="删除">
-          <Trash2 size={15} />
-        </button>
+
+      <div className="node-mode-switch">
+        {(["single", "recurring"] as const).map((mode) => (
+          <button
+            key={mode}
+            type="button"
+            data-selected={node.mode === mode}
+            onClick={() =>
+              onChange({
+                mode,
+                endsAt: mode === "recurring" ? node.endsAt ?? preset.endsAt : node.endsAt,
+                everyMinutes: mode === "recurring" ? node.everyMinutes ?? 60 : node.everyMinutes,
+              })
+            }
+          >
+            {mode === "single" ? "单次" : "循环"}
+          </button>
+        ))}
+      </div>
+
+      <label className="node-mini-field">
+        <span>开始</span>
+        <input
+          type="time"
+          value={node.startsAt}
+          onChange={(event) => onChange({ startsAt: event.target.value })}
+          aria-label="节点开始时间"
+        />
+      </label>
+
+      {isRecurring ? (
+        <>
+          <label className="node-mini-field">
+            <span>结束</span>
+            <input
+              type="time"
+              value={node.endsAt ?? preset.endsAt}
+              onChange={(event) => onChange({ endsAt: event.target.value })}
+              aria-label="节点结束时间"
+            />
+          </label>
+          <label className="node-mini-field interval">
+            <span>间隔</span>
+            <input
+              type="number"
+              min="5"
+              max="240"
+              step="5"
+              value={node.everyMinutes ?? 60}
+              onChange={(event) => onChange({ everyMinutes: Number(event.target.value) })}
+              disabled={!node.enabled}
+              aria-label="节点间隔"
+            />
+          </label>
+        </>
       ) : null}
+
+      <button
+        className="node-notify"
+        type="button"
+        data-enabled={node.notify}
+        onClick={() => onChange({ notify: !node.notify })}
+      >
+        {node.notify ? <Bell size={14} /> : <BellOff size={14} />}
+        提醒
+      </button>
+
+      <button className="icon-button small" type="button" onClick={onRemove} title="删除">
+        <Trash2 size={15} />
+      </button>
     </div>
   );
 }

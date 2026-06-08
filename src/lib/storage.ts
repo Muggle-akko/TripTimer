@@ -1,5 +1,5 @@
 import { defaultLines, defaultPresets } from "../data/defaultPresets";
-import { Checkpoint, JourneyLine, JourneyPreset, NodeTone, ReminderRule } from "../types";
+import { Checkpoint, JourneyLine, JourneyNode, JourneyPreset, NodeTone, ReminderRule } from "../types";
 import type { WeatherLayer, WeatherReport } from "./weather";
 
 const STORAGE_KEY = "time-journey.presets.v1";
@@ -9,6 +9,7 @@ const SELECTED_LINE_KEY = "time-journey.selectedLine.v1";
 const EXPANDED_STATE_KEY = "time-journey.isExpanded.v1";
 const DESKTOP_POSITION_KEY = "time-journey.desktopPosition.v1";
 const WEATHER_REPORT_KEY = "time-journey.weatherReport.v1";
+const NOTIFICATION_GLOBAL_KEY = "time-journey.notificationsEnabled.v1";
 const WEATHER_REPORT_MAX_AGE_MS = 2 * 60 * 60 * 1000;
 const WEATHER_LAYERS = new Set<WeatherLayer>(["clear", "cloud", "fog", "rain", "snow"]);
 const NODE_TONES = new Set<NodeTone>(["mint", "sky", "amber", "violet", "rose", "slate"]);
@@ -95,6 +96,14 @@ export function saveExpandedState(isExpanded: boolean) {
   window.localStorage.setItem(EXPANDED_STATE_KEY, String(isExpanded));
 }
 
+export function loadNotificationGlobalState(): boolean {
+  return window.localStorage.getItem(NOTIFICATION_GLOBAL_KEY) === "true";
+}
+
+export function saveNotificationGlobalState(isEnabled: boolean) {
+  window.localStorage.setItem(NOTIFICATION_GLOBAL_KEY, String(isEnabled));
+}
+
 export function loadDesktopWindowPosition(): DesktopWindowPosition | null {
   const rawValue = window.localStorage.getItem(DESKTOP_POSITION_KEY);
 
@@ -152,19 +161,29 @@ export function clearWeatherReport() {
 }
 
 function migratePresets(presets: JourneyPreset[]): JourneyPreset[] {
-  return migrateDefaultPresetText(presets).map((preset) => ({
-    ...preset,
-    lineId: preset.lineId ?? inferLineId(preset),
-    checkpoints: (preset.checkpoints ?? []).map(migrateCheckpoint),
-    reminders: preset.reminders.map(migrateReminderRule),
-    visual: {
-      ...preset.visual,
-      mode: preset.visual.mode ?? "rail",
-      weather: preset.visual.weather ?? "off",
-      scenery: preset.visual.scenery ?? defaultScenery(preset.visual.mode),
-      motion: preset.visual.motion ?? defaultMotion(preset),
-    },
-  }));
+  return migrateDefaultPresetText(presets).map((preset) => {
+    const startsAt = normalizeTime(preset.startsAt, "09:00");
+    const endsAt = normalizeServiceEnd(startsAt, normalizeTime(preset.endsAt, "18:00"));
+    const checkpoints = (preset.checkpoints ?? []).map(migrateCheckpoint);
+    const reminders = (preset.reminders ?? []).map(migrateReminderRule);
+
+    return {
+      ...preset,
+      lineId: preset.lineId ?? inferLineId(preset),
+      startsAt,
+      endsAt,
+      checkpoints,
+      reminders,
+      nodes: migrateNodes({ ...preset, startsAt, endsAt }, checkpoints, reminders),
+      visual: {
+        ...preset.visual,
+        mode: preset.visual.mode ?? "rail",
+        weather: preset.visual.weather ?? "off",
+        scenery: preset.visual.scenery ?? defaultScenery(preset.visual.mode),
+        motion: preset.visual.motion ?? defaultMotion(preset),
+      },
+    };
+  });
 }
 
 function migrateDefaultPresetText(presets: JourneyPreset[]): JourneyPreset[] {
@@ -219,16 +238,94 @@ function migrateCheckpoint(checkpoint: Checkpoint): Checkpoint {
   };
 }
 
-function defaultReminderLabel(kind: JourneyPreset["reminders"][number]["kind"]) {
+function migrateNodes(
+  preset: JourneyPreset,
+  checkpoints: Checkpoint[],
+  reminders: ReminderRule[]
+): JourneyNode[] {
+  if (Array.isArray(preset.nodes)) {
+    return preset.nodes.map((node) => ({
+      ...node,
+      id: node.id ?? crypto.randomUUID(),
+      label: node.label ?? "节点",
+      enabled: typeof node.enabled === "boolean" ? node.enabled : true,
+      mode: node.mode === "recurring" ? "recurring" : "single",
+      startsAt: normalizeTime(node.startsAt, preset.startsAt),
+      endsAt: node.mode === "recurring" ? normalizeTime(node.endsAt, preset.endsAt) : node.endsAt,
+      everyMinutes: node.mode === "recurring" ? normalizeNodeInterval(node.everyMinutes) : node.everyMinutes,
+      notify: typeof node.notify === "boolean" ? node.notify : node.mode === "recurring",
+      tone: normalizeNodeTone(node.tone, node.mode === "recurring" ? "mint" : "violet"),
+    }));
+  }
+
+  return [
+    ...checkpoints.map((item): JourneyNode => ({
+      id: item.id,
+      label: item.label,
+      enabled: item.enabled,
+      mode: "single",
+      startsAt: item.at,
+      notify: false,
+      tone: normalizeNodeTone(item.tone, "violet"),
+    })),
+    ...reminders.map((item): JourneyNode => ({
+      id: item.id ?? item.kind,
+      label: defaultReminderLabel(item.kind, item.label),
+      enabled: item.enabled,
+      mode: "recurring",
+      startsAt: preset.startsAt,
+      endsAt: preset.endsAt,
+      everyMinutes: normalizeNodeInterval(item.everyMinutes),
+      notify: true,
+      tone: normalizeNodeTone(item.tone, defaultReminderTone(item.kind)),
+    })),
+  ];
+}
+
+function defaultReminderLabel(kind: ReminderRule["kind"], label?: string) {
+  if (label?.trim()) {
+    return label;
+  }
+
   return kind === "water" ? "喝水" : kind === "stand" ? "站立" : "提醒";
 }
 
-function defaultReminderTone(kind: JourneyPreset["reminders"][number]["kind"]): NodeTone {
+function defaultReminderTone(kind: ReminderRule["kind"]): NodeTone {
   return kind === "water" ? "mint" : kind === "stand" ? "sky" : "violet";
 }
 
 function normalizeNodeTone(value: NodeTone | undefined, fallback: NodeTone): NodeTone {
   return value && NODE_TONES.has(value) ? value : fallback;
+}
+
+function normalizeNodeInterval(value: number | undefined) {
+  const interval = Number(value);
+  return Number.isFinite(interval) ? Math.min(240, Math.max(5, Math.round(interval))) : 60;
+}
+
+function normalizeTime(value: string | undefined, fallback: string) {
+  return value && /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : fallback;
+}
+
+function normalizeServiceEnd(startsAt: string, endsAt: string) {
+  if (startsAt !== endsAt) {
+    return endsAt;
+  }
+
+  return formatClock(parseTime(startsAt) + 24 * 60 - 1);
+}
+
+function parseTime(value: string) {
+  const [hour, minute] = value.split(":").map(Number);
+  return hour * 60 + minute;
+}
+
+function formatClock(totalMinutes: number) {
+  const dayMinutes = 24 * 60;
+  const minutesInDay = ((Math.round(totalMinutes) % dayMinutes) + dayMinutes) % dayMinutes;
+  const hour = Math.floor(minutesInDay / 60);
+  const minute = minutesInDay % 60;
+  return `${hour.toString().padStart(2, "0")}:${minute.toString().padStart(2, "0")}`;
 }
 
 function defaultScenery(mode: JourneyPreset["visual"]["mode"] | undefined) {

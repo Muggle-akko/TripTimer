@@ -71,11 +71,11 @@ npm run test:weather
 - Cross-midnight services such as 22:00-02:00
 - Default `N230 夜行专列` preset with next-day arrival labels
 - Custom route checkpoints with labels and exact times
+- Unified route nodes with single or recurring modes
+- Nodes can choose start time, optional recurring end time, interval, color/type, and per-node notification
 - Route nodes render as color-coded markers instead of inline text labels
-- Checkpoints and reminder rules can choose a node color/type
 - Effective progress excluding break time
-- Water and stand reminder intervals with editable display names
-- Custom recurring reminders in addition to the default water/stand suggestions
+- Water and stand are default recurring node suggestions, not separate reminder controls
 - Quick custom reminder templates for eye rest, breathing, and review
 - Next reminder label on the route
 - Minimal, rail, and scenic visual modes
@@ -86,8 +86,8 @@ npm run test:weather
 - Recent local-weather sync cache so refreshes keep the `跟随` ambience for a short window
 - Weather cache reset from the hidden configuration sheet
 - Tiny weather glyph beside remaining time when an ambience layer is active
-- Browser notification permission button
-- Notification action enables reminder notifications without sending a test notification
+- Global desktop notification toggle on the island
+- Desktop notifications fire only when the global toggle is on and a node's notification switch is enabled
 - Reminder notifications include train code and service name
 - Tauri native notifications for the desktop shell, with browser fallback
 - Tauri v2 desktop shell scaffold

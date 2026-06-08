@@ -2,6 +2,7 @@ import {
   BreakWindow,
   Checkpoint,
   JourneyLine,
+  JourneyNode,
   JourneyPreset,
   MotionMode,
   NodeTone,
@@ -24,6 +25,7 @@ export type JourneyBackup = {
 
 type BackupInput = Record<string, unknown>;
 
+const dayMinutes = 24 * 60;
 const vehicles = ["train", "dot", "spark"] as const;
 const visualModes: VisualMode[] = ["rail", "orbit", "calm", "scenic"];
 const weatherModes: WeatherMode[] = ["off", "rain", "snow", "fog", "auto"];
@@ -119,23 +121,33 @@ function sanitizePreset(
   const rawLineId = readString(value.lineId);
   const lineId = rawLineId && lineIds.has(rawLineId) ? rawLineId : fallbackLineId;
   const visual = sanitizeVisual(value.visual);
+  const startsAt = sanitizeTime(value.startsAt, "09:00");
+  const endsAt = normalizeServiceEnd(startsAt, sanitizeTime(value.endsAt, "18:00"));
+  const checkpoints = Array.isArray(value.checkpoints)
+    ? value.checkpoints
+        .map(sanitizeCheckpoint)
+        .filter((item): item is Checkpoint => Boolean(item))
+    : [];
+  const reminders = sanitizeReminders(value.reminders);
+  const nodes = Array.isArray(value.nodes)
+    ? value.nodes
+        .map((node) => sanitizeNode(node, startsAt, endsAt))
+        .filter((item): item is JourneyNode => Boolean(item))
+    : legacyNodesFrom(checkpoints, reminders, startsAt, endsAt);
 
   return {
     id: readString(value.id) ?? crypto.randomUUID(),
     lineId,
     name: readString(value.name) ?? `导入班次 ${index + 1}`,
     description: readString(value.description) ?? "",
-    startsAt: sanitizeTime(value.startsAt, "09:00"),
-    endsAt: sanitizeTime(value.endsAt, "18:00"),
+    startsAt,
+    endsAt,
     breaks: Array.isArray(value.breaks)
       ? value.breaks.map(sanitizeBreak).filter((item): item is BreakWindow => Boolean(item))
       : [],
-    checkpoints: Array.isArray(value.checkpoints)
-      ? value.checkpoints
-          .map(sanitizeCheckpoint)
-          .filter((item): item is Checkpoint => Boolean(item))
-      : [],
-    reminders: sanitizeReminders(value.reminders),
+    checkpoints,
+    reminders,
+    nodes,
     visual,
   };
 }
@@ -201,6 +213,56 @@ function sanitizeReminders(value: unknown): JourneyPreset["reminders"] {
   return reminders;
 }
 
+function sanitizeNode(value: unknown, startsAt: string, endsAt: string): JourneyNode | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const mode = readString(value.mode) === "recurring" ? "recurring" : "single";
+
+  return {
+    id: readString(value.id) ?? crypto.randomUUID(),
+    label: readString(value.label) ?? "节点",
+    enabled: typeof value.enabled === "boolean" ? value.enabled : true,
+    mode,
+    startsAt: sanitizeTime(value.startsAt, startsAt),
+    endsAt: mode === "recurring" ? sanitizeTime(value.endsAt, endsAt) : sanitizeTime(value.endsAt, endsAt),
+    everyMinutes: mode === "recurring" ? clampNumber(value.everyMinutes, 5, 240, 60) : undefined,
+    notify: typeof value.notify === "boolean" ? value.notify : mode === "recurring",
+    tone: sanitizeNodeTone(value.tone, mode === "recurring" ? "mint" : "violet"),
+  };
+}
+
+function legacyNodesFrom(
+  checkpoints: Checkpoint[],
+  reminders: ReminderRule[],
+  startsAt: string,
+  endsAt: string
+): JourneyNode[] {
+  return [
+    ...checkpoints.map((item): JourneyNode => ({
+      id: item.id,
+      label: item.label,
+      enabled: item.enabled,
+      mode: "single",
+      startsAt: item.at,
+      notify: false,
+      tone: sanitizeNodeTone(item.tone, "violet"),
+    })),
+    ...reminders.map((item): JourneyNode => ({
+      id: item.id ?? item.kind,
+      label: item.label,
+      enabled: item.enabled,
+      mode: "recurring",
+      startsAt,
+      endsAt,
+      everyMinutes: clampNumber(item.everyMinutes, 5, 240, defaultReminderMinutes(item.kind)),
+      notify: true,
+      tone: sanitizeNodeTone(item.tone, defaultReminderTone(item.kind)),
+    })),
+  ];
+}
+
 function defaultReminderLabel(kind: ReminderKind) {
   return kind === "water" ? "喝水" : kind === "stand" ? "站立" : "提醒";
 }
@@ -245,6 +307,26 @@ function sanitizeVisual(value: unknown): VisualConfig {
 function sanitizeTime(value: unknown, fallback: string) {
   const text = readString(value);
   return text && /^([01]\d|2[0-3]):[0-5]\d$/.test(text) ? text : fallback;
+}
+
+function normalizeServiceEnd(startsAt: string, endsAt: string) {
+  if (startsAt !== endsAt) {
+    return endsAt;
+  }
+
+  return formatClock(parseTime(startsAt) + dayMinutes - 1);
+}
+
+function parseTime(value: string) {
+  const [hour, minute] = value.split(":").map(Number);
+  return hour * 60 + minute;
+}
+
+function formatClock(totalMinutes: number) {
+  const minutesInDay = ((Math.round(totalMinutes) % dayMinutes) + dayMinutes) % dayMinutes;
+  const hour = Math.floor(minutesInDay / 60);
+  const minute = minutesInDay % 60;
+  return `${hour.toString().padStart(2, "0")}:${minute.toString().padStart(2, "0")}`;
 }
 
 function sanitizeAccent(value: unknown, fallback: string) {

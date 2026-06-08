@@ -11,6 +11,8 @@ export type ReminderKind = "water" | "stand" | "custom";
 
 export type NodeTone = "mint" | "sky" | "amber" | "violet" | "rose" | "slate";
 
+export type JourneyNodeMode = "single" | "recurring";
+
 export type JourneyLine = {
   id: string;
   name: string;
@@ -25,6 +27,18 @@ export type ReminderRule = {
   everyMinutes: number;
   enabled: boolean;
   tone?: NodeTone;
+};
+
+export type JourneyNode = {
+  id: string;
+  label: string;
+  enabled: boolean;
+  mode: JourneyNodeMode;
+  startsAt: string;
+  endsAt?: string;
+  everyMinutes?: number;
+  notify: boolean;
+  tone: NodeTone;
 };
 
 export type Checkpoint = {
@@ -61,6 +75,7 @@ export type JourneyPreset = {
   startsAt: string;
   endsAt: string;
   breaks: BreakWindow[];
+  nodes: JourneyNode[];
   checkpoints: Checkpoint[];
   reminders: ReminderRule[];
   visual: VisualConfig;
@@ -68,19 +83,21 @@ export type JourneyPreset = {
 
 export type ReminderDue = {
   id: string;
-  kind: ReminderKind;
   label: string;
-  dueAtActiveMinute: number;
+  dueAtMinute: number;
   dueAtLabel: string;
+  tone?: NodeTone;
 };
 
 export type TimelineEvent = {
   id: string;
   label: string;
-  type: "break" | "water" | "stand" | "custom" | "checkpoint";
+  type: "break" | "node";
   tone?: NodeTone;
   position: number;
   rangeEnd?: number;
+  notify?: boolean;
+  minute?: number;
 };
 
 export type JourneySnapshot = {
@@ -97,5 +114,6 @@ export type JourneySnapshot = {
   activeBreak?: BreakWindow;
   nextBreak?: BreakWindow;
   nextReminder?: ReminderDue;
+  dueReminders: ReminderDue[];
   events: TimelineEvent[];
 };

@@ -46,7 +46,7 @@ Primary screen:
 - Current state: upcoming, active, resting, complete, or outside schedule.
 - Remaining effective work time and elapsed journey percentage.
 - Next event: rest start/end, water, stand, or custom checkpoint.
-- Color-coded route nodes for rest stations, checkpoints, and reminders. Reminder/checkpoint names stay in configuration, status, and notifications rather than rendering inline on the compact route.
+- Color-coded route nodes for rest stations and user-defined nodes. Node names stay in configuration, status, and notifications rather than rendering inline on the compact route.
 - Controls are hidden by default. Tapping/clicking the island expands it to reveal service switching, configuration, notification, and desktop window controls.
 - There is no "start now" action. A service already has departure and arrival times, so switching services only changes which timetable is displayed at the current real-world time.
 
@@ -57,12 +57,11 @@ Service editor:
 - Service name and icon theme.
 - Departure and arrival time.
 - Rest windows with start/end time and label.
-- Custom route checkpoints with exact time, label, and enabled state.
-- Node type/color for checkpoints and reminder rules.
-- Reminder rules:
-  - Water every N minutes, with editable label.
-  - Stand every N minutes, with editable label.
-  - Custom checkpoints at exact times.
+- Unified route nodes:
+  - Single mode with a start time.
+  - Recurring mode with start time, end time, and interval.
+  - Per-node notification on/off.
+  - Node type/color.
 - Visual mode:
   - Calm, rail, or scenic.
   - Vehicle style.
@@ -100,12 +99,14 @@ Switching services does not mutate departure, arrival, or station times. The app
 
 V1 reminders should be in-app visual reminders first:
 
-- Water and stand reminders appear as small color-coded nodes in the timeline and a soft status highlight when due.
+- Water and stand are default recurring node suggestions. All reminders appear as small color-coded nodes in the timeline and a soft status highlight when due.
 - Browser notifications are optional and require explicit permission.
-- The notification action enables reminders; it should not send a test notification from the main island.
+- The island notification action is a global desktop-notification toggle. A desktop notification fires only when the global toggle is on and the due node's notification switch is also on.
 - Sounds are optional and muted by default.
 
-Reminder scheduling is based on active work time. Break windows pause recurring reminder accumulation.
+Reminder scheduling is based on node clock time. Break windows can pause the train visually, but recurring nodes are defined by their configured start/end clock window.
+
+Each daily service must be shorter than 24 hours. If departure and arrival would be equal, the product treats the latest valid arrival as one minute before the next day's departure, such as `15:00` to `14:59 +1`.
 
 ## 8. Visual Direction
 
@@ -428,6 +429,14 @@ V1.34 tightens the compact train metaphor:
 - Checkpoints and reminder rules can choose node colors such as 补水, 站立, 休息, 任务, 重点, and 普通.
 - The service sheet has a card-level delete mode: after tapping `删除`, each route and service card shows a red delete dot, and a second tap on that card confirms deletion.
 - The configuration sheet is denser, removes the floating-width slider, and keeps desktop sheet corners rounded instead of showing an outer right-angle frame.
+
+V1.35 unifies route markers and reminders:
+
+- `nodes` becomes the primary model for route nodes. Legacy checkpoints and reminder rules migrate into single and recurring nodes.
+- A node can be `single` or `recurring`; recurring nodes have start time, end time, and interval.
+- Each node has its own notification switch.
+- The island notification button becomes a global desktop-notification toggle. Desktop notifications require both global on and node notification on.
+- Daily service duration is capped below 24 hours. Equal departure/arrival times are normalized to the latest valid next-day arrival, one minute before the next departure.
 
 Remaining desktop work:
 

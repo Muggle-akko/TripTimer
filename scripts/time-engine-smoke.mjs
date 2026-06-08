@@ -68,11 +68,12 @@ assert.equal(afterMidnight.state, "active");
 assert.equal(afterMidnight.elapsedActiveMinutes, 105);
 assert.equal(afterMidnight.remainingActiveMinutes, 90);
 assert.equal(afterMidnight.nextReminder?.label, "喝水");
-assert.equal(afterMidnight.nextReminder?.dueAtLabel, "45m");
+assert.equal(afterMidnight.nextReminder?.dueAtLabel, "0m");
 assert.equal(Math.round(afterMidnight.vehiclePosition * 1000), 625);
 
-const checkpoint = afterMidnight.events.find((event) => event.id === "review");
+const checkpoint = afterMidnight.events.find((event) => event.id === "review-1515");
 assert.equal(checkpoint?.label, "复盘");
+assert.equal(checkpoint?.type, "node");
 assert.equal(Math.round((checkpoint?.position ?? 0) * 1000), 813);
 
 const afterArrival = createSnapshot(overnightPreset, at(2, 0));
@@ -90,12 +91,26 @@ const customReminderPreset = {
   ],
 };
 const customReminderSnapshot = createSnapshot(customReminderPreset, at(9, 10));
-assert.equal(customReminderSnapshot.nextReminder?.id, "stretch");
+assert.equal(customReminderSnapshot.nextReminder?.id, "stretch-565");
 assert.equal(customReminderSnapshot.nextReminder?.label, "伸展");
 assert.equal(customReminderSnapshot.nextReminder?.dueAtLabel, "15m");
 
-const customReminderEvent = customReminderSnapshot.events.find((event) => event.id === "stretch-25");
-assert.equal(customReminderEvent?.type, "custom");
+const customReminderEvent = customReminderSnapshot.events.find((event) => event.id === "stretch-565");
+assert.equal(customReminderEvent?.type, "node");
 assert.equal(Math.round((customReminderEvent?.position ?? 0) * 1000), 250);
+
+const maxDurationPreset = {
+  ...overnightPreset,
+  id: "max-duration-service",
+  startsAt: "15:00",
+  endsAt: "15:00",
+  breaks: [],
+  nodes: [],
+  checkpoints: [],
+  reminders: [],
+};
+const maxDurationSnapshot = createSnapshot(maxDurationPreset, at(14, 58));
+assert.equal(maxDurationSnapshot.totalActiveMinutes, 1439);
+assert.equal(maxDurationSnapshot.state, "active");
 
 console.log("time engine smoke tests passed");

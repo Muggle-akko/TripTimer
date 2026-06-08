@@ -1,6 +1,7 @@
 import {
   BreakWindow,
   Checkpoint,
+  JourneyNode,
   JourneyPreset,
   JourneySnapshot,
   NodeTone,
@@ -19,6 +20,11 @@ type NormalizedBreak = BreakWindow & {
 
 type NormalizedCheckpoint = Checkpoint & {
   minute: number;
+};
+
+type NormalizedNode = JourneyNode & {
+  startMinute: number;
+  endMinute: number;
 };
 
 const defaultReminderTones: Record<ReminderKind, NodeTone> = {
@@ -84,8 +90,9 @@ export function createSnapshot(
   );
   const nextBreak = breaks.find((item) => item.startMinute > clampedNow);
   const state = resolveState(nowMinute, startMinute, endMinute, Boolean(activeBreak));
-  const events = createTimelineEvents(preset, breaks, startMinute, endMinute, totalActiveMinutes);
-  const nextReminder = createNextReminder(preset, elapsedActiveMinutes, totalActiveMinutes);
+  const events = createTimelineEvents(preset, breaks, startMinute, endMinute);
+  const dueReminders = createDueReminders(events, clampedNow);
+  const nextReminder = createNextReminder(events, clampedNow, endMinute);
   const vehicleWallMinute = activeBreak
     ? activeBreak.startMinute
     : activeMinuteToWallMinute(elapsedActiveMinutes, startMinute, breaks);
@@ -110,6 +117,7 @@ export function createSnapshot(
     activeBreak,
     nextBreak,
     nextReminder,
+    dueReminders,
     events,
   };
 }
@@ -122,6 +130,7 @@ export function createPresetCopy(preset: JourneyPreset): JourneyPreset {
     breaks: preset.breaks.map((item) => ({ ...item, id: crypto.randomUUID() })),
     checkpoints: (preset.checkpoints ?? []).map((item) => ({ ...item, id: crypto.randomUUID() })),
     reminders: preset.reminders.map((item) => ({ ...item })),
+    nodes: (preset.nodes ?? []).map((item) => ({ ...item, id: crypto.randomUUID() })),
     visual: { ...preset.visual },
   };
 }
@@ -135,7 +144,11 @@ export function reminderRuleId(rule: ReminderRule): string {
 }
 
 function normalizeEndMinute(startMinute: number, endMinute: number): number {
-  return endMinute <= startMinute ? endMinute + DAY_MINUTES : endMinute;
+  if (endMinute === startMinute) {
+    return startMinute + DAY_MINUTES - 1;
+  }
+
+  return endMinute < startMinute ? endMinute + DAY_MINUTES : endMinute;
 }
 
 function normalizeNowMinute(nowMinute: number, startMinute: number, endMinute: number): number {
@@ -178,11 +191,10 @@ function createTimelineEvents(
   preset: JourneyPreset,
   breaks: NormalizedBreak[],
   startMinute: number,
-  endMinute: number,
-  totalActiveMinutes: number
+  endMinute: number
 ): TimelineEvent[] {
   const wallDuration = Math.max(1, endMinute - startMinute);
-  const checkpoints = normalizeCheckpoints(preset.checkpoints ?? [], startMinute, endMinute);
+  const nodes = normalizeNodes(preset, startMinute, endMinute);
   const events: TimelineEvent[] = breaks.map((item) => ({
     id: item.id,
     label: item.label,
@@ -192,56 +204,143 @@ function createTimelineEvents(
     rangeEnd: clamp((item.endMinute - startMinute) / wallDuration, 0, 1),
   }));
 
-  checkpoints.forEach((item) => {
-    events.push({
-      id: item.id,
-      label: item.label,
-      type: "checkpoint",
-      tone: item.tone ?? "violet",
-      position: clamp((item.minute - startMinute) / wallDuration, 0, 1),
-    });
-  });
+  nodes.forEach((node) => {
+    if (node.mode === "single") {
+      events.push(createNodeTimelineEvent(node, node.startMinute, startMinute, wallDuration));
+      return;
+    }
 
-  preset.reminders
-    .filter((rule) => rule.enabled && rule.everyMinutes > 0)
-    .forEach((rule) => {
-      for (let activeMinute = rule.everyMinutes; activeMinute < totalActiveMinutes; activeMinute += rule.everyMinutes) {
-        const wallMinute = activeMinuteToWallMinute(activeMinute, startMinute, breaks);
-        events.push({
-          id: `${reminderRuleId(rule)}-${activeMinute}`,
-          label: reminderLabel(rule.kind, rule.label),
-          type: rule.kind,
-          tone: rule.tone ?? defaultReminderTones[rule.kind],
-          position: clamp((wallMinute - startMinute) / wallDuration, 0, 1),
-        });
-      }
-    });
+    const interval = Math.max(5, Math.round(node.everyMinutes ?? 60));
+
+    for (let minute = node.startMinute; minute <= node.endMinute; minute += interval) {
+      events.push(createNodeTimelineEvent(node, minute, startMinute, wallDuration));
+    }
+  });
 
   return events.sort((a, b) => a.position - b.position);
 }
 
+function createNodeTimelineEvent(
+  node: NormalizedNode,
+  minute: number,
+  startMinute: number,
+  wallDuration: number
+): TimelineEvent {
+  return {
+    id: `${node.id}-${minute}`,
+    label: node.label,
+    type: "node",
+    tone: node.tone,
+    notify: node.notify,
+    minute,
+    position: clamp((minute - startMinute) / wallDuration, 0, 1),
+  };
+}
+
+function createDueReminders(events: TimelineEvent[], nowMinute: number): ReminderDue[] {
+  return events
+    .filter((event) => event.type === "node" && event.notify && event.minute !== undefined)
+    .filter((event) => {
+      const secondsSinceDue = (nowMinute - (event.minute ?? nowMinute)) * 60;
+      return secondsSinceDue >= 0 && secondsSinceDue <= 3;
+    })
+    .map((event) => ({
+      id: event.id,
+      label: event.label,
+      dueAtMinute: event.minute ?? nowMinute,
+      dueAtLabel: "0m",
+      tone: event.tone,
+    }));
+}
+
 function createNextReminder(
-  preset: JourneyPreset,
-  elapsedActiveMinutes: number,
-  totalActiveMinutes: number
+  events: TimelineEvent[],
+  nowMinute: number,
+  endMinute: number
 ): ReminderDue | undefined {
-  const candidates = preset.reminders
-    .filter((rule) => rule.enabled && rule.everyMinutes > 0)
-    .map((rule) => {
-      const dueAtActiveMinute =
-        Math.floor(elapsedActiveMinutes / rule.everyMinutes + 1) * rule.everyMinutes;
+  const candidate = events
+    .filter((event) => event.type === "node" && event.notify && event.minute !== undefined)
+    .filter((event) => (event.minute ?? 0) >= nowMinute && (event.minute ?? 0) <= endMinute)
+    .sort((a, b) => (a.minute ?? 0) - (b.minute ?? 0))[0];
+
+  if (!candidate || candidate.minute === undefined) {
+    return undefined;
+  }
+
+  return {
+    id: candidate.id,
+    label: candidate.label,
+    dueAtMinute: candidate.minute,
+    dueAtLabel: formatDuration(candidate.minute - nowMinute),
+    tone: candidate.tone,
+  };
+}
+
+function normalizeNodes(
+  preset: JourneyPreset,
+  startMinute: number,
+  endMinute: number
+): NormalizedNode[] {
+  return nodesForPreset(preset)
+    .filter((node) => node.enabled)
+    .map((node) => {
+      const start = normalizeServiceMinute(parseTime(node.startsAt), startMinute, endMinute);
+      const rawEnd = node.endsAt
+        ? normalizeServiceMinute(parseTime(node.endsAt), startMinute, endMinute)
+        : endMinute;
+      const end = node.mode === "recurring" ? Math.max(start, rawEnd) : start;
+
       return {
-        id: reminderRuleId(rule),
-        kind: rule.kind,
-        label: reminderLabel(rule.kind, rule.label),
-        dueAtActiveMinute,
-        dueAtLabel: formatDuration(dueAtActiveMinute - elapsedActiveMinutes),
+        ...node,
+        startMinute: start,
+        endMinute: end,
       };
     })
-    .filter((item) => item.dueAtActiveMinute <= totalActiveMinutes)
-    .sort((a, b) => a.dueAtActiveMinute - b.dueAtActiveMinute);
+    .filter((node) => node.startMinute >= startMinute && node.startMinute <= endMinute)
+    .map((node) => ({
+      ...node,
+      endMinute: clamp(node.endMinute, node.startMinute, endMinute),
+    }))
+    .sort((a, b) => a.startMinute - b.startMinute);
+}
 
-  return candidates[0];
+function nodesForPreset(preset: JourneyPreset): JourneyNode[] {
+  if (Array.isArray(preset.nodes)) {
+    return preset.nodes;
+  }
+
+  const checkpointNodes: JourneyNode[] = (preset.checkpoints ?? []).map((item) => ({
+    id: item.id,
+    label: item.label,
+    enabled: item.enabled,
+    mode: "single",
+    startsAt: item.at,
+    notify: false,
+    tone: item.tone ?? "violet",
+  }));
+  const reminderNodes: JourneyNode[] = (preset.reminders ?? [])
+    .filter((rule) => rule.enabled && rule.everyMinutes > 0)
+    .map((rule) => ({
+      id: reminderRuleId(rule),
+      label: reminderLabel(rule.kind, rule.label),
+      enabled: rule.enabled,
+      mode: "recurring",
+      startsAt: preset.startsAt,
+      endsAt: preset.endsAt,
+      everyMinutes: rule.everyMinutes,
+      notify: true,
+      tone: rule.tone ?? defaultReminderTones[rule.kind],
+    }));
+
+  return [...checkpointNodes, ...reminderNodes];
+}
+
+function normalizeServiceMinute(minute: number, startMinute: number, endMinute: number): number {
+  if (endMinute > DAY_MINUTES && minute < startMinute) {
+    return minute + DAY_MINUTES;
+  }
+
+  return minute;
 }
 
 function normalizeCheckpoints(
