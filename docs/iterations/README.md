@@ -52,3 +52,4 @@
 - [V45 桌面岛体自动收缩](2026-06-08-v45-desktop-island-autosize.md)
 - [V46 实际高度驱动桌面尺寸](2026-06-08-v46-measured-desktop-autosize.md)
 - [V47 桌面窗口边缘感知](2026-06-08-v47-edge-aware-window.md)
+- [V48 桌面窗口几何测试](2026-06-08-v48-window-geometry-tests.md)

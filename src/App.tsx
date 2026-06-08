@@ -29,6 +29,13 @@ import { defaultLines, defaultPresets } from "./data/defaultPresets";
 import { createJourneyBackup, parseJourneyBackup } from "./lib/backup";
 import type { JourneyBackup } from "./lib/backup";
 import {
+  containWindowInWorkArea,
+  estimateDesktopHeight,
+  hasDesktopPositionChanged,
+  resolveDesktopHeight,
+  type DesktopHeightState,
+} from "./lib/desktopWindow";
+import {
   createPresetCopy,
   createSnapshot,
   formatClock,
@@ -62,11 +69,6 @@ import { BreakWindow, JourneyLine, JourneyNode, JourneyPreset, NodeTone, VisualC
 const accentSwatches = ["#2f6f5e", "#e85d4f", "#267c8d", "#d59a22", "#6b5b95", "#222222"];
 const dayMinutes = 24 * 60;
 const maxServiceMinutes = dayMinutes - 1;
-const desktopHeightBounds = {
-  collapsed: { min: 104, max: 142, padding: 34 },
-  expanded: { min: 360, max: 450, padding: 24 },
-  sheet: { min: 560, max: 720, padding: 22 },
-};
 const nodeToneOptions: { label: string; tone: NodeTone; color: string }[] = [
   { label: "补水", tone: "mint", color: "#7fc7a2" },
   { label: "站立", tone: "sky", color: "#7eb7d8" },
@@ -217,10 +219,6 @@ function serviceDurationMinutes(preset: Pick<JourneyPreset, "startsAt" | "endsAt
 
 function clampDesktopWidth(width: number) {
   return Math.min(560, Math.max(340, Math.round(width / 10) * 10));
-}
-
-function clampDesktopHeight(height: number, min: number, max: number) {
-  return Math.round(Math.min(max, Math.max(min, height)));
 }
 
 export function App() {
@@ -405,44 +403,37 @@ export function App() {
     let cancelled = false;
     let resizeObserver: ResizeObserver | undefined;
 
-    function fallbackDesktopHeight(width: number) {
+    function desktopHeightState(): DesktopHeightState {
       if (activeSheet) {
-        return clampDesktopHeight(width * 1.28, desktopHeightBounds.sheet.min, desktopHeightBounds.sheet.max);
+        return "sheet";
       }
 
-      if (isJourneyExpanded) {
-        return clampDesktopHeight(width * 0.98, desktopHeightBounds.expanded.min, desktopHeightBounds.expanded.max);
-      }
-
-      return clampDesktopHeight(width * 0.27, desktopHeightBounds.collapsed.min, desktopHeightBounds.collapsed.max);
+      return isJourneyExpanded ? "expanded" : "collapsed";
     }
 
     function measuredDesktopHeight(width: number) {
+      const state = desktopHeightState();
+
       if (activeSheet) {
         const sheet = document.querySelector<HTMLElement>(".sheet");
 
         if (sheet) {
           const measuredHeight = Math.max(sheet.scrollHeight, sheet.getBoundingClientRect().height);
-          return clampDesktopHeight(
-            measuredHeight + desktopHeightBounds.sheet.padding,
-            desktopHeightBounds.sheet.min,
-            desktopHeightBounds.sheet.max
-          );
+          return resolveDesktopHeight({ measuredHeight, state, width });
         }
       } else {
         const widget = document.querySelector<HTMLElement>(".journey-widget");
 
         if (widget) {
-          const bounds = isJourneyExpanded ? desktopHeightBounds.expanded : desktopHeightBounds.collapsed;
-          return clampDesktopHeight(
-            widget.getBoundingClientRect().height + bounds.padding,
-            bounds.min,
-            bounds.max
-          );
+          return resolveDesktopHeight({
+            measuredHeight: widget.getBoundingClientRect().height,
+            state,
+            width,
+          });
         }
       }
 
-      return fallbackDesktopHeight(width);
+      return estimateDesktopHeight(width, state);
     }
 
     async function syncDesktopSize() {
@@ -477,18 +468,23 @@ export function App() {
           return;
         }
 
-        const margin = Math.round(10 * scaleFactor);
-        const windowWidth = Math.round(width * scaleFactor);
-        const windowHeight = Math.round(height * scaleFactor);
-        const workLeft = monitor.workArea.position.x + margin;
-        const workTop = monitor.workArea.position.y + margin;
-        const workRight = monitor.workArea.position.x + monitor.workArea.size.width - windowWidth - margin;
-        const workBottom = monitor.workArea.position.y + monitor.workArea.size.height - windowHeight - margin;
-        const nextX = Math.round(Math.min(Math.max(position.x, workLeft), Math.max(workLeft, workRight)));
-        const nextY = Math.round(Math.min(Math.max(position.y, workTop), Math.max(workTop, workBottom)));
+        const nextPosition = containWindowInWorkArea({
+          margin: Math.round(10 * scaleFactor),
+          position,
+          windowSize: {
+            height: Math.round(height * scaleFactor),
+            width: Math.round(width * scaleFactor),
+          },
+          workArea: {
+            height: monitor.workArea.size.height,
+            width: monitor.workArea.size.width,
+            x: monitor.workArea.position.x,
+            y: monitor.workArea.position.y,
+          },
+        });
 
-        if (Math.abs(nextX - position.x) >= 2 || Math.abs(nextY - position.y) >= 2) {
-          await currentWindow.setPosition(new PhysicalPosition(nextX, nextY));
+        if (hasDesktopPositionChanged(position, nextPosition)) {
+          await currentWindow.setPosition(new PhysicalPosition(nextPosition.x, nextPosition.y));
         }
       } catch {
         setToast("桌面窗口尺寸同步不可用");

@@ -43,6 +43,12 @@ Weather mapping smoke test:
 npm run test:weather
 ```
 
+Desktop window geometry smoke test:
+
+```bash
+npm run test:desktop-window
+```
+
 ## Current Features
 
 - Dynamic-Island-like collapsed train service surface
@@ -97,6 +103,7 @@ npm run test:weather
 - Desktop shell auto-shrinks to the slimmer collapsed island height
 - Desktop height is resynced from the rendered island or sheet content
 - Desktop window nudges itself back into the visible monitor work area after expansion
+- Desktop window geometry smoke coverage for height and edge containment
 - Tauri-only window minimize/close controls
 - Tauri system tray with show/hide toggle and quit menu
 - Desktop close hides the floating window to the tray instead of quitting

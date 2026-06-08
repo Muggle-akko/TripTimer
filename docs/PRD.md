@@ -462,6 +462,11 @@ V1.39 adds edge-aware desktop positioning:
 - The adjustment preserves the user's manual position whenever the window is already fully visible.
 - The desktop capability set now explicitly allows window position changes.
 
+V1.40 adds desktop window geometry coverage:
+
+- Height estimation, measured-height clamping, and work-area containment are extracted into `src/lib/desktopWindow.ts`.
+- `npm run test:desktop-window` covers collapsed/expanded/sheet heights, multi-monitor negative coordinates, overflow nudging, oversized windows, and movement tolerance.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.

@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "test:time": "node scripts/time-engine-smoke.mjs",
     "test:weather": "node scripts/weather-smoke.mjs",
+    "test:desktop-window": "node scripts/desktop-window-smoke.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "desktop:dev": "tauri dev",
     "desktop:build": "tauri build",
