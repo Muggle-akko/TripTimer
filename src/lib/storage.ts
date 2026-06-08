@@ -28,7 +28,7 @@ export type DesktopWindowPosition = {
 const legacyDefaultText: Record<string, { descriptions: string[]; names: string[] }> = {
   "deep-focus": {
     names: ["深度专注"],
-    descriptions: ["90 分钟高密度专注，中间短暂停靠。"],
+    descriptions: ["90 分钟高密度专注，中间短暂停靠。", "90 分钟高密度直达班次，中途短暂停靠呼吸站。"],
   },
   "vibe-coding": {
     names: ["Vibe Coding"],
@@ -38,6 +38,12 @@ const legacyDefaultText: Record<string, { descriptions: string[]; names: string[
     names: ["工作日列车"],
     descriptions: ["9:00 到 18:00，中午停靠休息站。"],
   },
+};
+const legacyDefaultNodeIds: Record<string, string[]> = {
+  "deep-focus": ["review", "water", "stand"],
+  "night-run": ["night-review", "water", "stand"],
+  "vibe-coding": ["ship-check", "water", "stand"],
+  workday: ["hydrate", "water", "stand"],
 };
 
 export function loadPresets(): JourneyPreset[] {
@@ -215,18 +221,38 @@ function migrateDefaultPresetText(presets: JourneyPreset[]): JourneyPreset[] {
     const defaultPreset = defaultsById.get(preset.id);
     const legacyText = legacyDefaultText[preset.id];
 
-    if (!defaultPreset || !legacyText) {
+    if (!defaultPreset) {
       return preset;
     }
 
+    const shouldRefreshNodes = shouldRefreshDefaultNodes(preset);
+
     return {
       ...preset,
-      name: legacyText.names.includes(preset.name) ? defaultPreset.name : preset.name,
-      description: legacyText.descriptions.includes(preset.description)
+      name: legacyText?.names.includes(preset.name) ? defaultPreset.name : preset.name,
+      description: legacyText?.descriptions.includes(preset.description)
         ? defaultPreset.description
         : preset.description,
+      breaks: shouldRefreshNodes ? defaultPreset.breaks : preset.breaks,
+      checkpoints: shouldRefreshNodes ? defaultPreset.checkpoints : preset.checkpoints,
+      reminders: shouldRefreshNodes ? defaultPreset.reminders : preset.reminders,
+      nodes: shouldRefreshNodes ? defaultPreset.nodes : preset.nodes,
     };
   });
+}
+
+function shouldRefreshDefaultNodes(preset: JourneyPreset) {
+  const legacyIds = legacyDefaultNodeIds[preset.id];
+
+  if (!legacyIds || !Array.isArray(preset.nodes) || preset.nodes.length === 0) {
+    return false;
+  }
+
+  const nodeIds = preset.nodes.map((node) => node.id);
+  const hasLegacyAbstractNode = nodeIds.some((id) => !["water", "stand"].includes(id));
+  const onlyLegacyNodes = nodeIds.every((id) => legacyIds.includes(id));
+
+  return hasLegacyAbstractNode && onlyLegacyNodes;
 }
 
 function inferLineId(preset: JourneyPreset) {

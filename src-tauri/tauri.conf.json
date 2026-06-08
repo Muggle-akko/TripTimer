@@ -24,6 +24,7 @@
         "decorations": false,
         "transparent": true,
         "alwaysOnTop": true,
+        "visibleOnAllWorkspaces": true,
         "center": true,
         "visible": true
       }

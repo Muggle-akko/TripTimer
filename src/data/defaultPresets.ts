@@ -26,17 +26,16 @@ export const defaultPresets: JourneyPreset[] = [
     breaks: [
       { id: "lunch", label: "午休站", startsAt: "11:00", endsAt: "13:00" },
     ],
-    checkpoints: [
-      { id: "hydrate", label: "补水", at: "15:30", enabled: true, tone: "mint" },
-    ],
+    checkpoints: [],
     reminders: [
       { kind: "water", label: "喝水", everyMinutes: 50, enabled: true, tone: "mint" },
       { kind: "stand", label: "站立", everyMinutes: 90, enabled: true, tone: "sky" },
+      { id: "eye", kind: "custom", label: "护眼", everyMinutes: 20, enabled: true, tone: "amber" },
     ],
     nodes: [
-      { id: "hydrate", label: "补水", enabled: true, mode: "single", startsAt: "15:30", notify: false, tone: "mint" },
       { id: "water", label: "喝水", enabled: true, mode: "recurring", startsAt: "09:00", endsAt: "18:00", everyMinutes: 50, notify: true, tone: "mint" },
       { id: "stand", label: "站立", enabled: true, mode: "recurring", startsAt: "09:00", endsAt: "18:00", everyMinutes: 90, notify: true, tone: "sky" },
+      { id: "eye", label: "护眼", enabled: true, mode: "recurring", startsAt: "09:00", endsAt: "18:00", everyMinutes: 20, notify: true, tone: "amber" },
     ],
     visual: {
       accent: "#2f6f5e",
@@ -59,17 +58,16 @@ export const defaultPresets: JourneyPreset[] = [
       { id: "reset", label: "重启站", startsAt: "21:30", endsAt: "21:45" },
       { id: "tea", label: "补水站", startsAt: "22:45", endsAt: "22:55" },
     ],
-    checkpoints: [
-      { id: "ship-check", label: "提交", at: "22:20", enabled: true, tone: "rose" },
-    ],
+    checkpoints: [],
     reminders: [
       { kind: "water", label: "喝水", everyMinutes: 35, enabled: true, tone: "mint" },
       { kind: "stand", label: "站立", everyMinutes: 80, enabled: true, tone: "sky" },
+      { id: "eye", kind: "custom", label: "护眼", everyMinutes: 20, enabled: true, tone: "amber" },
     ],
     nodes: [
-      { id: "ship-check", label: "提交", enabled: true, mode: "single", startsAt: "22:20", notify: false, tone: "rose" },
       { id: "water", label: "喝水", enabled: true, mode: "recurring", startsAt: "20:00", endsAt: "23:30", everyMinutes: 35, notify: true, tone: "mint" },
       { id: "stand", label: "站立", enabled: true, mode: "recurring", startsAt: "20:00", endsAt: "23:30", everyMinutes: 80, notify: true, tone: "sky" },
+      { id: "eye", label: "护眼", enabled: true, mode: "recurring", startsAt: "20:00", endsAt: "23:30", everyMinutes: 20, notify: true, tone: "amber" },
     ],
     visual: {
       accent: "#e85d4f",
@@ -91,17 +89,16 @@ export const defaultPresets: JourneyPreset[] = [
     breaks: [
       { id: "midnight-stop", label: "午夜站", startsAt: "23:30", endsAt: "00:15" },
     ],
-    checkpoints: [
-      { id: "night-review", label: "复盘", at: "01:15", enabled: true, tone: "violet" },
-    ],
+    checkpoints: [],
     reminders: [
       { kind: "water", label: "喝水", everyMinutes: 50, enabled: true, tone: "mint" },
       { kind: "stand", label: "站立", everyMinutes: 80, enabled: true, tone: "sky" },
+      { id: "eye", kind: "custom", label: "护眼", everyMinutes: 20, enabled: true, tone: "amber" },
     ],
     nodes: [
-      { id: "night-review", label: "复盘", enabled: true, mode: "single", startsAt: "01:15", notify: false, tone: "violet" },
       { id: "water", label: "喝水", enabled: true, mode: "recurring", startsAt: "22:00", endsAt: "02:00", everyMinutes: 50, notify: true, tone: "mint" },
       { id: "stand", label: "站立", enabled: true, mode: "recurring", startsAt: "22:00", endsAt: "02:00", everyMinutes: 80, notify: true, tone: "sky" },
+      { id: "eye", label: "护眼", enabled: true, mode: "recurring", startsAt: "22:00", endsAt: "02:00", everyMinutes: 20, notify: true, tone: "amber" },
     ],
     visual: {
       accent: "#6b5b95",
@@ -117,23 +114,22 @@ export const defaultPresets: JourneyPreset[] = [
     id: "deep-focus",
     lineId: "creation",
     name: "D090 深度专注号",
-    description: "90 分钟高密度直达班次，中途短暂停靠呼吸站。",
+    description: "90 分钟高密度直达班次，中途短暂停靠护眼站。",
     startsAt: "10:00",
     endsAt: "11:30",
     breaks: [
-      { id: "breath", label: "呼吸站", startsAt: "10:45", endsAt: "10:50" },
+      { id: "eye-stop", label: "护眼站", startsAt: "10:45", endsAt: "10:50" },
     ],
-    checkpoints: [
-      { id: "review", label: "复盘", at: "11:20", enabled: true, tone: "violet" },
-    ],
+    checkpoints: [],
     reminders: [
       { kind: "water", label: "喝水", everyMinutes: 45, enabled: true, tone: "mint" },
-      { kind: "stand", label: "站立", everyMinutes: 0, enabled: false, tone: "sky" },
+      { kind: "stand", label: "站立", everyMinutes: 90, enabled: true, tone: "sky" },
+      { id: "eye", kind: "custom", label: "护眼", everyMinutes: 20, enabled: true, tone: "amber" },
     ],
     nodes: [
-      { id: "review", label: "复盘", enabled: true, mode: "single", startsAt: "11:20", notify: false, tone: "violet" },
       { id: "water", label: "喝水", enabled: true, mode: "recurring", startsAt: "10:00", endsAt: "11:30", everyMinutes: 45, notify: true, tone: "mint" },
-      { id: "stand", label: "站立", enabled: false, mode: "recurring", startsAt: "10:00", endsAt: "11:30", everyMinutes: 90, notify: true, tone: "sky" },
+      { id: "stand", label: "站立", enabled: true, mode: "recurring", startsAt: "10:00", endsAt: "11:30", everyMinutes: 90, notify: true, tone: "sky" },
+      { id: "eye", label: "护眼", enabled: true, mode: "recurring", startsAt: "10:00", endsAt: "11:30", everyMinutes: 20, notify: true, tone: "amber" },
     ],
     visual: {
       accent: "#267c8d",

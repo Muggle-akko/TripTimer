@@ -64,15 +64,24 @@ import {
   saveSelectedPresetId,
   saveWeatherReport,
 } from "./lib/storage";
-import { BreakWindow, JourneyLine, JourneyNode, JourneyPreset, NodeTone, VisualConfig, WeatherMode } from "./types";
+import {
+  BreakWindow,
+  JourneyLine,
+  JourneyNode,
+  JourneyNodeMode,
+  JourneyPreset,
+  NodeTone,
+  VisualConfig,
+  WeatherMode,
+} from "./types";
 
 const accentSwatches = ["#2f6f5e", "#e85d4f", "#267c8d", "#d59a22", "#6b5b95", "#222222"];
 const dayMinutes = 24 * 60;
 const maxServiceMinutes = dayMinutes - 1;
 const nodeToneOptions: { label: string; tone: NodeTone; color: string }[] = [
-  { label: "补水", tone: "mint", color: "#7fc7a2" },
+  { label: "喝水", tone: "mint", color: "#7fc7a2" },
   { label: "站立", tone: "sky", color: "#7eb7d8" },
-  { label: "休息", tone: "amber", color: "#e5b94f" },
+  { label: "护眼", tone: "amber", color: "#e5b94f" },
   { label: "任务", tone: "violet", color: "#b9a4df" },
   { label: "重点", tone: "rose", color: "#e85d4f" },
   { label: "普通", tone: "slate", color: "#9ca39a" },
@@ -92,7 +101,7 @@ const manualWeatherText: Record<Exclude<WeatherMode, "auto">, string> = {
   fog: "手动薄雾",
 };
 const weatherControlText: Record<WeatherMode, string> = {
-  off: "无天气",
+  off: "关闭",
   rain: "小雨",
   snow: "小雪",
   fog: "薄雾",
@@ -101,9 +110,9 @@ const weatherControlText: Record<WeatherMode, string> = {
 type ReminderTemplate = { label: string; everyMinutes: number; tone: NodeTone };
 
 const reminderTemplates: ReminderTemplate[] = [
-  { label: "护眼", everyMinutes: 20, tone: "sky" },
-  { label: "呼吸", everyMinutes: 30, tone: "violet" },
-  { label: "复盘", everyMinutes: 60, tone: "rose" },
+  { label: "喝水", everyMinutes: 45, tone: "mint" },
+  { label: "站立", everyMinutes: 90, tone: "sky" },
+  { label: "护眼", everyMinutes: 20, tone: "amber" },
 ];
 
 type ResolvedWeatherLayer = WeatherLayer | "off";
@@ -723,12 +732,6 @@ export function App() {
     window.setTimeout(() => setToast(null), 2200);
   }
 
-  function patchSelectedLine(patch: Partial<JourneyLine>) {
-    setLines((items) =>
-      items.map((line) => (line.id === selectedLine.id ? { ...line, ...patch } : line))
-    );
-  }
-
   function selectLine(id: string) {
     setSelectedLineId(id);
     const firstPresetInLine = presets.find((item) => item.lineId === id);
@@ -852,6 +855,7 @@ export function App() {
       reminders: [
         { kind: "water", label: "喝水", everyMinutes: 45, enabled: true, tone: "mint" },
         { kind: "stand", label: "站立", everyMinutes: 90, enabled: true, tone: "sky" },
+        { id: "eye", kind: "custom", label: "护眼", everyMinutes: 20, enabled: true, tone: "amber" },
       ],
       nodes: [
         {
@@ -875,6 +879,17 @@ export function App() {
           everyMinutes: 90,
           notify: true,
           tone: "sky",
+        },
+        {
+          id: crypto.randomUUID(),
+          label: "护眼",
+          enabled: true,
+          mode: "recurring",
+          startsAt: draftStart,
+          endsAt: formatClock(parseTime(draftStart) + 90),
+          everyMinutes: 20,
+          notify: true,
+          tone: "amber",
         },
       ],
       visual: {
@@ -1224,7 +1239,6 @@ export function App() {
           weatherReport={weatherReport}
           weatherStatus={weatherStatus}
           onPatch={patchSelectedPreset}
-          onPatchLine={patchSelectedLine}
           onMoveToLine={(lineId) => {
             patchSelectedPreset({ lineId });
             setSelectedLineId(lineId);
@@ -1605,6 +1619,7 @@ function JourneyWidget({
   const previousExpandedRef = useRef(expanded);
   const desktopDragWindowRef = useRef<DesktopDragWindow | null>(null);
   const desktopDragCommandRef = useRef<DesktopDragCommand | null>(null);
+  const suppressNextToggleRef = useRef(false);
 
   useEffect(() => {
     if (previousExpandedRef.current === expanded) {
@@ -1659,14 +1674,7 @@ function JourneyWidget({
     action();
   }
 
-  function startDesktopDrag(event: React.MouseEvent<HTMLElement>) {
-    if (!isDesktopShell || event.button !== 0) {
-      return;
-    }
-
-    event.preventDefault();
-    event.stopPropagation();
-
+  function triggerDesktopDrag() {
     const desktopWindow = desktopDragWindowRef.current;
     const startDragFromBackend = desktopDragCommandRef.current;
 
@@ -1676,6 +1684,52 @@ function JourneyWidget({
     }
 
     void desktopWindow?.startDragging().catch(() => {});
+  }
+
+  function beginDesktopDragGesture(event: React.MouseEvent<HTMLElement>) {
+    if (!isDesktopShell || event.button !== 0 || isInteractiveDragTarget(event.target)) {
+      return;
+    }
+
+    const startX = event.clientX;
+    const startY = event.clientY;
+    let dragStarted = false;
+
+    function cleanup() {
+      window.removeEventListener("mousemove", handleMouseMove);
+      window.removeEventListener("mouseup", cleanup);
+    }
+
+    function handleMouseMove(moveEvent: MouseEvent) {
+      if (dragStarted) {
+        return;
+      }
+
+      const deltaX = moveEvent.clientX - startX;
+      const deltaY = moveEvent.clientY - startY;
+
+      if (Math.hypot(deltaX, deltaY) < 4) {
+        return;
+      }
+
+      dragStarted = true;
+      suppressNextToggleRef.current = true;
+      moveEvent.preventDefault();
+      triggerDesktopDrag();
+      cleanup();
+    }
+
+    window.addEventListener("mousemove", handleMouseMove);
+    window.addEventListener("mouseup", cleanup, { once: true });
+  }
+
+  function handleCoreClick() {
+    if (suppressNextToggleRef.current) {
+      suppressNextToggleRef.current = false;
+      return;
+    }
+
+    onToggleExpanded();
   }
 
   function handleCoreKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
@@ -1715,14 +1769,13 @@ function JourneyWidget({
         tabIndex={0}
         aria-label={expanded ? "收起班次岛" : "展开班次岛"}
         aria-expanded={expanded}
-        onClick={onToggleExpanded}
+        onClick={handleCoreClick}
+        onMouseDown={isDesktopShell ? beginDesktopDragGesture : undefined}
         onKeyDown={handleCoreKeyDown}
       >
         <div className="service-topline">
           <span
             className="service-code"
-            data-tauri-drag-region={isDesktopShell ? "" : undefined}
-            onMouseDown={isDesktopShell ? startDesktopDrag : undefined}
           >
             {serviceCode(preset)}
           </span>
@@ -1923,6 +1976,12 @@ function servicePrefix(vehicle: JourneyPreset["visual"]["vehicle"]) {
   return vehicle === "spark" ? "C" : vehicle === "dot" ? "D" : "G";
 }
 
+function isInteractiveDragTarget(target: EventTarget | null) {
+  return target instanceof Element
+    ? Boolean(target.closest("button, input, select, textarea, a, [data-no-drag]"))
+    : false;
+}
+
 type NodeTonePickerProps = {
   value?: NodeTone;
   onChange: (tone: NodeTone) => void;
@@ -1954,7 +2013,6 @@ type EditorPanelProps = {
   weatherReport: WeatherReport | null;
   weatherStatus: WeatherSyncStatus;
   onPatch: (patch: Partial<JourneyPreset>) => void;
-  onPatchLine: (patch: Partial<JourneyLine>) => void;
   onMoveToLine: (lineId: string) => void;
   onPatchVisual: (patch: Partial<VisualConfig>) => void;
   onSyncWeather: () => void;
@@ -1974,7 +2032,6 @@ function EditorPanel({
   weatherReport,
   weatherStatus,
   onPatch,
-  onPatchLine,
   onMoveToLine,
   onPatchVisual,
   onSyncWeather,
@@ -1986,12 +2043,7 @@ function EditorPanel({
   onUpdateNode,
   onRemoveNode,
 }: EditorPanelProps) {
-  const singleNodes = preset.nodes.filter((item) => item.mode === "single");
-  const recurringNodes = preset.nodes.filter((item) => item.mode === "recurring");
   const activeNodeCount = preset.nodes.filter((item) => item.enabled).length;
-  const visualMode = preset.visual.mode ?? "rail";
-  const sceneryMode = preset.visual.scenery ?? (visualMode === "scenic" ? "low" : "off");
-  const motionMode = preset.visual.motion ?? "normal";
   const isOvernight = isOvernightService(preset);
   const normalizedEndsAt = normalizeServiceEnd(preset.startsAt, preset.endsAt);
   const weatherSyncText =
@@ -2015,36 +2067,26 @@ function EditorPanel({
       <section className="editor-section line-editor">
         <div className="section-title">
           <span>所属线路</span>
-          <span>{selectedLine.name}</span>
+          <span>文件夹</span>
         </div>
 
-        <div className="segmented line-segmented">
-          {lines.map((line) => (
-            <button
-              key={line.id}
-              type="button"
-              data-selected={preset.lineId === line.id}
-              onClick={() => onMoveToLine(line.id)}
-              style={{ "--line-accent": line.accent } as React.CSSProperties}
-            >
-              <span className="line-tab-mark" />
-              {line.name}
-            </button>
-          ))}
+        <div className="line-folder-card" style={{ "--line-accent": selectedLine.accent } as React.CSSProperties}>
+          <span className="line-tab-mark" />
+          <div>
+            <strong>{selectedLine.name}</strong>
+            <small>{selectedLine.description}</small>
+          </div>
+          <label className="line-folder-select">
+            <span>移动到</span>
+            <select value={preset.lineId} onChange={(event) => onMoveToLine(event.target.value)}>
+              {lines.map((line) => (
+                <option key={line.id} value={line.id}>
+                  {line.name}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
-
-        <label className="field">
-          <span>线路名</span>
-          <input value={selectedLine.name} onChange={(event) => onPatchLine({ name: event.target.value })} />
-        </label>
-
-        <label className="field">
-          <span>线路备注</span>
-          <input
-            value={selectedLine.description}
-            onChange={(event) => onPatchLine({ description: event.target.value })}
-          />
-        </label>
       </section>
 
       <label className="field">
@@ -2053,7 +2095,7 @@ function EditorPanel({
       </label>
 
       <label className="field">
-        <span>运行备注</span>
+        <span>班次备注</span>
         <input
           value={preset.description}
           onChange={(event) => onPatch({ description: event.target.value })}
@@ -2127,75 +2169,42 @@ function EditorPanel({
       <section className="editor-section node-editor">
         <div className="section-title">
           <span>线路节点</span>
-          <span>{activeNodeCount} 启用</span>
+          <span>{activeNodeCount}/{preset.nodes.length} 启用</span>
         </div>
 
         <div className="node-board">
-          <div className="node-lane">
-            <div className="node-lane-heading">
-              <span>单次</span>
-              <small>{singleNodes.length}</small>
-              <button
-                className="icon-button small"
-                type="button"
-                onClick={() => onAddNode()}
-                title="添加"
-                aria-label="添加单次节点"
-              >
-                <Plus size={16} />
-              </button>
-            </div>
-
-            <div className="node-list">
-              {singleNodes.map((node) => (
-                <NodeRow
-                  key={node.id}
-                  node={node}
-                  preset={preset}
-                  onChange={(patch) => onUpdateNode(node.id, patch)}
-                  onRemove={() => onRemoveNode(node.id)}
-                />
-              ))}
-              {singleNodes.length === 0 ? <div className="tiny-empty">暂无单次节点</div> : null}
-            </div>
-          </div>
-
-          <div className="node-lane">
-            <div className="node-lane-heading">
-              <span>循环</span>
-              <small>{recurringNodes.length}</small>
-              <button
-                className="icon-button small"
-                type="button"
-                onClick={() => onAddNode({ label: "新循环", everyMinutes: 60, tone: "violet" })}
-                title="添加"
-                aria-label="添加循环节点"
-              >
-                <Plus size={16} />
-              </button>
-            </div>
-
-            <div className="node-list">
-              {recurringNodes.map((node) => (
-                <NodeRow
-                  key={node.id}
-                  node={node}
-                  preset={preset}
-                  onChange={(patch) => onUpdateNode(node.id, patch)}
-                  onRemove={() => onRemoveNode(node.id)}
-                />
-              ))}
-              {recurringNodes.length === 0 ? <div className="tiny-empty">暂无循环节点</div> : null}
-            </div>
-
-            <div className="reminder-templates">
+          <div className="node-board-heading">
+            <button
+              className="ghost-add-button"
+              type="button"
+              onClick={() => onAddNode()}
+              title="添加节点"
+              aria-label="添加节点"
+            >
+              <Plus size={15} />
+              添加节点
+            </button>
+            <div className="reminder-templates" aria-label="默认节点">
               {reminderTemplates.map((template) => (
                 <button key={template.label} type="button" onClick={() => onAddNode(template)}>
-                  <Plus size={14} />
-                  {template.label} · {template.everyMinutes}m
+                  <Plus size={13} />
+                  {template.label}
                 </button>
               ))}
             </div>
+          </div>
+
+          <div className="node-list">
+            {preset.nodes.map((node) => (
+              <NodeRow
+                key={node.id}
+                node={node}
+                preset={preset}
+                onChange={(patch) => onUpdateNode(node.id, patch)}
+                onRemove={() => onRemoveNode(node.id)}
+              />
+            ))}
+            {preset.nodes.length === 0 ? <div className="tiny-empty">暂无节点</div> : null}
           </div>
         </div>
       </section>
@@ -2219,28 +2228,6 @@ function EditorPanel({
         </div>
 
         <div className="appearance-control">
-          <span>风格</span>
-          <div className="segmented">
-            {(["calm", "rail", "scenic"] as const).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                data-selected={visualMode === mode}
-                onClick={() =>
-                  onPatchVisual({
-                    mode,
-                    scenery: mode === "scenic" && sceneryMode === "off" ? "low" : sceneryMode,
-                  })
-                }
-              >
-                {mode === "calm" ? <span className="dot-icon" /> : mode === "rail" ? <Train size={16} /> : <MapPin size={16} />}
-                {mode === "calm" ? "简洁" : mode === "rail" ? "轨道" : "拟物"}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="appearance-control">
           <span>车辆</span>
           <div className="segmented">
             {(["train", "spark", "dot"] as const).map((vehicle) => (
@@ -2252,23 +2239,6 @@ function EditorPanel({
               >
                 {vehicle === "train" ? <Train size={16} /> : vehicle === "spark" ? <Sparkles size={16} /> : <span className="dot-icon" />}
                 {vehicle === "train" ? "列车" : vehicle === "spark" ? "星火" : "光点"}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="appearance-control">
-          <span>风景</span>
-          <div className="segmented">
-            {(["off", "low", "full"] as const).map((scenery) => (
-              <button
-                key={scenery}
-                type="button"
-                data-selected={sceneryMode === scenery}
-                onClick={() => onPatchVisual({ scenery })}
-              >
-                {scenery === "off" ? <CloudOff size={16} /> : scenery === "low" ? <MapPin size={16} /> : <Sparkles size={16} />}
-                {scenery === "off" ? "关闭" : scenery === "low" ? "小站" : "小城"}
               </button>
             ))}
           </div>
@@ -2312,23 +2282,6 @@ function EditorPanel({
             </div>
           ) : null}
         </div>
-
-        <div className="appearance-control">
-          <span>动效</span>
-          <div className="segmented">
-            {(["normal", "quiet"] as const).map((motion) => (
-              <button
-                key={motion}
-                type="button"
-                data-selected={motionMode === motion}
-                onClick={() => onPatchVisual({ motion })}
-              >
-                {motion === "normal" ? <Sparkles size={16} /> : <Minus size={16} />}
-                {motion === "normal" ? "舒适" : "安静"}
-              </button>
-            ))}
-          </div>
-        </div>
       </section>
     </section>
   );
@@ -2358,7 +2311,6 @@ function NodeRow({ node, preset, onChange, onRemove }: NodeRowProps) {
       <NodeTonePicker value={node.tone} onChange={(tone) => onChange({ tone })} />
 
       <div className="node-name">
-        <Bell size={15} />
         <input
           value={node.label}
           onChange={(event) => onChange({ label: event.target.value })}
@@ -2366,26 +2318,27 @@ function NodeRow({ node, preset, onChange, onRemove }: NodeRowProps) {
         />
       </div>
 
-      <div className="node-mode-switch">
-        {(["single", "recurring"] as const).map((mode) => (
-          <button
-            key={mode}
-            type="button"
-            data-selected={node.mode === mode}
-            onClick={() =>
-              onChange({
-                mode,
-                endsAt: mode === "recurring" ? node.endsAt ?? preset.endsAt : node.endsAt,
-                everyMinutes: mode === "recurring" ? node.everyMinutes ?? 60 : node.everyMinutes,
-              })
-            }
-          >
-            {mode === "single" ? "单次" : "循环"}
-          </button>
-        ))}
-      </div>
+      <label className="node-mode-field">
+        <span>类型</span>
+        <select
+          value={node.mode}
+          onChange={(event) => {
+            const mode = event.target.value as JourneyNodeMode;
 
-      <label className="node-mini-field">
+            onChange({
+              mode,
+              endsAt: mode === "recurring" ? node.endsAt ?? preset.endsAt : node.endsAt,
+              everyMinutes: mode === "recurring" ? node.everyMinutes ?? 60 : node.everyMinutes,
+            });
+          }}
+          aria-label="节点类型"
+        >
+          <option value="single">单次</option>
+          <option value="recurring">循环</option>
+        </select>
+      </label>
+
+      <label className="node-mini-field start">
         <span>开始</span>
         <input
           type="time"
@@ -2397,7 +2350,7 @@ function NodeRow({ node, preset, onChange, onRemove }: NodeRowProps) {
 
       {isRecurring ? (
         <>
-          <label className="node-mini-field">
+          <label className="node-mini-field end">
             <span>结束</span>
             <input
               type="time"
@@ -2427,9 +2380,10 @@ function NodeRow({ node, preset, onChange, onRemove }: NodeRowProps) {
         type="button"
         data-enabled={node.notify}
         onClick={() => onChange({ notify: !node.notify })}
+        title={node.notify ? "关闭提醒" : "开启提醒"}
+        aria-label={node.notify ? "关闭提醒" : "开启提醒"}
       >
         {node.notify ? <Bell size={14} /> : <BellOff size={14} />}
-        提醒
       </button>
 
       <button className="icon-button small" type="button" onClick={onRemove} title="删除">

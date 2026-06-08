@@ -16,7 +16,7 @@ fn main() {
         .plugin(tauri_plugin_notification::init())
         .setup(|app| {
             if let Some(window) = app.get_webview_window("main") {
-                let _ = window.set_always_on_top(true);
+                keep_main_window_floating(&window);
             }
 
             setup_tray(app)?;
@@ -126,11 +126,17 @@ fn toggle_main_window<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
 
 fn show_main_window<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
     if let Some(window) = app.get_webview_window("main") {
+        keep_main_window_floating(&window);
         let _ = window.show();
         let _ = window.unminimize();
         let _ = window.set_focus();
-        let _ = window.set_always_on_top(true);
+        keep_main_window_floating(&window);
     }
+}
+
+fn keep_main_window_floating<R: tauri::Runtime>(window: &tauri::WebviewWindow<R>) {
+    let _ = window.set_always_on_top(true);
+    let _ = window.set_visible_on_all_workspaces(true);
 }
 
 #[tauri::command]

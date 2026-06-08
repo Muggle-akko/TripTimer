@@ -225,13 +225,13 @@ V1.4 adds train lines:
 
 - Lines group services like routes.
 - The service sheet filters by selected line.
-- The configuration sheet can rename the current line and move a service between lines.
+- The configuration sheet can move a service between lines; line names and descriptions are managed from the line/folder layer.
 - Important route nodes display labels directly on the progress line.
 
 V1.5 adds customizable nodes and scenic mode:
 
 - Reminder names are editable, while `喝水` and `站立` remain the default recommendations.
-- Services can add exact-time route checkpoints such as `提交`, `复盘`, or `晨间补给`.
+- Services can add exact-time route checkpoints or recurring nodes with custom names.
 - The main route labels checkpoints and the next recurring reminder.
 - Visual mode supports calm, rail, and scenic choices.
 - A manual light-rain layer is available as the first step toward weather-aware ambience.
@@ -312,7 +312,7 @@ V1.16 adds system-level progress hints:
 V1.17 adds motion comfort controls:
 
 - Each service visual config now includes `motion: normal | quiet`.
-- The configuration sheet exposes a compact `动效` segmented control.
+- The configuration sheet previously exposed a compact `动效` segmented control; newer versions keep the field for compatibility but hide this control to reduce setup noise.
 - Quiet mode softens rain, disables resting pulse, and reduces expansion motion.
 - The app also respects system `prefers-reduced-motion` by preventing repeated animation loops.
 
@@ -377,7 +377,7 @@ V1.26 adds custom recurring reminders:
 
 V1.27 adds quick reminder templates:
 
-- The hidden configuration sheet exposes small custom reminder templates for `护眼`, `呼吸`, and `复盘`.
+- The hidden configuration sheet exposes small custom reminder templates for `喝水`, `站立`, and `护眼`.
 - Templates create ordinary custom reminder rows, so users can still rename, disable, delete, or tune intervals after insertion.
 - The templates reduce setup friction without adding controls to the collapsed island.
 
@@ -480,6 +480,15 @@ V1.42 lowers the mac floating-window presence:
 - The train code remains as a badge, while the main title removes duplicate train-code prefixes.
 - Desktop width is no longer automatically driven by the selected service. The app only resyncs height from the current window width, so manual mac window resizing stays in the user's control.
 - The train-code badge becomes the native drag handle, preserving drag without a hidden top overlay.
+
+V1.43 simplifies the service configuration sheet:
+
+- The configuration sheet is service-level only: it shows the current line as a folder assignment and no longer edits line name or line description.
+- `运行备注` is renamed to `班次备注`.
+- Node editing becomes one unified list; each node row uses a compact mode dropdown to show `单次` or `循环` instead of splitting the list into two groups.
+- Quick node templates are limited to `喝水`, `站立`, and `护眼`.
+- Style, scenery, and motion controls are hidden from the sheet because they add noise without matching the desired Apple-like compact product feel.
+- The macOS app sets the floating window to always-on-top and visible on all workspaces, and the main island itself becomes the drag gesture area.
 
 Remaining desktop work:
 
