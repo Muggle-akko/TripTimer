@@ -378,9 +378,17 @@ V1.27 adds quick reminder templates:
 - Templates create ordinary custom reminder rows, so users can still rename, disable, delete, or tune intervals after insertion.
 - The templates reduce setup friction without adding controls to the collapsed island.
 
+V1.28 enables a macOS app bundle:
+
+- Tauri bundling is enabled for the macOS `.app` target.
+- The generated app uses a proper `.icns` icon set derived from the project icon.
+- `npm run desktop:build` produces both the release binary and `Time Journey.app`.
+- The bundled app can be launched by macOS and is recognized as `com.awu.timejourney`.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA.
+- Runtime QA from the bundled app for tray toggle, global shortcut, native notifications, and hide-to-tray.
 
 ## 12. Risks
 

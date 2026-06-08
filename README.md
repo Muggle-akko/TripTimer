@@ -98,6 +98,7 @@ npm run test:weather
 - Manual desktop window resize writes back to the compact width setting
 - Desktop window position persistence after moving the floating window
 - Desktop release binary smoke build with `npm run desktop:build`
+- macOS `.app` bundle generation with Tauri icon assets
 
 ## Iteration Reports
 
@@ -110,7 +111,8 @@ Use the current React app as the shared UI core.
 Recommended desktop sequence:
 
 1. Run manual transparent-window visual QA in the Tauri shell.
-2. Keep Electron as fallback if platform-specific window behavior needs faster iteration.
+2. Verify tray, shortcut, notification, and hide-to-tray behavior from the bundled macOS app.
+3. Keep Electron as fallback if platform-specific window behavior needs faster iteration.
 
 ## Visual Roadmap
 

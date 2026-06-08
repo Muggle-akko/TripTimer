@@ -40,3 +40,4 @@ Each UI-facing commit should include:
 - [V33 Weather Smoke Coverage](2026-06-08-v33-weather-smoke-coverage.md)
 - [V34 Custom Recurring Reminders](2026-06-08-v34-custom-recurring-reminders.md)
 - [V35 Reminder Templates](2026-06-08-v35-reminder-templates.md)
+- [V36 macOS App Bundle](2026-06-08-v36-macos-app-bundle.md)
