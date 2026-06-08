@@ -3154,6 +3154,96 @@ input[type="range"] {
   }
 }
 
+@media (max-width: 360px) {
+  .app {
+    padding: 8px;
+  }
+
+  .journey-widget:not([data-expanded="true"]) .train-island-core,
+  .train-island-core[aria-expanded="false"],
+  .train-island-core[data-expanded="false"] {
+    min-height: 56px;
+    gap: 4px;
+    padding: 6px 12px 8px;
+    border-radius: 18px;
+    clip-path: inset(0 round 18px);
+  }
+
+  .journey-widget:not([data-expanded="true"]) .service-topline,
+  .train-island-core[aria-expanded="false"] .service-topline,
+  .train-island-core[data-expanded="false"] .service-topline {
+    gap: 5px;
+    min-height: 17px;
+  }
+
+  .journey-widget:not([data-expanded="true"]) .service-code,
+  .train-island-core[aria-expanded="false"] .service-code,
+  .train-island-core[data-expanded="false"] .service-code {
+    min-height: 16px;
+    padding: 0 5px;
+    font-size: 8px;
+  }
+
+  .journey-widget:not([data-expanded="true"]) .service-time,
+  .train-island-core[aria-expanded="false"] .service-time,
+  .train-island-core[data-expanded="false"] .service-time {
+    gap: 4px;
+    max-width: 110px;
+    font-size: 9px;
+  }
+
+  .journey-widget:not([data-expanded="true"]) .service-line-mark,
+  .train-island-core[aria-expanded="false"] .service-line-mark,
+  .train-island-core[data-expanded="false"] .service-line-mark {
+    height: 11px;
+  }
+
+  .journey-widget:not([data-expanded="true"]) .service-mainline,
+  .train-island-core[aria-expanded="false"] .service-mainline,
+  .train-island-core[data-expanded="false"] .service-mainline {
+    gap: 5px;
+  }
+
+  .journey-widget:not([data-expanded="true"]) .service-mainline h2,
+  .train-island-core[aria-expanded="false"] .service-mainline h2,
+  .train-island-core[data-expanded="false"] .service-mainline h2 {
+    font-size: 11px;
+    line-height: 1.05;
+  }
+
+  .journey-widget:not([data-expanded="true"]) .service-mainline strong,
+  .train-island-core[aria-expanded="false"] .service-mainline strong,
+  .train-island-core[data-expanded="false"] .service-mainline strong {
+    font-size: 12px;
+  }
+
+  .journey-widget:not([data-expanded="true"]) .route,
+  .train-island-core[aria-expanded="false"] .route,
+  .train-island-core[data-expanded="false"] .route {
+    padding: 8px 0 2px;
+  }
+
+  .journey-widget:not([data-expanded="true"]) .route-line,
+  .train-island-core[aria-expanded="false"] .route-line,
+  .train-island-core[data-expanded="false"] .route-line {
+    margin: 0 20px;
+  }
+
+  .journey-widget:not([data-expanded="true"]) .vehicle,
+  .train-island-core[aria-expanded="false"] .vehicle,
+  .train-island-core[data-expanded="false"] .vehicle {
+    width: 8px;
+    height: 8px;
+  }
+
+  .journey-widget:not([data-expanded="true"]) .vehicle svg,
+  .train-island-core[aria-expanded="false"] .vehicle svg,
+  .train-island-core[data-expanded="false"] .vehicle svg {
+    width: 4px;
+    height: 4px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

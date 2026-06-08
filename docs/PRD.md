@@ -572,6 +572,12 @@ V1.55 polishes collapsed island spacing:
 - The route layer gains a little more top breathing room and the travel coordinate is smaller, so the coordinate no longer crowds the percent readout.
 - The adjustment is scoped to collapsed mode and leaves expanded controls unchanged.
 
+V1.56 adds a narrow collapsed guard:
+
+- Viewports below `360px` get a dedicated collapsed layout with tighter padding, smaller auxiliary labels, and a smaller travel coordinate.
+- The route remains inside the rounded island bounds and avoids horizontal overflow when the floating window is squeezed.
+- The progress percent remains visible because it is the primary collapsed-state readout.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.
