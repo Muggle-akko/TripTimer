@@ -438,6 +438,13 @@ V1.35 unifies route markers and reminders:
 - The island notification button becomes a global desktop-notification toggle. Desktop notifications require both global on and node notification on.
 - Daily service duration is capped below 24 hours. Equal departure/arrival times are normalized to the latest valid next-day arrival, one minute before the next departure.
 
+V1.36 tightens the Dynamic Island behavior:
+
+- The outer widget becomes a transparent carrier; the black glass material belongs to the core island and the expanded secondary panel.
+- Collapsed mode is a slimmer pill focused on service code, current time, service name, progress percentage, and a compact route.
+- The island gets a rounded SVG progress outline in addition to the train route.
+- Open and close states use short release/receive CSS animations inspired by `ipfred/focus-island`, without adding new animation dependencies.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.

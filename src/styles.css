@@ -107,19 +107,17 @@ button:focus-visible {
 
 .journey-widget {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
   width: 100%;
-  max-height: 158px;
   margin: 0 auto;
-  overflow: hidden;
+  overflow: visible;
   border: 0;
-  border-radius: 34px;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0) 42%),
-    #10130f;
-  box-shadow:
-    0 18px 52px rgba(27, 29, 25, 0.22),
-    inset 0 0 0 1px rgba(0, 0, 0, 0.26),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   color: #f8faf5;
   cursor: pointer;
   transform-origin: top center;
@@ -134,32 +132,21 @@ button:focus-visible {
 .app[data-desktop-shell="true"] .journey-widget {
   height: 100%;
   max-height: none;
-  border-radius: 22px;
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
-    inset 0 0 0 1.5px rgba(0, 0, 0, 0.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .journey-widget[data-expanded="true"] {
-  max-height: 430px;
-  border-radius: 30px;
-  animation: islandOpen 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  box-shadow:
-    0 28px 76px rgba(27, 29, 25, 0.28),
-    inset 0 0 0 1px rgba(0, 0, 0, 0.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  max-height: none;
+  border-radius: 0;
 }
 
 .app[data-desktop-shell="true"] .journey-widget[data-expanded="true"] {
   display: flex;
   flex-direction: column;
   max-height: none;
-  border-radius: 22px;
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
-    inset 0 0 0 1.5px rgba(0, 0, 0, 0.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .desktop-drag-zone {
@@ -196,13 +183,97 @@ button:focus-visible {
 
 .train-island-core {
   display: grid;
-  gap: 9px;
-  padding: 12px 14px 10px;
-  border-radius: 30px;
+  gap: 7px;
+  min-height: 92px;
+  padding: 10px 14px 11px;
+  overflow: hidden;
+  border-radius: 32px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0) 46%),
+    radial-gradient(circle at 50% 0, rgba(255, 255, 255, 0.1), transparent 44%),
+    rgba(14, 15, 14, 0.9);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow:
+    0 18px 46px rgba(20, 22, 18, 0.26),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.075),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
   cursor: pointer;
+  isolation: isolate;
+  transform-origin: center top;
   transition:
+    min-height 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 260ms cubic-bezier(0.22, 1, 0.36, 1),
     gap 260ms ease,
-    padding 260ms ease;
+    padding 260ms ease,
+    box-shadow 260ms ease,
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, border-radius;
+}
+
+.train-island-core::before,
+.train-island-core::after {
+  position: absolute;
+  pointer-events: none;
+  content: "";
+}
+
+.train-island-core::before {
+  inset: 1px;
+  z-index: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(circle at 50% 38%, rgba(255, 255, 255, 0.16), transparent 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent 58%);
+  opacity: 0;
+  transform: scale(0.88, 0.82);
+}
+
+.train-island-core::after {
+  left: 50%;
+  top: 57%;
+  z-index: 0;
+  width: 42%;
+  height: 40%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0));
+  filter: blur(8px);
+  opacity: 0;
+  transform: translate(-50%, -42%) scale(0.42, 0.16);
+}
+
+.train-island-core > :not(.island-outline-progress) {
+  position: relative;
+  z-index: 1;
+}
+
+.island-outline-progress {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.island-outline-track,
+.island-outline-fill {
+  fill: none;
+  stroke-width: 1.7;
+  vector-effect: non-scaling-stroke;
+}
+
+.island-outline-track {
+  stroke: rgba(255, 255, 255, 0.075);
+}
+
+.island-outline-fill {
+  stroke: color-mix(in srgb, var(--accent) 82%, #ffffff);
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--island-progress));
+  stroke-linecap: round;
+  opacity: 0.84;
+  transition: stroke-dashoffset 600ms linear;
 }
 
 .train-island-core:focus {
@@ -215,8 +286,14 @@ button:focus-visible {
 }
 
 .journey-widget[data-expanded="true"] .train-island-core {
+  min-height: 140px;
   gap: 10px;
-  padding-bottom: 8px;
+  padding: 12px 14px 10px;
+  border-radius: 28px;
+  box-shadow:
+    0 22px 60px rgba(20, 22, 18, 0.3),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
 .app[data-desktop-shell="true"] .journey-widget[data-expanded="true"] .train-island-core {
@@ -249,6 +326,52 @@ button:focus-visible {
   font-weight: 680;
 }
 
+.journey-widget:not([data-expanded="true"]) .service-topline {
+  grid-template-columns: auto minmax(0, 1fr);
+  min-height: 18px;
+}
+
+.journey-widget:not([data-expanded="true"]) .service-time {
+  justify-self: end;
+  max-width: 150px;
+}
+
+.journey-widget:not([data-expanded="true"]) .service-time-label {
+  display: none;
+}
+
+.service-now-compact {
+  display: none;
+}
+
+.journey-widget:not([data-expanded="true"]) .service-now-compact {
+  display: inline;
+  color: rgba(248, 250, 245, 0.54);
+}
+
+.journey-widget:not([data-expanded="true"]) .status-chip {
+  display: none;
+}
+
+.journey-widget:not([data-expanded="true"]) .service-mainline h2 {
+  font-size: 14px;
+}
+
+.journey-widget:not([data-expanded="true"]) .service-mainline strong {
+  font-size: 18px;
+}
+
+.journey-widget:not([data-expanded="true"]) .service-footline {
+  display: none;
+}
+
+.journey-widget:not([data-expanded="true"]) .train-island-core {
+  min-height: 76px;
+  gap: 5px;
+  padding: 8px 14px 10px;
+  border-radius: 999px;
+}
+
 .service-code {
   display: inline-grid;
   place-items: center;
@@ -261,6 +384,12 @@ button:focus-visible {
   font-size: 11px;
   font-weight: 800;
   white-space: nowrap;
+}
+
+.journey-widget:not([data-expanded="true"]) .service-code {
+  min-height: 18px;
+  padding: 0 7px;
+  font-size: 10px;
 }
 
 .service-time,
@@ -373,14 +502,43 @@ button:focus-visible {
 }
 
 .route {
-  padding: 13px 0 18px;
+  padding: 7px 0 9px;
 }
 
 .route-line {
-  height: 7px;
+  height: 5px;
   margin: 0 18px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.14);
+}
+
+.journey-widget[data-expanded="true"] .route {
+  padding: 13px 0 18px;
+}
+
+.journey-widget[data-expanded="true"] .route-line {
+  height: 7px;
+}
+
+.journey-widget[data-expanded="true"] .break-range {
+  top: -5px;
+  height: 17px;
+}
+
+.journey-widget[data-expanded="true"] .station {
+  width: 13px;
+  height: 13px;
+  border-width: 3px;
+}
+
+.journey-widget[data-expanded="true"] .event-tick {
+  top: 17px;
+  width: 4px;
+  height: 11px;
+}
+
+.journey-widget[data-expanded="true"] .event-tick.checkpoint {
+  width: 7px;
 }
 
 .route-fill {
@@ -393,8 +551,8 @@ button:focus-visible {
 
 .break-range {
   position: absolute;
-  top: -5px;
-  height: 17px;
+  top: -4px;
+  height: 13px;
   border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 999px;
   background: rgba(213, 154, 34, 0.28);
@@ -403,9 +561,9 @@ button:focus-visible {
 .station {
   position: absolute;
   top: 50%;
-  width: 13px;
-  height: 13px;
-  border: 3px solid #10130f;
+  width: 10px;
+  height: 10px;
+  border: 2px solid #10130f;
   border-radius: 50%;
   background: #f8faf5;
   transform: translate(-50%, -50%);
@@ -423,9 +581,9 @@ button:focus-visible {
 
 .event-tick {
   position: absolute;
-  top: 17px;
-  width: 4px;
-  height: 11px;
+  top: 11px;
+  width: 3px;
+  height: 7px;
   border-radius: 999px;
   background: var(--node-color, rgba(255, 255, 255, 0.56));
   box-shadow:
@@ -443,7 +601,7 @@ button:focus-visible {
 }
 
 .event-tick.checkpoint {
-  width: 7px;
+  width: 5px;
   background: var(--node-color, #f0c45f);
 }
 
@@ -651,13 +809,13 @@ button:focus-visible {
 
 .vehicle {
   position: absolute;
-  top: -16px;
+  top: -11px;
   left: var(--vehicle-x);
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
-  border: 2px solid #10130f;
+  width: 17px;
+  height: 17px;
+  border: 1.5px solid #10130f;
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 84%, white);
   box-shadow: 0 8px 18px color-mix(in srgb, var(--accent) 24%, transparent);
@@ -669,6 +827,18 @@ button:focus-visible {
 }
 
 .vehicle svg {
+  width: 10px;
+  height: 10px;
+}
+
+.journey-widget[data-expanded="true"] .vehicle {
+  top: -15px;
+  width: 22px;
+  height: 22px;
+  border-width: 2px;
+}
+
+.journey-widget[data-expanded="true"] .vehicle svg {
   width: 12px;
   height: 12px;
 }
@@ -694,10 +864,16 @@ button:focus-visible {
 }
 
 .route[data-mode="scenic"][data-vehicle="train"] .vehicle {
+  top: -15px;
+  width: 26px;
+  height: 16px;
+  border-radius: 5px 10px 7px 5px;
+}
+
+.journey-widget[data-expanded="true"] .route[data-mode="scenic"][data-vehicle="train"] .vehicle {
   top: -17px;
   width: 30px;
   height: 18px;
-  border-radius: 5px 10px 7px 5px;
 }
 
 .route[data-mode="scenic"][data-vehicle="train"] .vehicle svg {
@@ -761,6 +937,30 @@ button:focus-visible {
   animation-duration: 120ms;
 }
 
+.journey-widget[data-panel-motion="opening"] .train-island-core {
+  animation: islandRelease 280ms cubic-bezier(0.2, 0.88, 0.26, 1) both;
+}
+
+.journey-widget[data-panel-motion="opening"] .train-island-core::before {
+  animation: islandCoreOpen 280ms cubic-bezier(0.2, 0.88, 0.26, 1) both;
+}
+
+.journey-widget[data-panel-motion="opening"] .train-island-core::after {
+  animation: islandTailOpen 280ms cubic-bezier(0.2, 0.88, 0.26, 1) both;
+}
+
+.journey-widget[data-panel-motion="closing"] .train-island-core {
+  animation: islandReceive 240ms cubic-bezier(0.34, 0, 0.72, 0.2) both;
+}
+
+.journey-widget[data-panel-motion="closing"] .train-island-core::before {
+  animation: islandCoreClose 240ms cubic-bezier(0.34, 0, 0.72, 0.2) both;
+}
+
+.journey-widget[data-panel-motion="closing"] .train-island-core::after {
+  animation: islandTailClose 240ms cubic-bezier(0.34, 0, 0.72, 0.2) both;
+}
+
 .journey-widget[data-motion="quiet"] .route-fill,
 .journey-widget[data-motion="quiet"] .vehicle {
   transition-duration: 1100ms;
@@ -769,9 +969,20 @@ button:focus-visible {
 .island-expanded-panel {
   display: grid;
   gap: 12px;
-  padding: 0 14px 14px;
   overflow: hidden;
-  animation: panelIn 210ms ease-out 70ms both;
+  padding: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  border-radius: 24px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0) 24%),
+    rgba(16, 17, 16, 0.93);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow:
+    0 18px 46px rgba(20, 22, 18, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transform-origin: center top;
+  animation: panelIn 240ms cubic-bezier(0.22, 1, 0.36, 1) 45ms both;
 }
 
 .app[data-desktop-shell="true"] .island-expanded-panel {
@@ -779,7 +990,8 @@ button:focus-visible {
   align-content: start;
   gap: 9px;
   min-height: 0;
-  padding: 0 14px 12px;
+  padding: 12px;
+  border-radius: 22px;
 }
 
 .app[data-desktop-shell="true"] .metric-row {
@@ -1891,7 +2103,7 @@ input[type="range"] {
 @keyframes panelIn {
   from {
     opacity: 0;
-    transform: translateY(-8px) scale(0.985);
+    transform: translateY(-10px) scale(0.96);
   }
   to {
     opacity: 1;
@@ -1899,14 +2111,87 @@ input[type="range"] {
   }
 }
 
-@keyframes islandOpen {
-  from {
-    opacity: 0.96;
-    transform: translateY(-2px) scaleY(0.96);
+@keyframes islandRelease {
+  0% {
+    transform: scale(1, 1);
   }
-  to {
-    opacity: 1;
-    transform: translateY(0) scaleY(1);
+  38% {
+    transform: scale(0.97, 0.92);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes islandReceive {
+  0% {
+    transform: scale(1, 1);
+  }
+  42% {
+    transform: scale(0.94, 0.86);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes islandCoreOpen {
+  0% {
+    opacity: 0;
+    transform: scale(0.86, 0.8);
+  }
+  52% {
+    opacity: 0.82;
+    transform: scale(1.02, 0.96);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.08, 1.02);
+  }
+}
+
+@keyframes islandCoreClose {
+  0% {
+    opacity: 0;
+    transform: scale(1.02, 0.96);
+  }
+  56% {
+    opacity: 0.78;
+    transform: scale(0.94, 0.86);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.82, 0.74);
+  }
+}
+
+@keyframes islandTailOpen {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -42%) scale(0.42, 0.16);
+  }
+  46% {
+    opacity: 0.68;
+    transform: translate(-50%, -16%) scale(0.8, 0.46);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -2%) scale(0.96, 0.68);
+  }
+}
+
+@keyframes islandTailClose {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -2%) scale(0.9, 0.62);
+  }
+  52% {
+    opacity: 0.7;
+    transform: translate(-50%, -18%) scale(0.72, 0.34);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -42%) scale(0.38, 0.14);
   }
 }
 
@@ -1948,14 +2233,6 @@ input[type="range"] {
 }
 
 @media (max-width: 460px) {
-  .journey-widget {
-    max-height: 162px;
-  }
-
-  .journey-widget[data-expanded="true"] {
-    max-height: 448px;
-  }
-
   .service-topline {
     gap: 6px;
   }

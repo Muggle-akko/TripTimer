@@ -47,11 +47,12 @@ npm run test:weather
 
 - Dynamic-Island-like collapsed train service surface
 - Click-to-expand controls for service list, configuration, notifications, and desktop window actions
+- Slimmer pill island with outline progress and release/receive expand animation
 - Hidden train-service and settings sheets
 - Train line grouping: services can live inside routes such as `工作线路` and `创作线路`
 - Current line name appears on the compact train island beside the timetable
 - Compact island line color mark for the selected route
-- Current clock time appears in the compact island footline so progress clearly follows real time
+- Current clock time appears in the compact island so progress clearly follows real time
 - Route switcher in the service sheet
 - Departure-board styled service list for each route
 - Live state and progress in the departure board

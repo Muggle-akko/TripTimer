@@ -1480,8 +1480,23 @@ function JourneyWidget({
       : formatManualWeatherText(weatherLayer);
   const showWeatherGlyph = Boolean(weatherText) && weatherLayer !== "off";
   const currentTimeText = formatClock(now.getHours() * 60 + now.getMinutes());
+  const [panelMotion, setPanelMotion] = useState<"idle" | "opening" | "closing">("idle");
+  const previousExpandedRef = useRef(expanded);
   const desktopDragWindowRef = useRef<DesktopDragWindow | null>(null);
   const desktopDragCommandRef = useRef<DesktopDragCommand | null>(null);
+
+  useEffect(() => {
+    if (previousExpandedRef.current === expanded) {
+      return;
+    }
+
+    const nextMotion = expanded ? "opening" : "closing";
+    previousExpandedRef.current = expanded;
+    setPanelMotion(nextMotion);
+
+    const timer = window.setTimeout(() => setPanelMotion("idle"), expanded ? 280 : 240);
+    return () => window.clearTimeout(timer);
+  }, [expanded]);
 
   useEffect(() => {
     if (!isDesktopShell) {
@@ -1557,9 +1572,11 @@ function JourneyWidget({
           "--accent": preset.visual.accent,
           "--line-accent": line.accent,
           "--compact-width": `${preset.visual.compactWidth}px`,
+          "--island-progress": snapshot.effectiveProgress,
           "--vehicle-x": `${snapshot.vehiclePosition * 100}%`,
         } as React.CSSProperties
       }
+      data-panel-motion={panelMotion}
       data-mode={visualMode}
       data-motion={motionMode}
       data-weather={weatherLayer}
@@ -1584,10 +1601,15 @@ function JourneyWidget({
         onClick={onToggleExpanded}
         onKeyDown={handleCoreKeyDown}
       >
+        <svg className="island-outline-progress" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <rect className="island-outline-track" x="1.4" y="1.4" width="97.2" height="97.2" rx="18" pathLength="1" />
+          <rect className="island-outline-fill" x="1.4" y="1.4" width="97.2" height="97.2" rx="18" pathLength="1" />
+        </svg>
         <div className="service-topline">
           <span className="service-code">{serviceCode(preset)}</span>
           <span className="service-time">
             <span className="service-line-mark" aria-hidden="true" />
+            <span className="service-now-compact">现在 {currentTimeText}</span>
             <span className="service-time-label">
               {line.name} · {isOvernight ? "夜行 · " : ""}
               {preset.startsAt} - {preset.endsAt}
