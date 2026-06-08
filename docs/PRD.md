@@ -638,6 +638,12 @@ V1.66 deduplicates reminder labels in notification copy:
 - Duplicate blank labels collapse into a single `提醒` fallback.
 - This only changes toast and notification text; reminder triggering and notification de-duplication keys remain event-based.
 
+V1.67 hardens next-reminder copy:
+
+- The expanded island's next-reminder row now uses the reminder text formatter instead of directly concatenating raw labels.
+- Blank next-reminder labels fall back to `提醒`, such as `提醒 20m`.
+- Notification smoke coverage includes next-reminder formatting for normal, blank-label, and blank-countdown cases.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.

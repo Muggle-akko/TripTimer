@@ -24,6 +24,7 @@ vm.runInNewContext(
 
 const {
   collectPendingDueReminders,
+  formatNextReminderText,
   formatReminderLabelList,
   formatReminderNotificationBody,
   formatReminderNotificationTitle,
@@ -57,6 +58,15 @@ const firstBatch = collectPendingDueReminders({
 assert.equal(JSON.stringify(firstBatch.map((reminder) => reminder.label)), JSON.stringify(["喝水", "站立", "护眼"]));
 assert.equal(formatReminderLabelList(firstBatch), "喝水、站立、护眼");
 assert.equal(formatReminderNoticeText(firstBatch), "喝水、站立、护眼时间");
+assert.equal(formatNextReminderText({ ...firstBatch[0], dueAtLabel: "15m" }), "喝水 15m");
+assert.equal(
+  formatNextReminderText({ id: "blank-next", label: " ", dueAtMinute: 560, dueAtLabel: "20m", tone: "mint" }),
+  "提醒 20m"
+);
+assert.equal(
+  formatNextReminderText({ id: "blank-due-label", label: " ", dueAtMinute: 560, dueAtLabel: " ", tone: "mint" }),
+  "提醒"
+);
 assert.equal(
   formatReminderToastText({ reminders: firstBatch, trainCode: "G901次" }),
   "G901次 · 喝水、站立、护眼时间"

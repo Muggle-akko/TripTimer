@@ -86,6 +86,13 @@ export function formatReminderNoticeText(reminders: ReminderDue[]): string {
   return `${formatReminderLabelList(reminders)}时间`;
 }
 
+export function formatNextReminderText(reminder: ReminderDue): string {
+  const label = reminder.label.trim() || "提醒";
+  const dueAtLabel = reminder.dueAtLabel.trim();
+
+  return dueAtLabel ? `${label} ${dueAtLabel}` : label;
+}
+
 export function formatReminderToastText({
   reminders,
   trainCode,

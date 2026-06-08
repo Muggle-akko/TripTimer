@@ -37,6 +37,7 @@ import {
 } from "./lib/desktopWindow";
 import {
   collectPendingDueReminders,
+  formatNextReminderText,
   formatReminderNotificationBody,
   formatReminderNotificationTitle,
   formatReminderToastText,
@@ -2000,7 +2001,7 @@ function JourneyWidget({
       : snapshot.state === "complete"
         ? "下一班提醒待启动"
         : snapshot.nextReminder
-          ? `${snapshot.nextReminder.label} ${snapshot.nextReminder.dueAtLabel}`
+          ? formatNextReminderText(snapshot.nextReminder)
           : "暂无提醒";
   const footMetaText =
     snapshot.state === "upcoming" || snapshot.state === "complete"
