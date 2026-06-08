@@ -608,6 +608,12 @@ V1.61 aligns initial collapsed height:
 - `300px`, `340px`, and `360px` collapsed fallback heights stay at `78px`; wider windows only grow slightly after that point.
 - The desktop-window smoke test confirms the Tauri `main` window height equals the default collapsed estimate and resolves back to the same height from measured content plus padding.
 
+V1.62 aligns native minimum height:
+
+- The Tauri `main` window `minHeight` now matches the runtime collapsed height minimum of `70px`.
+- This prevents manual vertical resizing below the safe collapsed content height.
+- The desktop-window smoke test now guards both native width and height minimums.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.

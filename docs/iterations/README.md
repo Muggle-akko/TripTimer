@@ -74,3 +74,4 @@
 - [V68 宽度边界一致性](2026-06-08-v68-width-bounds-contract.md)
 - [V69 收起态高度估算](2026-06-08-v69-collapsed-height-estimate.md)
 - [V70 初始高度一致性](2026-06-08-v70-initial-height-contract.md)
+- [V71 原生最小高度](2026-06-08-v71-native-min-height.md)

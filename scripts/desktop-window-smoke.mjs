@@ -53,6 +53,7 @@ assert.equal(clampDesktopWidth(563), 560);
 const mainWindow = tauriConfig.app.windows.find((window) => window.label === "main");
 assert.ok(mainWindow, "main Tauri window must exist");
 assert.equal(mainWindow.minWidth, desktopWidthBounds.min);
+assert.equal(mainWindow.minHeight, desktopHeightBounds.collapsed.min);
 assert.equal(mainWindow.width, 360);
 assert.ok(mainWindow.width >= desktopWidthBounds.min);
 assert.ok(mainWindow.width <= desktopWidthBounds.max);
