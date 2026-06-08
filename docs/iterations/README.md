@@ -43,3 +43,4 @@
 - [V36 macOS 应用包](2026-06-08-v36-macos-app-bundle.md)
 - [V37 桌面外框与拖动修复](2026-06-08-v37-desktop-frame-drag.md)
 - [V38 原生拖动加固](2026-06-08-v38-native-drag-hardening.md)
+- [V39 Dock 恢复与后端拖动命令](2026-06-08-v39-dock-reopen-and-drag-command.md)

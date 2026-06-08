@@ -92,6 +92,7 @@ type ReminderTemplate = (typeof reminderTemplates)[number];
 type DesktopDragWindow = {
   startDragging: () => Promise<void>;
 };
+type DesktopDragCommand = () => Promise<void>;
 
 function formatWeatherReportText(report: WeatherReport, withUpdatedAt = false) {
   const temperatureText = report.temperature === undefined ? "" : ` · ${report.temperature}C`;
@@ -1340,10 +1341,12 @@ function JourneyWidget({
       : formatManualWeatherText(weatherLayer);
   const showWeatherGlyph = Boolean(weatherText) && weatherLayer !== "off";
   const desktopDragWindowRef = useRef<DesktopDragWindow | null>(null);
+  const desktopDragCommandRef = useRef<DesktopDragCommand | null>(null);
 
   useEffect(() => {
     if (!isDesktopShell) {
       desktopDragWindowRef.current = null;
+      desktopDragCommandRef.current = null;
       return;
     }
 
@@ -1351,13 +1354,18 @@ function JourneyWidget({
 
     async function prepareDesktopDragWindow() {
       try {
-        const { getCurrentWindow } = await import("@tauri-apps/api/window");
+        const [{ getCurrentWindow }, { invoke }] = await Promise.all([
+          import("@tauri-apps/api/window"),
+          import("@tauri-apps/api/core"),
+        ]);
 
         if (!cancelled) {
           desktopDragWindowRef.current = getCurrentWindow();
+          desktopDragCommandRef.current = () => invoke("start_window_drag");
         }
       } catch {
         desktopDragWindowRef.current = null;
+        desktopDragCommandRef.current = null;
       }
     }
 
@@ -1366,6 +1374,7 @@ function JourneyWidget({
     return () => {
       cancelled = true;
       desktopDragWindowRef.current = null;
+      desktopDragCommandRef.current = null;
     };
   }, [isDesktopShell]);
 
@@ -1379,16 +1388,15 @@ function JourneyWidget({
       return;
     }
 
-    event.stopPropagation();
-
     const desktopWindow = desktopDragWindowRef.current;
+    const startDragFromBackend = desktopDragCommandRef.current;
 
-    if (!desktopWindow) {
-      // The static browser build has no native drag surface.
+    if (startDragFromBackend) {
+      void startDragFromBackend().catch(() => desktopWindow?.startDragging().catch(() => {}));
       return;
     }
 
-    void desktopWindow.startDragging().catch(() => {});
+    void desktopWindow?.startDragging().catch(() => {});
   }
 
   function handleCoreKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {

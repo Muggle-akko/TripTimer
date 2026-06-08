@@ -12,7 +12,7 @@ const TRAY_TOGGLE_ID: &str = "tray_toggle_window";
 const TRAY_QUIT_ID: &str = "tray_quit";
 
 fn main() {
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .plugin(tauri_plugin_notification::init())
         .setup(|app| {
             if let Some(window) = app.get_webview_window("main") {
@@ -37,9 +37,16 @@ fn main() {
                 }
             }
         })
-        .invoke_handler(tauri::generate_handler![update_tray_tooltip])
-        .run(tauri::generate_context!())
+        .invoke_handler(tauri::generate_handler![update_tray_tooltip, start_window_drag])
+        .build(tauri::generate_context!())
         .expect("error while running Time Journey");
+
+    app.run(|app_handle, event| {
+        #[cfg(target_os = "macos")]
+        if let tauri::RunEvent::Reopen { .. } = event {
+            show_main_window(app_handle);
+        }
+    });
 }
 
 fn setup_tray(app: &mut tauri::App) -> tauri::Result<()> {
@@ -111,10 +118,16 @@ fn toggle_main_window<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
         if is_visible {
             let _ = window.hide();
         } else {
-            let _ = window.show();
-            let _ = window.set_focus();
-            let _ = window.set_always_on_top(true);
+            show_main_window(app);
         }
+    }
+}
+
+fn show_main_window<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+        let _ = window.set_focus();
+        let _ = window.set_always_on_top(true);
     }
 }
 
@@ -126,4 +139,9 @@ fn update_tray_tooltip(app: tauri::AppHandle, tooltip: String) -> Result<(), Str
     }
 
     Ok(())
+}
+
+#[tauri::command]
+fn start_window_drag(window: tauri::WebviewWindow) -> Result<(), String> {
+    window.start_dragging().map_err(|error| error.to_string())
 }

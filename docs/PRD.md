@@ -399,11 +399,19 @@ V1.30 hardens native dragging:
 - This keeps native dragging inside the original pointer gesture and avoids the "cursor changes but window does not move" failure mode.
 - Desktop corner radius is reduced from `28px` to `22px` so the shell reads more like a rounded rectangle than a capsule.
 
+V1.31 repairs desktop restore paths:
+
+- macOS Dock reopen events now call the same main-window restore path as tray and global shortcut show.
+- Restoring the floating window reapplies show, focus, and always-on-top.
+- The drag zone now prefers a Rust-side `start_window_drag` command, then falls back to the frontend window API.
+- The Tauri capability file explicitly allows `core:window:allow-start-dragging` for the frontend fallback.
+- The drag zone no longer stops the mouse event, so Tauri's built-in `data-tauri-drag-region` handling can still participate.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.
 - Manual drag QA with a real pointer after every native-drag implementation change.
-- Runtime QA from the bundled app for tray toggle, global shortcut, native notifications, and hide-to-tray.
+- Runtime QA from the bundled app for tray toggle, Dock reopen, global shortcut, native notifications, and hide-to-tray.
 
 ## 12. Risks
 

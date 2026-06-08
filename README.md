@@ -92,6 +92,7 @@ npm run test:weather
 - Tauri-only window minimize/close controls
 - Tauri system tray with show/hide toggle and quit menu
 - Desktop close hides the floating window to the tray instead of quitting
+- Dock reopen restores the hidden desktop floating window
 - Live document title and desktop tray tooltip with service progress/status
 - Desktop global shortcut for show/hide: `Command/Windows + Shift + Space`
 - Desktop window width syncs with the compact width setting
@@ -99,7 +100,7 @@ npm run test:weather
 - Desktop window position persistence after moving the floating window
 - Desktop release binary smoke build with `npm run desktop:build`
 - macOS `.app` bundle generation with Tauri icon assets
-- Stable desktop rounded-rectangle frame with a preloaded native top drag zone
+- Stable desktop rounded-rectangle frame with a backend native top drag zone
 
 ## Iteration Reports
 
