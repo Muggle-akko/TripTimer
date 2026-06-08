@@ -88,6 +88,8 @@ import {
 
 const accentSwatches = ["#2f6f5e", "#e85d4f", "#267c8d", "#d59a22", "#6b5b95", "#222222"];
 const dayMinutes = 24 * 60;
+const defaultServiceStart = "09:00";
+const defaultBreakDurationMinutes = 15;
 const maxServiceMinutes = dayMinutes - 1;
 const nodeToneOptions: { label: string; tone: NodeTone; color: string }[] = [
   { label: "薄荷绿", tone: "mint", color: "#7fc7a2" },
@@ -268,7 +270,7 @@ function isClockString(value: string | undefined) {
 }
 
 function normalizeServiceEnd(startsAt: string, endsAt: string) {
-  const safeStartsAt = isClockString(startsAt) ? startsAt : "09:00";
+  const safeStartsAt = isClockString(startsAt) ? startsAt : defaultServiceStart;
   const safeEndsAt = isClockString(endsAt) ? endsAt : formatClock(parseTime(safeStartsAt) + 90);
 
   if (safeStartsAt !== safeEndsAt) {
@@ -295,7 +297,7 @@ function clampNodeTimeToService(value: string, preset: JourneyPreset) {
 }
 
 function serviceDurationMinutes(preset: Pick<JourneyPreset, "startsAt" | "endsAt">) {
-  const startsAt = isClockString(preset.startsAt) ? preset.startsAt : "09:00";
+  const startsAt = isClockString(preset.startsAt) ? preset.startsAt : defaultServiceStart;
   const endsAt = normalizeServiceEnd(startsAt, preset.endsAt);
   const startMinute = parseTime(startsAt);
   const endMinute = parseTime(endsAt);
@@ -2595,6 +2597,31 @@ function EditorPanel({
           ? formatWeatherReportText(weatherReport, true)
           : "等待同步";
 
+  function commitServiceTimeFields() {
+    const startsAt = isClockString(preset.startsAt) ? preset.startsAt : defaultServiceStart;
+    const endsAt = normalizeServiceEnd(startsAt, preset.endsAt);
+
+    if (startsAt !== preset.startsAt || endsAt !== preset.endsAt) {
+      onPatch({ startsAt, endsAt });
+    }
+  }
+
+  function commitBreakTimeFields(item: BreakWindow) {
+    const serviceStart = isClockString(preset.startsAt) ? preset.startsAt : defaultServiceStart;
+    const startsAt = isClockString(item.startsAt) ? item.startsAt : serviceStart;
+    let endsAt = isClockString(item.endsAt)
+      ? item.endsAt
+      : formatClock(parseTime(startsAt) + defaultBreakDurationMinutes);
+
+    if (startsAt === endsAt) {
+      endsAt = formatClock(parseTime(startsAt) + defaultBreakDurationMinutes);
+    }
+
+    if (startsAt !== item.startsAt || endsAt !== item.endsAt) {
+      onUpdateBreak(item.id, { startsAt, endsAt });
+    }
+  }
+
   return (
     <section className="editor-panel" aria-label="Service editor">
       <div className="panel-heading">
@@ -2641,6 +2668,7 @@ function EditorPanel({
                 const startsAt = event.target.value;
                 onPatch({ startsAt, endsAt: normalizeServiceEnd(startsAt, preset.endsAt) });
               }}
+              onBlur={commitServiceTimeFields}
               aria-label="发车"
             />
             <span className="inline-time-suffix">发车</span>
@@ -2652,6 +2680,7 @@ function EditorPanel({
               type="time"
               value={normalizedEndsAt}
               onChange={(event) => onPatch({ endsAt: normalizeServiceEnd(preset.startsAt, event.target.value) })}
+              onBlur={commitServiceTimeFields}
               aria-label={isOvernight ? "抵达次日" : "抵达"}
             />
             <span className="inline-time-suffix">{isOvernight ? "抵达+1" : "抵达"}</span>
@@ -2686,6 +2715,7 @@ function EditorPanel({
                   type="time"
                   value={item.startsAt}
                   onChange={(event) => onUpdateBreak(item.id, { startsAt: event.target.value })}
+                  onBlur={() => commitBreakTimeFields(item)}
                   aria-label="停靠开始"
                 />
                 <span className="inline-time-suffix">起</span>
@@ -2695,6 +2725,7 @@ function EditorPanel({
                   type="time"
                   value={item.endsAt}
                   onChange={(event) => onUpdateBreak(item.id, { endsAt: event.target.value })}
+                  onBlur={() => commitBreakTimeFields(item)}
                   aria-label="停靠结束"
                 />
                 <span className="inline-time-suffix">止</span>

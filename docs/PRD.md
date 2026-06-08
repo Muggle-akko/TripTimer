@@ -663,6 +663,12 @@ V1.70 improves collapsed coordinate clearance:
 - The collapsed route layer sits lower, so the moving coordinate no longer visually presses into the percentage readout.
 - The change keeps the island compact and does not affect expanded, configuration, or time-engine behavior.
 
+V1.71 repairs time fields on blur:
+
+- Service departure/arrival time inputs now repair blank or invalid values when the user leaves the field.
+- Stop time inputs repair blank starts to the service departure time and blank/equal ends to a short 15-minute stop.
+- Live editing remains permissive, so users can clear a field before typing a new time.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.
