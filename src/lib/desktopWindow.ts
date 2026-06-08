@@ -18,9 +18,20 @@ export const desktopHeightBounds = {
   sheet: { min: 560, max: 720, padding: 22 },
 } as const satisfies Record<DesktopHeightState, { max: number; min: number; padding: number }>;
 
+export const desktopWidthBounds = {
+  min: 300,
+  max: 560,
+  step: 10,
+} as const;
+
 function clampDesktopHeight(height: number, state: DesktopHeightState) {
   const bounds = desktopHeightBounds[state];
   return Math.round(Math.min(bounds.max, Math.max(bounds.min, height)));
+}
+
+export function clampDesktopWidth(width: number) {
+  const { max, min, step } = desktopWidthBounds;
+  return Math.min(max, Math.max(min, Math.round(width / step) * step));
 }
 
 export function estimateDesktopHeight(width: number, state: DesktopHeightState) {

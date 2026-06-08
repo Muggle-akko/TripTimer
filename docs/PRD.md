@@ -584,6 +584,12 @@ V1.57 simplifies the narrow current-time readout:
 - Below `360px`, the prefix is hidden so the collapsed island shows `HH:MM` instead of `现在 HH:MM`.
 - Wider collapsed layouts keep the full label, preserving clarity when space allows.
 
+V1.58 aligns desktop width memory:
+
+- Manual desktop resize memory now accepts the same `300px` minimum as the native Tauri window and backup schema.
+- Width clamping lives in the desktop-window utility module and is covered by the desktop-window smoke test.
+- The app still rounds remembered widths to `10px` steps to keep saved sizes tidy.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.

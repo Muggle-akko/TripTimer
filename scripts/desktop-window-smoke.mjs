@@ -23,6 +23,7 @@ vm.runInNewContext(
 );
 
 const {
+  clampDesktopWidth,
   containWindowInWorkArea,
   estimateDesktopHeight,
   hasDesktopPositionChanged,
@@ -39,6 +40,10 @@ assert.equal(estimateDesktopHeight(380, "expanded"), 372);
 assert.equal(estimateDesktopHeight(560, "expanded"), 410);
 assert.equal(estimateDesktopHeight(420, "sheet"), 560);
 assert.equal(estimateDesktopHeight(560, "sheet"), 717);
+
+assert.equal(clampDesktopWidth(294), 300);
+assert.equal(clampDesktopWidth(305), 310);
+assert.equal(clampDesktopWidth(563), 560);
 
 assert.equal(resolveDesktopHeight({ measuredHeight: 76, state: "collapsed", width: 420 }), 90);
 assert.equal(resolveDesktopHeight({ measuredHeight: 404, state: "expanded", width: 420 }), 410);

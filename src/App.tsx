@@ -28,6 +28,7 @@ import { defaultLines, defaultPresets } from "./data/defaultPresets";
 import { createJourneyBackup, parseJourneyBackup } from "./lib/backup";
 import type { JourneyBackup } from "./lib/backup";
 import {
+  clampDesktopWidth,
   containWindowInWorkArea,
   estimateDesktopHeight,
   hasDesktopPositionChanged,
@@ -296,10 +297,6 @@ function serviceDurationMinutes(preset: Pick<JourneyPreset, "startsAt" | "endsAt
   const endMinute = parseTime(endsAt);
   const duration = endMinute > startMinute ? endMinute - startMinute : endMinute + dayMinutes - startMinute;
   return duration === 0 ? maxServiceMinutes : Math.min(maxServiceMinutes, duration);
-}
-
-function clampDesktopWidth(width: number) {
-  return Math.min(560, Math.max(340, Math.round(width / 10) * 10));
 }
 
 function closeFloatingMenus(except?: HTMLDetailsElement) {
