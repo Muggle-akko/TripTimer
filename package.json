@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "test:time": "node scripts/time-engine-smoke.mjs",
     "test:notifications": "node scripts/reminder-notification-smoke.mjs",
+    "test:copy": "node scripts/journey-copy-smoke.mjs",
     "test:storage": "node scripts/storage-keys-smoke.mjs",
     "test:weather": "node scripts/weather-smoke.mjs",
     "test:desktop-window": "node scripts/desktop-window-smoke.mjs",

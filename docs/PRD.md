@@ -644,6 +644,12 @@ V1.67 hardens next-reminder copy:
 - Blank next-reminder labels fall back to `提醒`, such as `提醒 20m`.
 - Notification smoke coverage includes next-reminder formatting for normal, blank-label, and blank-countdown cases.
 
+V1.68 hardens stop/station copy:
+
+- Active-break and next-break status copy now uses a small journey-copy formatter instead of directly concatenating raw stop labels.
+- Blank stop labels fall back to `停靠站`, preventing empty status copy such as `下一站  15:30`.
+- `npm run test:copy` covers active stop, next stop, blank labels, and blank time suffixes.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.

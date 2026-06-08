@@ -42,6 +42,7 @@ import {
   formatReminderNotificationTitle,
   formatReminderToastText,
 } from "./lib/reminderNotifications";
+import { formatActiveBreakText, formatNextBreakText } from "./lib/journeyCopy";
 import {
   createPresetCopy,
   createSnapshot,
@@ -1991,9 +1992,9 @@ function JourneyWidget({
       : snapshot.state === "complete"
         ? `已抵达 · ${nextDepartureText}`
         : snapshot.activeBreak
-          ? `${snapshot.activeBreak.label} 停靠至 ${snapshot.activeBreak.endsAt}`
+          ? formatActiveBreakText(snapshot.activeBreak)
           : snapshot.nextBreak
-            ? `下一站 ${snapshot.nextBreak.label} ${snapshot.nextBreak.startsAt}`
+            ? formatNextBreakText(snapshot.nextBreak)
             : "直达终点";
   const reminderText =
     snapshot.state === "upcoming"
