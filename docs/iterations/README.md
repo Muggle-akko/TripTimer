@@ -49,3 +49,4 @@
 - [V42 节点颜色与卡片删除模式](2026-06-08-v42-node-colors-delete-mode.md)
 - [V43 统一线路节点](2026-06-08-v43-unified-nodes.md)
 - [V44 灵动岛形态与开合动画](2026-06-08-v44-focus-island-motion.md)
+- [V45 桌面岛体自动收缩](2026-06-08-v45-desktop-island-autosize.md)

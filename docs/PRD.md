@@ -445,6 +445,11 @@ V1.36 tightens the Dynamic Island behavior:
 - The island gets a rounded SVG progress outline in addition to the train route.
 - Open and close states use short release/receive CSS animations inspired by `ipfred/focus-island`, without adding new animation dependencies.
 
+V1.37 tightens desktop island sizing:
+
+- The desktop shell starts shorter and allows a lower minimum height so the floating window matches the slimmer collapsed island.
+- Collapsed desktop height now uses a smaller 112-132px band, while expanded and configuration states keep their larger working heights.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.

@@ -400,7 +400,7 @@ export function App() {
           ? Math.round(Math.min(720, Math.max(580, width * 1.28)))
           : isJourneyExpanded
             ? Math.round(Math.min(430, Math.max(390, width * 0.98)))
-            : Math.round(Math.min(172, Math.max(158, width * 0.39)));
+            : Math.round(Math.min(132, Math.max(112, width * 0.27)));
         await getCurrentWindow().setSize(new LogicalSize(width, height));
       } catch {
         setToast("桌面窗口尺寸同步不可用");

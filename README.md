@@ -94,6 +94,7 @@ npm run test:weather
 - Tauri v2 desktop shell scaffold
 - Always-on-top, frameless, resizable desktop window config
 - Transparent macOS floating window config for the island shell
+- Desktop shell auto-shrinks to the slimmer collapsed island height
 - Tauri-only window minimize/close controls
 - Tauri system tray with show/hide toggle and quit menu
 - Desktop close hides the floating window to the tray instead of quitting
