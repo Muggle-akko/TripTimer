@@ -44,3 +44,4 @@
 - [V37 桌面外框与拖动修复](2026-06-08-v37-desktop-frame-drag.md)
 - [V38 原生拖动加固](2026-06-08-v38-native-drag-hardening.md)
 - [V39 Dock 恢复与后端拖动命令](2026-06-08-v39-dock-reopen-and-drag-command.md)
+- [V40 最小化恢复加固](2026-06-08-v40-minimized-restore-hardening.md)

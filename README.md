@@ -93,6 +93,7 @@ npm run test:weather
 - Tauri system tray with show/hide toggle and quit menu
 - Desktop close hides the floating window to the tray instead of quitting
 - Dock reopen restores the hidden desktop floating window
+- Tray, Dock, and shortcut restore also unminimize the desktop window
 - Live document title and desktop tray tooltip with service progress/status
 - Desktop global shortcut for show/hide: `Command/Windows + Shift + Space`
 - Desktop window width syncs with the compact width setting

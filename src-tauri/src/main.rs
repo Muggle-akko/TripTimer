@@ -114,8 +114,9 @@ fn time_journey_shortcut() -> Shortcut {
 fn toggle_main_window<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
     if let Some(window) = app.get_webview_window("main") {
         let is_visible = window.is_visible().unwrap_or(true);
+        let is_minimized = window.is_minimized().unwrap_or(false);
 
-        if is_visible {
+        if is_visible && !is_minimized {
             let _ = window.hide();
         } else {
             show_main_window(app);
@@ -126,6 +127,7 @@ fn toggle_main_window<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
 fn show_main_window<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.show();
+        let _ = window.unminimize();
         let _ = window.set_focus();
         let _ = window.set_always_on_top(true);
     }

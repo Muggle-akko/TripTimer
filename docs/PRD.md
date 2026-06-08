@@ -407,6 +407,12 @@ V1.31 repairs desktop restore paths:
 - The Tauri capability file explicitly allows `core:window:allow-start-dragging` for the frontend fallback.
 - The drag zone no longer stops the mouse event, so Tauri's built-in `data-tauri-drag-region` handling can still participate.
 
+V1.32 hardens minimized-window restore:
+
+- The shared desktop restore path now calls `unminimize()` before focusing the window.
+- Tray toggle treats a minimized window as needing restore, even if the OS still reports it as visible.
+- Dock reopen, tray toggle, and global shortcut now share a more reliable recovery path for hidden and minimized states.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.
