@@ -456,6 +456,12 @@ V1.38 makes desktop sizing content-aware:
 - `ResizeObserver` resyncs height after content changes, while the previous formula remains a fallback when DOM measurement is unavailable.
 - The window skips tiny repeated size writes to avoid resize loops.
 
+V1.39 adds edge-aware desktop positioning:
+
+- After desktop size sync, the app checks the current monitor work area and nudges the floating window back into view when expansion would overflow the screen.
+- The adjustment preserves the user's manual position whenever the window is already fully visible.
+- The desktop capability set now explicitly allows window position changes.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.

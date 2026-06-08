@@ -451,26 +451,45 @@ export function App() {
       }
 
       try {
-        const { getCurrentWindow, LogicalSize } = await import("@tauri-apps/api/window");
+        const { currentMonitor, getCurrentWindow, LogicalSize, PhysicalPosition } = await import("@tauri-apps/api/window");
 
         if (cancelled) {
           return;
         }
 
+        const currentWindow = getCurrentWindow();
         const width = selectedPreset.visual.compactWidth;
         const height = measuredDesktopHeight(width);
         const previousSize = desktopLastSize.current;
 
-        if (
-          previousSize &&
-          Math.abs(previousSize.width - width) < 2 &&
-          Math.abs(previousSize.height - height) < 2
-        ) {
+        if (!previousSize || Math.abs(previousSize.width - width) >= 2 || Math.abs(previousSize.height - height) >= 2) {
+          await currentWindow.setSize(new LogicalSize(width, height));
+          desktopLastSize.current = { width, height };
+        }
+
+        const [monitor, position, scaleFactor] = await Promise.all([
+          currentMonitor(),
+          currentWindow.outerPosition(),
+          currentWindow.scaleFactor(),
+        ]);
+
+        if (!monitor || cancelled) {
           return;
         }
 
-        await getCurrentWindow().setSize(new LogicalSize(width, height));
-        desktopLastSize.current = { width, height };
+        const margin = Math.round(10 * scaleFactor);
+        const windowWidth = Math.round(width * scaleFactor);
+        const windowHeight = Math.round(height * scaleFactor);
+        const workLeft = monitor.workArea.position.x + margin;
+        const workTop = monitor.workArea.position.y + margin;
+        const workRight = monitor.workArea.position.x + monitor.workArea.size.width - windowWidth - margin;
+        const workBottom = monitor.workArea.position.y + monitor.workArea.size.height - windowHeight - margin;
+        const nextX = Math.round(Math.min(Math.max(position.x, workLeft), Math.max(workLeft, workRight)));
+        const nextY = Math.round(Math.min(Math.max(position.y, workTop), Math.max(workTop, workBottom)));
+
+        if (Math.abs(nextX - position.x) >= 2 || Math.abs(nextY - position.y) >= 2) {
+          await currentWindow.setPosition(new PhysicalPosition(nextX, nextY));
+        }
       } catch {
         setToast("桌面窗口尺寸同步不可用");
         window.setTimeout(() => setToast(null), 2500);
