@@ -52,6 +52,20 @@ const firstBatch = collectPendingDueReminders({
 
 assert.equal(JSON.stringify(firstBatch.map((reminder) => reminder.label)), JSON.stringify(["喝水", "站立", "护眼"]));
 assert.equal(formatReminderLabelList(firstBatch), "喝水、站立、护眼");
+assert.equal(
+  formatReminderLabelList([
+    { id: "blank-540", label: " ", dueAtMinute: 540, dueAtLabel: "0m", tone: "mint" },
+    { id: "stand-540", label: "站立", dueAtMinute: 540, dueAtLabel: "0m", tone: "sky" },
+  ]),
+  "提醒、站立"
+);
+assert.equal(
+  formatReminderLabelList([
+    { id: "blank-540", label: " ", dueAtMinute: 540, dueAtLabel: "0m", tone: "mint" },
+  ]),
+  "提醒"
+);
+assert.equal(formatReminderLabelList([]), "提醒");
 assert.equal(sentKeys.size, 3);
 
 const repeatedBatch = collectPendingDueReminders({

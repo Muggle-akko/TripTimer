@@ -614,6 +614,12 @@ V1.62 aligns native minimum height:
 - This prevents manual vertical resizing below the safe collapsed content height.
 - The desktop-window smoke test now guards both native width and height minimums.
 
+V1.63 hardens reminder label copy:
+
+- Reminder label formatting now falls back to `提醒` when a custom node label is blank.
+- Mixed reminder batches keep readable copy such as `提醒、站立`.
+- Notification smoke coverage includes blank labels and empty reminder lists.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.
