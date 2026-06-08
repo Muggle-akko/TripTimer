@@ -590,6 +590,12 @@ V1.58 aligns desktop width memory:
 - Width clamping lives in the desktop-window utility module and is covered by the desktop-window smoke test.
 - The app still rounds remembered widths to `10px` steps to keep saved sizes tidy.
 
+V1.59 makes width bounds a cross-module contract:
+
+- Backup import and local-storage migration now use the desktop-window width bounds instead of separate hard-coded limits.
+- Imported and restored compact widths are rounded to the same `10px` step as manual desktop resize memory.
+- The desktop-window smoke test reads the Tauri config and confirms the native `main` window minimum width matches the runtime width minimum.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.

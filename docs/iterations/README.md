@@ -71,3 +71,4 @@
 - [V65 极窄收起态保护](2026-06-08-v65-narrow-collapsed-guard.md)
 - [V66 极窄当前时间读数](2026-06-08-v66-narrow-time-readout.md)
 - [V67 桌面宽度记忆下限](2026-06-08-v67-desktop-width-memory.md)
+- [V68 宽度边界一致性](2026-06-08-v68-width-bounds-contract.md)

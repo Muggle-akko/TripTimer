@@ -4,6 +4,7 @@ import vm from "node:vm";
 import ts from "typescript";
 
 const source = readFileSync(new URL("../src/lib/desktopWindow.ts", import.meta.url), "utf8");
+const tauriConfig = JSON.parse(readFileSync(new URL("../src-tauri/tauri.conf.json", import.meta.url), "utf8"));
 const { outputText } = ts.transpileModule(source, {
   compilerOptions: {
     module: ts.ModuleKind.CommonJS,
@@ -25,6 +26,7 @@ vm.runInNewContext(
 const {
   clampDesktopWidth,
   containWindowInWorkArea,
+  desktopWidthBounds,
   estimateDesktopHeight,
   hasDesktopPositionChanged,
   resolveDesktopHeight,
@@ -44,6 +46,13 @@ assert.equal(estimateDesktopHeight(560, "sheet"), 717);
 assert.equal(clampDesktopWidth(294), 300);
 assert.equal(clampDesktopWidth(305), 310);
 assert.equal(clampDesktopWidth(563), 560);
+
+const mainWindow = tauriConfig.app.windows.find((window) => window.label === "main");
+assert.ok(mainWindow, "main Tauri window must exist");
+assert.equal(mainWindow.minWidth, desktopWidthBounds.min);
+assert.equal(mainWindow.width, 360);
+assert.ok(mainWindow.width >= desktopWidthBounds.min);
+assert.ok(mainWindow.width <= desktopWidthBounds.max);
 
 assert.equal(resolveDesktopHeight({ measuredHeight: 76, state: "collapsed", width: 420 }), 90);
 assert.equal(resolveDesktopHeight({ measuredHeight: 404, state: "expanded", width: 420 }), 410);

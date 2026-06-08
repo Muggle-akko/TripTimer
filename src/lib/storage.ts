@@ -1,5 +1,6 @@
 import { defaultLines, defaultPresets } from "../data/defaultPresets";
 import { Checkpoint, JourneyLine, JourneyNode, JourneyPreset, NodeTone, ReminderRule } from "../types";
+import { clampDesktopWidth } from "./desktopWindow";
 import { resolveStorageKey } from "./storageKeys";
 import type { WeatherLayer, WeatherReport } from "./weather";
 
@@ -214,14 +215,16 @@ function migrateCompactWidth(preset: JourneyPreset) {
   const migration = legacyDefaultCompactWidths[preset.id];
 
   if (migration?.from.includes(width)) {
-    return migration.to;
+    return clampDesktopWidth(migration.to);
   }
 
   if (Number.isFinite(width)) {
-    return width;
+    return clampDesktopWidth(width);
   }
 
-  return defaultPresets.find((item) => item.id === preset.id)?.visual.compactWidth ?? 360;
+  return clampDesktopWidth(
+    defaultPresets.find((item) => item.id === preset.id)?.visual.compactWidth ?? 360
+  );
 }
 
 function migrateDefaultPresetText(presets: JourneyPreset[]): JourneyPreset[] {

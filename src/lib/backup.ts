@@ -13,6 +13,7 @@ import {
   VisualMode,
   WeatherMode,
 } from "../types";
+import { clampDesktopWidth, desktopWidthBounds } from "./desktopWindow";
 
 export type JourneyBackup = {
   version: 1;
@@ -300,7 +301,9 @@ function sanitizeVisual(value: unknown): VisualConfig {
     weather,
     scenery,
     motion,
-    compactWidth: clampNumber(visual.compactWidth, 300, 560, 360),
+    compactWidth: clampDesktopWidth(
+      clampNumber(visual.compactWidth, desktopWidthBounds.min, desktopWidthBounds.max, 360)
+    ),
   };
 }
 
