@@ -657,6 +657,12 @@ V1.69 adds runtime time-input guards:
 - Invalid stop/checkpoint times are ignored for the current snapshot, while invalid node times fall back into the active service window.
 - `npm run test:time` covers blank service, stop, checkpoint, and node time inputs.
 
+V1.70 improves collapsed coordinate clearance:
+
+- The collapsed progress percentage is slightly smaller, with an extra compact size below `360px`.
+- The collapsed route layer sits lower, so the moving coordinate no longer visually presses into the percentage readout.
+- The change keeps the island compact and does not affect expanded, configuration, or time-engine behavior.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.
