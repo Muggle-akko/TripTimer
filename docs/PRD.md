@@ -509,6 +509,14 @@ V1.46 hardens reminder notification delivery:
 - Multiple reminders due in the same moment are merged into one in-app toast and one desktop notification, such as `喝水、站立、护眼时间`.
 - The de-duplication cache prunes old entries, allowing the same daily service reminder to fire again on the next day.
 
+V1.47 compacts the node editor:
+
+- Node color selection moves next to the node name and uses dot-only popover options, so color names no longer appear as misleading station/reminder labels.
+- Node mode and recurring interval share one row; interval uses an inline `分钟` unit and single nodes keep a muted placeholder for stable alignment.
+- Start and end node times use equal-width inputs with inline `起` and `止` suffixes, matching the interval-unit pattern and avoiding hidden helper labels.
+- The route-node section drops its extra outer frame and relies on each node row's own light rounded surface.
+- Browser layout checks cover 390px and 620px widths with no horizontal overflow or sheet boundary escape.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.

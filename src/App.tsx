@@ -2091,23 +2091,35 @@ function NodeTonePicker({ value = "violet", onChange }: NodeTonePickerProps) {
   const selectedOption = nodeToneOptions.find((option) => option.tone === value) ?? nodeToneOptions[3];
 
   return (
-    <label
+    <details
       className="node-tone-field"
-      aria-label="节点色标"
       style={{ "--node-color": selectedOption.color } as React.CSSProperties}
     >
-      <span>色标</span>
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value as NodeTone)}
+      <summary
+        aria-label={`节点色标 ${selectedOption.label}`}
+        title={selectedOption.label}
       >
+        <span className="node-tone-dot" aria-hidden="true" />
+      </summary>
+      <div className="node-tone-menu" role="listbox" aria-label="节点色标">
         {nodeToneOptions.map((option) => (
-          <option key={option.tone} value={option.tone}>
-            {option.label}
-          </option>
+          <button
+            key={option.tone}
+            type="button"
+            aria-label={option.label}
+            aria-selected={value === option.tone}
+            className="node-tone-option"
+            data-selected={value === option.tone}
+            title={option.label}
+            style={{ "--node-color": option.color } as React.CSSProperties}
+            onClick={(event) => {
+              onChange(option.tone);
+              event.currentTarget.closest("details")?.removeAttribute("open");
+            }}
+          />
         ))}
-      </select>
-    </label>
+      </div>
+    </details>
   );
 }
 
@@ -2413,8 +2425,6 @@ function NodeRow({ node, preset, onChange, onRemove }: NodeRowProps) {
         <span />
       </label>
 
-      <NodeTonePicker value={node.tone} onChange={(tone) => onChange({ tone })} />
-
       <div className="node-name">
         <input
           value={node.label}
@@ -2423,8 +2433,9 @@ function NodeRow({ node, preset, onChange, onRemove }: NodeRowProps) {
         />
       </div>
 
+      <NodeTonePicker value={node.tone} onChange={(tone) => onChange({ tone })} />
+
       <label className="node-mode-field">
-        <span>类型</span>
         <select
           value={node.mode}
           onChange={(event) => {
@@ -2443,42 +2454,47 @@ function NodeRow({ node, preset, onChange, onRemove }: NodeRowProps) {
         </select>
       </label>
 
-      <label className="node-mini-field start">
-        <span>开始</span>
-        <input
-          type="time"
-          value={node.startsAt}
-          onChange={(event) => onChange({ startsAt: event.target.value })}
-          aria-label="节点开始时间"
-        />
-      </label>
-
       {isRecurring ? (
-        <>
+        <label className="node-mini-field interval">
+          <input
+            type="number"
+            min="5"
+            max="240"
+            step="5"
+            value={node.everyMinutes ?? 60}
+            onChange={(event) => onChange({ everyMinutes: Number(event.target.value) })}
+            disabled={!node.enabled}
+            aria-label="节点循环间隔（分钟）"
+          />
+          <span className="node-unit">分钟</span>
+        </label>
+      ) : (
+        <span className="node-mini-field interval muted" aria-hidden="true">-</span>
+      )}
+
+      <div className="node-time-row">
+        <label className="node-mini-field start">
+          <input
+            type="time"
+            value={node.startsAt}
+            onChange={(event) => onChange({ startsAt: event.target.value })}
+            aria-label="节点开始时间"
+          />
+          <span className="node-time-suffix">起</span>
+        </label>
+
+        {isRecurring ? (
           <label className="node-mini-field end">
-            <span>结束</span>
             <input
               type="time"
               value={node.endsAt ?? preset.endsAt}
               onChange={(event) => onChange({ endsAt: event.target.value })}
               aria-label="节点结束时间"
             />
+            <span className="node-time-suffix">止</span>
           </label>
-          <label className="node-mini-field interval">
-            <span>间隔</span>
-            <input
-              type="number"
-              min="5"
-              max="240"
-              step="5"
-              value={node.everyMinutes ?? 60}
-              onChange={(event) => onChange({ everyMinutes: Number(event.target.value) })}
-              disabled={!node.enabled}
-              aria-label="节点间隔"
-            />
-          </label>
-        </>
-      ) : null}
+        ) : null}
+      </div>
 
       <button
         className="node-notify"

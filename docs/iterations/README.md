@@ -60,3 +60,4 @@
 - [V53 展开圆角与循环节点减噪](2026-06-08-v53-smooth-expand-and-route-declutter.md)
 - [V54 同位节点色点簇](2026-06-08-v54-route-marker-clusters.md)
 - [V55 提醒通知合并与去重](2026-06-08-v55-reminder-notification-dedupe.md)
+- [V56 节点编辑器紧凑化](2026-06-08-v56-node-layout-polish.md)
