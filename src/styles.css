@@ -1683,7 +1683,7 @@ button:focus-visible {
 }
 
 .preset-item[data-state="complete"] .preset-state {
-  color: rgba(248, 250, 245, 0.42) !important;
+  color: rgba(248, 250, 245, 0.58) !important;
 }
 
 .empty-state {

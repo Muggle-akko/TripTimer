@@ -1791,6 +1791,7 @@ function PresetPanel({
             const code = serviceCode(preset);
             const presetSnapshot = createSnapshot(preset, now);
             const progressPercent = Math.round(presetSnapshot.effectiveProgress * 100);
+            const cardStateText = formatPresetCardState(preset, presetSnapshot, now);
             const isOvernight = isOvernightService(preset);
             const isPendingDelete = pendingDelete?.type === "preset" && pendingDelete.id === preset.id;
 
@@ -1822,7 +1823,7 @@ function PresetPanel({
                   <small>{preset.description}</small>
                 </span>
                 <span className="preset-time">
-                  <small className="preset-state">{statusText[presetSnapshot.state]} · {progressPercent}%</small>
+                  <small className="preset-state">{cardStateText}</small>
                   <strong>{preset.startsAt}</strong>
                   <small>抵达 {isOvernight ? "次日 " : ""}{preset.endsAt}</small>
                 </span>
@@ -2401,6 +2402,24 @@ function nextDraftServiceCode(presets: JourneyPreset[], vehicle: JourneyPreset["
 
 function servicePrefix(vehicle: JourneyPreset["visual"]["vehicle"]) {
   return vehicle === "spark" ? "C" : vehicle === "dot" ? "D" : "G";
+}
+
+function formatPresetCardState(
+  preset: JourneyPreset,
+  snapshot: ReturnType<typeof createSnapshot>,
+  date: Date
+) {
+  const progressPercent = Math.round(snapshot.effectiveProgress * 100);
+
+  if (snapshot.state === "upcoming") {
+    return formatNextDepartureText(preset, date);
+  }
+
+  if (snapshot.state === "complete") {
+    return `下一班 · ${formatNextDepartureText(preset, date)}`;
+  }
+
+  return `${statusText[snapshot.state]} · ${progressPercent}%`;
 }
 
 function formatNextDepartureText(preset: JourneyPreset, date: Date) {

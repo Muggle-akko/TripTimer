@@ -560,6 +560,12 @@ V1.53 improves idle service copy:
 - Completed services no longer show a redundant `0m` remaining-distance footer.
 - Reminder copy in idle states makes it clear reminders resume with the next departure.
 
+V1.54 extends idle state to the service board:
+
+- Service cards show next-departure copy while upcoming or completed, instead of only showing `100%`.
+- Active and resting service cards keep progress-state copy, preserving the live board feel while a train is running.
+- Completed card status text is slightly brighter because it now carries useful next-service information.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.
