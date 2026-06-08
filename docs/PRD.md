@@ -548,6 +548,12 @@ V1.51 unifies compact menus:
 - Backup operations move behind one `备份` menu in the service panel, reducing the number of always-visible action buttons.
 - Collapsed island progress text is smaller and the route coordinate layer has more breathing room, preventing the vehicle marker from colliding with the percent readout.
 
+V1.52 stabilizes floating menu behavior:
+
+- Compact floating menus are mutually exclusive, so opening one closes the others.
+- Clicking outside a compact menu or pressing `Esc` closes open floating menus.
+- Long-lived disclosures such as `显示与天气` are excluded from this behavior and remain controlled by the user.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.

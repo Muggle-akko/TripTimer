@@ -302,6 +302,14 @@ function clampDesktopWidth(width: number) {
   return Math.min(560, Math.max(340, Math.round(width / 10) * 10));
 }
 
+function closeFloatingMenus(except?: HTMLDetailsElement) {
+  document.querySelectorAll<HTMLDetailsElement>("details[data-floating-menu][open]").forEach((menu) => {
+    if (menu !== except) {
+      menu.removeAttribute("open");
+    }
+  });
+}
+
 export function App() {
   const initialWeatherReport = useMemo(() => loadWeatherReport(), []);
   const [presets, setPresets] = useState<JourneyPreset[]>(() => loadPresets());
@@ -365,6 +373,44 @@ export function App() {
     () => `${selectedPreset.name} · ${serviceSummary}`,
     [selectedPreset.name, serviceSummary]
   );
+
+  useEffect(() => {
+    function handlePointerDown(event: PointerEvent) {
+      if (event.target instanceof Element && event.target.closest("details[data-floating-menu]")) {
+        return;
+      }
+
+      closeFloatingMenus();
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        closeFloatingMenus();
+      }
+    }
+
+    function handleToggle(event: Event) {
+      const target = event.target;
+
+      if (
+        target instanceof HTMLDetailsElement &&
+        target.matches("details[data-floating-menu]") &&
+        target.open
+      ) {
+        closeFloatingMenus(target);
+      }
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("toggle", handleToggle, true);
+
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("toggle", handleToggle, true);
+    };
+  }, []);
 
   useEffect(() => {
     savePresets(presets);
@@ -1828,7 +1874,7 @@ function PresetPanel({
             备份
           </button>
         ) : (
-          <details className="panel-action-menu" data-no-drag>
+          <details className="panel-action-menu" data-floating-menu data-no-drag>
             <summary>
               <Download size={16} />
               备份
@@ -2357,6 +2403,7 @@ function NodeTonePicker({ value = "violet", onChange }: NodeTonePickerProps) {
   return (
     <details
       className="node-tone-field"
+      data-floating-menu
       style={{ "--node-color": selectedOption.color } as React.CSSProperties}
     >
       <summary
@@ -2399,6 +2446,7 @@ function LineFolderPicker({ lines, value, onChange }: LineFolderPickerProps) {
   return (
     <details
       className="line-folder-select"
+      data-floating-menu
       data-no-drag
       style={{ "--line-accent": selectedLine.accent } as React.CSSProperties}
     >
@@ -2784,7 +2832,7 @@ function NodeModePicker({ value, onChange }: NodeModePickerProps) {
   const selectedOption = nodeModeOptions.find((option) => option.value === value) ?? nodeModeOptions[0];
 
   return (
-    <details className="node-mode-picker" data-no-drag>
+    <details className="node-mode-picker" data-floating-menu data-no-drag>
       <summary aria-label="节点类型" title="节点类型">
         <span>{selectedOption.label}</span>
       </summary>
