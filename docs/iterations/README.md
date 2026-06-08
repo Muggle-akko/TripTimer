@@ -1,15 +1,15 @@
-# Iteration Reports
+# 迭代报告
 
-This folder tracks product iteration reports for Time Journey.
+这个目录用于记录 Time Journey 的产品迭代报告。
 
-Each UI-facing commit should include:
+每个影响 UI 或可用性的提交应尽量包含：
 
-- Summary of the product change.
-- Verification performed.
-- Screenshots or visual notes when the change affects the interface.
-- Follow-up candidates for the next iteration.
+- 产品变化概要。
+- 已完成的验证。
+- 界面变化对应的截图或视觉检查说明。
+- 下一轮可以继续推进的候选项。
 
-## Reports
+## 报告
 
 - [V7 New Service Creation](2026-06-08-v7-new-service.md)
 - [V8 Train Lines](2026-06-08-v8-lines.md)
@@ -40,4 +40,5 @@ Each UI-facing commit should include:
 - [V33 Weather Smoke Coverage](2026-06-08-v33-weather-smoke-coverage.md)
 - [V34 Custom Recurring Reminders](2026-06-08-v34-custom-recurring-reminders.md)
 - [V35 Reminder Templates](2026-06-08-v35-reminder-templates.md)
-- [V36 macOS App Bundle](2026-06-08-v36-macos-app-bundle.md)
+- [V36 macOS 应用包](2026-06-08-v36-macos-app-bundle.md)
+- [V37 桌面外框与拖动修复](2026-06-08-v37-desktop-frame-drag.md)

@@ -333,8 +333,8 @@ export function App() {
         const height = activeSheet
           ? Math.round(Math.min(720, Math.max(580, width * 1.28)))
           : isJourneyExpanded
-            ? Math.round(Math.min(560, Math.max(470, width * 1.1)))
-            : Math.round(Math.min(196, Math.max(170, width * 0.43)));
+            ? Math.round(Math.min(430, Math.max(390, width * 0.98)))
+            : Math.round(Math.min(172, Math.max(158, width * 0.39)));
         await getCurrentWindow().setSize(new LogicalSize(width, height));
       } catch {
         setToast("桌面窗口尺寸同步不可用");
@@ -1342,6 +1342,22 @@ function JourneyWidget({
     action();
   }
 
+  async function startDesktopDrag(event: React.MouseEvent<HTMLDivElement>) {
+    if (!isDesktopShell || event.button !== 0) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    try {
+      const { getCurrentWindow } = await import("@tauri-apps/api/window");
+      await getCurrentWindow().startDragging();
+    } catch {
+      // The static browser build has no native drag surface.
+    }
+  }
+
   function handleCoreKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
     if (event.key !== "Enter" && event.key !== " ") {
       return;
@@ -1369,9 +1385,16 @@ function JourneyWidget({
       data-scenery={sceneryMode}
       aria-label="Train service progress"
     >
+      {isDesktopShell ? (
+        <div
+          className="desktop-drag-zone"
+          data-tauri-drag-region
+          aria-hidden="true"
+          onMouseDown={startDesktopDrag}
+        />
+      ) : null}
       <div
         className="train-island-core"
-        data-tauri-drag-region
         role="button"
         tabIndex={0}
         aria-label={expanded ? "收起班次岛" : "展开班次岛"}

@@ -20,6 +20,11 @@ body {
 
 html[data-desktop-shell="true"],
 html[data-desktop-shell="true"] body {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
   background: transparent;
 }
 
@@ -78,8 +83,12 @@ button:focus-visible {
 }
 
 .app[data-desktop-shell="true"] {
+  align-items: stretch;
+  justify-content: stretch;
+  height: 100vh;
   min-height: 100vh;
-  padding: 10px;
+  padding: 0;
+  overflow: hidden;
   background: transparent;
 }
 
@@ -88,6 +97,12 @@ button:focus-visible {
   align-content: start;
   width: min(var(--compact-width), calc(100vw - 24px));
   max-width: 560px;
+}
+
+.app[data-desktop-shell="true"] .phone-shell {
+  width: 100%;
+  max-width: none;
+  height: 100%;
 }
 
 .journey-widget {
@@ -116,6 +131,16 @@ button:focus-visible {
   will-change: border-radius;
 }
 
+.app[data-desktop-shell="true"] .journey-widget {
+  height: 100%;
+  max-height: none;
+  border-radius: 28px;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    inset 0 0 0 1.5px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
 .journey-widget[data-expanded="true"] {
   max-height: 430px;
   border-radius: 30px;
@@ -124,6 +149,37 @@ button:focus-visible {
     0 28px 76px rgba(27, 29, 25, 0.28),
     inset 0 0 0 1px rgba(0, 0, 0, 0.3),
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.app[data-desktop-shell="true"] .journey-widget[data-expanded="true"] {
+  display: flex;
+  flex-direction: column;
+  max-height: none;
+  border-radius: 28px;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    inset 0 0 0 1.5px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.desktop-drag-zone {
+  display: none;
+}
+
+.app[data-desktop-shell="true"] .desktop-drag-zone {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 5;
+  display: block;
+  height: 35px;
+  cursor: grab;
+  -webkit-app-region: drag;
+}
+
+.app[data-desktop-shell="true"] .desktop-drag-zone:active {
+  cursor: grabbing;
 }
 
 .train-island-core,
@@ -161,6 +217,11 @@ button:focus-visible {
 .journey-widget[data-expanded="true"] .train-island-core {
   gap: 10px;
   padding-bottom: 8px;
+}
+
+.app[data-desktop-shell="true"] .journey-widget[data-expanded="true"] .train-island-core {
+  flex: 0 0 auto;
+  padding-bottom: 6px;
 }
 
 .service-topline,
@@ -671,6 +732,39 @@ button:focus-visible {
   padding: 0 14px 14px;
   overflow: hidden;
   animation: panelIn 210ms ease-out 70ms both;
+}
+
+.app[data-desktop-shell="true"] .island-expanded-panel {
+  flex: 1 1 auto;
+  align-content: start;
+  gap: 9px;
+  min-height: 0;
+  padding: 0 14px 12px;
+}
+
+.app[data-desktop-shell="true"] .metric-row {
+  gap: 7px;
+}
+
+.app[data-desktop-shell="true"] .metric-row > div {
+  padding: 9px;
+}
+
+.app[data-desktop-shell="true"] .journey-status {
+  gap: 6px;
+}
+
+.app[data-desktop-shell="true"] .journey-status > div {
+  min-height: 31px;
+}
+
+.app[data-desktop-shell="true"] .widget-actions {
+  gap: 7px;
+}
+
+.app[data-desktop-shell="true"] .widget-actions button {
+  flex-basis: 82px;
+  min-height: 32px;
 }
 
 .journey-widget[data-expanded="true"] .service-mainline h2 {

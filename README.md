@@ -99,6 +99,7 @@ npm run test:weather
 - Desktop window position persistence after moving the floating window
 - Desktop release binary smoke build with `npm run desktop:build`
 - macOS `.app` bundle generation with Tauri icon assets
+- Stable desktop rounded-rectangle frame with a native top drag zone
 
 ## Iteration Reports
 

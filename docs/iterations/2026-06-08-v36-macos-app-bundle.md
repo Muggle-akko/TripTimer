@@ -1,32 +1,32 @@
-# V36 macOS App Bundle
+# V36 macOS 应用包
 
-## Summary
+## 概要
 
-V36 turns the desktop build from a release binary smoke target into a real macOS `.app` bundle. This is a packaging milestone toward a night-long floating-window companion that can be launched and recognized like a normal Mac app.
+V36 把桌面构建从“只有 release 二进制”的 smoke 目标推进到真正的 macOS `.app` 应用包。这是悬浮窗从开发验证走向可交付桌面应用的一步。
 
-## Product / QA Changes
+## 产品 / QA 变化
 
-- Enabled Tauri bundling for the macOS app target.
-- Generated platform icon assets from the project icon, including `icon.icns`.
-- Pointed Tauri bundle metadata at the generated `.icns` asset.
-- Confirmed the build creates `Time Journey.app` under the Tauri release bundle output.
+- 启用 Tauri 的 macOS `.app` 打包目标。
+- 使用项目图标生成平台图标资产，包括 `icon.icns`。
+- 将 Tauri bundle 配置指向生成后的 `.icns` 图标。
+- 确认构建产物会生成 `Time Journey.app`。
 
-## Verification
+## 验证
 
-- Passed: `npm run desktop:build`
-- Produced release binary: `/Users/awu/Documents/tomato/src-tauri/target/release/time-journey`
-- Produced macOS app bundle: `/Users/awu/Documents/tomato/src-tauri/target/release/bundle/macos/Time Journey.app`
-- Launched the app bundle with macOS `open -n`.
-- Computer Use app listing recognized the running app as `Time Journey` with bundle id `com.awu.timejourney`.
-- Visual app-state capture was attempted afterward, but Computer Use returned `Invalid app: Time Journey`, so this version does not include a fresh desktop screenshot.
+- 通过：`npm run desktop:build`
+- 生成 release 二进制：`/Users/awu/Documents/tomato/src-tauri/target/release/time-journey`
+- 生成 macOS 应用包：`/Users/awu/Documents/tomato/src-tauri/target/release/bundle/macos/Time Journey.app`
+- 通过 macOS 启动应用包。
+- Computer Use 应用列表识别到运行中的 `Time Journey`，bundle id 为 `com.awu.timejourney`。
+- 首次尝试用显示名读取窗口时返回 `Invalid app: Time Journey`，后续桌面 QA 应优先使用完整 `.app` 路径或 bundle id。
 
-## Screenshots
+## 截图
 
-No screenshot is attached. Browser screenshot capture has repeatedly timed out in this environment, and the first macOS app-state capture attempt did not resolve the running Tauri app by display name.
+本版本没有附截图。浏览器截图链路在当前环境中多次超时；macOS 应用状态第一次按显示名读取失败，因此报告里只保留命令和运行态证据。
 
-## Follow-Up Candidates
+## 后续候选
 
-- Retry visual QA using the bundle identifier or full bundle path instead of the app display name.
-- Inspect transparent-window rendering from the packaged app, especially the absence of unwanted outer borders.
-- Smoke-test bundled tray toggle, global shortcut, native notification, close-to-tray, and manual resize memory.
-- Add signing/notarization and a DMG target after the floating-window behavior is verified.
+- 用完整 bundle 路径重试桌面视觉 QA。
+- 检查透明窗口是否还有多余外框或白边。
+- 验证打包应用里的托盘显示/隐藏、全局快捷键、原生通知、隐藏到托盘和手动调整尺寸。
+- 悬浮窗行为稳定后再加入签名、公证和 DMG 打包。

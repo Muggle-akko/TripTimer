@@ -385,9 +385,17 @@ V1.28 enables a macOS app bundle:
 - `npm run desktop:build` produces both the release binary and `Time Journey.app`.
 - The bundled app can be launched by macOS and is recognized as `com.awu.timejourney`.
 
+V1.29 repairs the desktop frame and drag affordance:
+
+- Desktop mode removes page padding inside the transparent window, so the island surface fills the native window instead of floating inside a visible white frame.
+- The visible shell uses a stable rounded-rectangle radius and inner stroke instead of a large external shadow.
+- Expanded desktop height is closer to the actual content height, reducing empty black space.
+- A dedicated top drag zone calls Tauri's native `startDragging()` API while the rest of the island remains clickable for expand/collapse.
+
 Remaining desktop work:
 
-- Manual transparent-window visual QA.
+- Manual transparent-window visual QA after each frame or sizing change.
+- Manual drag QA with a real pointer, because Computer Use drag calls are unstable on transparent frameless windows.
 - Runtime QA from the bundled app for tray toggle, global shortcut, native notifications, and hide-to-tray.
 
 ## 12. Risks
