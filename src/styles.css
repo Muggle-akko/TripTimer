@@ -376,8 +376,8 @@ button:focus-visible {
 .journey-widget:not([data-expanded="true"]) .service-mainline strong,
 .train-island-core[aria-expanded="false"] .service-mainline strong,
 .train-island-core[data-expanded="false"] .service-mainline strong {
-  font-size: 14px;
-  line-height: 1;
+  font-size: 13px;
+  line-height: 0.95;
 }
 
 .journey-widget:not([data-expanded="true"]) .service-footline,
@@ -544,8 +544,10 @@ button:focus-visible {
   background: rgba(255, 255, 255, 0.14);
 }
 
-.journey-widget:not([data-expanded="true"]) .route {
-  padding: 5px 0 3px;
+.journey-widget:not([data-expanded="true"]) .route,
+.train-island-core[aria-expanded="false"] .route,
+.train-island-core[data-expanded="false"] .route {
+  padding: 7px 0 3px;
 }
 
 .journey-widget:not([data-expanded="true"]) .route-line {
@@ -946,15 +948,19 @@ button:focus-visible {
   height: 8px;
 }
 
-.journey-widget:not([data-expanded="true"]) .vehicle {
-  top: -4px;
-  width: 11px;
-  height: 11px;
+.journey-widget:not([data-expanded="true"]) .vehicle,
+.train-island-core[aria-expanded="false"] .vehicle,
+.train-island-core[data-expanded="false"] .vehicle {
+  top: -3px;
+  width: 9px;
+  height: 9px;
 }
 
-.journey-widget:not([data-expanded="true"]) .vehicle svg {
-  width: 6px;
-  height: 6px;
+.journey-widget:not([data-expanded="true"]) .vehicle svg,
+.train-island-core[aria-expanded="false"] .vehicle svg,
+.train-island-core[data-expanded="false"] .vehicle svg {
+  width: 5px;
+  height: 5px;
 }
 
 .journey-widget[data-expanded="true"] .vehicle {
@@ -978,8 +984,10 @@ button:focus-visible {
   box-shadow: none;
 }
 
-.journey-widget:not([data-expanded="true"]) .route[data-vehicle="dot"] .vehicle {
-  top: -4px;
+.journey-widget:not([data-expanded="true"]) .route[data-vehicle="dot"] .vehicle,
+.train-island-core[aria-expanded="false"] .route[data-vehicle="dot"] .vehicle,
+.train-island-core[data-expanded="false"] .route[data-vehicle="dot"] .vehicle {
+  top: -3px;
 }
 
 .route[data-vehicle="dot"] .vehicle::before {

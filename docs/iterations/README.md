@@ -67,3 +67,4 @@
 - [V61 浮层菜单行为收口](2026-06-08-v61-floating-menu-behavior.md)
 - [V62 空闲班次文案](2026-06-08-v62-idle-service-copy.md)
 - [V63 班次列表空闲状态](2026-06-08-v63-preset-board-idle-state.md)
+- [V64 收起态线路间距](2026-06-08-v64-collapsed-route-spacing.md)

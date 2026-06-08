@@ -566,6 +566,12 @@ V1.54 extends idle state to the service board:
 - Active and resting service cards keep progress-state copy, preserving the live board feel while a train is running.
 - Completed card status text is slightly brighter because it now carries useful next-service information.
 
+V1.55 polishes collapsed island spacing:
+
+- The collapsed progress percent is slightly smaller, reducing crowding near the right edge.
+- The route layer gains a little more top breathing room and the travel coordinate is smaller, so the coordinate no longer crowds the percent readout.
+- The adjustment is scoped to collapsed mode and leaves expanded controls unchanged.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.
