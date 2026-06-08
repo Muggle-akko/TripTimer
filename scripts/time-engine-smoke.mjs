@@ -95,9 +95,10 @@ assert.equal(customReminderSnapshot.nextReminder?.id, "stretch-565");
 assert.equal(customReminderSnapshot.nextReminder?.label, "伸展");
 assert.equal(customReminderSnapshot.nextReminder?.dueAtLabel, "15m");
 
-const customReminderEvent = customReminderSnapshot.events.find((event) => event.id === "stretch-565");
+const customReminderEvent = customReminderSnapshot.events.find((event) => event.id === "stretch-540");
 assert.equal(customReminderEvent?.type, "node");
-assert.equal(Math.round((customReminderEvent?.position ?? 0) * 1000), 250);
+assert.equal(Math.round((customReminderEvent?.position ?? 0) * 1000), 0);
+assert.equal(customReminderSnapshot.events.filter((event) => event.id.startsWith("stretch-")).length, 1);
 
 const maxDurationPreset = {
   ...overnightPreset,

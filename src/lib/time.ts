@@ -91,8 +91,9 @@ export function createSnapshot(
   const nextBreak = breaks.find((item) => item.startMinute > clampedNow);
   const state = resolveState(nowMinute, startMinute, endMinute, Boolean(activeBreak));
   const events = createTimelineEvents(preset, breaks, startMinute, endMinute);
-  const dueReminders = createDueReminders(events, clampedNow);
-  const nextReminder = createNextReminder(events, clampedNow, endMinute);
+  const reminderEvents = createReminderEvents(preset, startMinute, endMinute);
+  const dueReminders = createDueReminders(reminderEvents, clampedNow);
+  const nextReminder = createNextReminder(reminderEvents, clampedNow, endMinute);
   const vehicleWallMinute = activeBreak
     ? activeBreak.startMinute
     : activeMinuteToWallMinute(elapsedActiveMinutes, startMinute, breaks);
@@ -205,6 +206,21 @@ function createTimelineEvents(
   }));
 
   nodes.forEach((node) => {
+    events.push(createNodeTimelineEvent(node, node.startMinute, startMinute, wallDuration));
+  });
+
+  return events.sort((a, b) => a.position - b.position);
+}
+
+function createReminderEvents(
+  preset: JourneyPreset,
+  startMinute: number,
+  endMinute: number
+): TimelineEvent[] {
+  const wallDuration = Math.max(1, endMinute - startMinute);
+  const events: TimelineEvent[] = [];
+
+  normalizeNodes(preset, startMinute, endMinute).forEach((node) => {
     if (node.mode === "single") {
       events.push(createNodeTimelineEvent(node, node.startMinute, startMinute, wallDuration));
       return;
@@ -217,7 +233,7 @@ function createTimelineEvents(
     }
   });
 
-  return events.sort((a, b) => a.position - b.position);
+  return events.sort((a, b) => (a.minute ?? 0) - (b.minute ?? 0));
 }
 
 function createNodeTimelineEvent(

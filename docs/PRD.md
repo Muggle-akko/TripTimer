@@ -61,7 +61,7 @@ Service editor:
   - Single mode with a start time.
   - Recurring mode with start time, end time, and interval.
   - Per-node notification on/off.
-  - Node type/color.
+  - Node visual color. Reminder names and recommended templates stay separate from color names.
 - Visual mode:
   - Calm, rail, or scenic.
   - Vehicle style.
@@ -99,7 +99,7 @@ Switching services does not mutate departure, arrival, or station times. The app
 
 V1 reminders should be in-app visual reminders first:
 
-- Water and stand are default recurring node suggestions. All reminders appear as small color-coded nodes in the timeline and a soft status highlight when due.
+- Water, stand, and eye-care are default recurring node suggestions. Recurring reminders render only the first visual node on the compact route to keep the line readable, while the internal reminder schedule still repeats through the configured time window.
 - Browser notifications are optional and require explicit permission.
 - The island notification action is a global desktop-notification toggle. A desktop notification fires only when the global toggle is on and the due node's notification switch is also on.
 - Sounds are optional and muted by default.
@@ -426,7 +426,7 @@ V1.34 tightens the compact train metaphor:
 
 - The compact island footline now shows the current clock time, making it explicit that progress is computed from real-world time rather than a manual start button.
 - Reminder and checkpoint names no longer render as inline route labels; the route uses color-coded nodes instead.
-- Checkpoints and reminder rules can choose node colors such as 补水, 站立, 休息, 任务, 重点, and 普通.
+- Checkpoints and reminder rules can choose visual colors such as 薄荷绿, 天空蓝, 琥珀黄, 柔紫, 珊瑚红, and 石墨灰.
 - The service sheet has a card-level delete mode: after tapping `删除`, each route and service card shows a red delete dot, and a second tap on that card confirms deletion.
 - The configuration sheet is denser, removes the floating-width slider, and keeps desktop sheet corners rounded instead of showing an outer right-angle frame.
 
@@ -489,6 +489,13 @@ V1.43 simplifies the service configuration sheet:
 - Quick node templates are limited to `喝水`, `站立`, and `护眼`.
 - Style, scenery, and motion controls are hidden from the sheet because they add noise without matching the desired Apple-like compact product feel.
 - The macOS app sets the floating window to always-on-top and visible on all workspaces, and the main island itself becomes the drag gesture area.
+
+V1.44 declutters recurring route nodes and smooths expansion:
+
+- Timeline rendering and reminder scheduling are separated: recurring nodes draw only their first route marker, while due and next reminders continue to use the full recurring schedule.
+- The desktop shell pre-sizes the floating window before expanding or collapsing the island, reducing the clipped half-open shape during transitions.
+- The island keeps a stable rounded outer radius during expansion; transient square-corner glow/tail layers are disabled.
+- Node color selection uses compact color-name labels, keeping `喝水`, `站立`, and `护眼` as quick node templates rather than color names.
 
 Remaining desktop work:
 

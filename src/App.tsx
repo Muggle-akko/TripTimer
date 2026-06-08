@@ -79,12 +79,12 @@ const accentSwatches = ["#2f6f5e", "#e85d4f", "#267c8d", "#d59a22", "#6b5b95", "
 const dayMinutes = 24 * 60;
 const maxServiceMinutes = dayMinutes - 1;
 const nodeToneOptions: { label: string; tone: NodeTone; color: string }[] = [
-  { label: "喝水", tone: "mint", color: "#7fc7a2" },
-  { label: "站立", tone: "sky", color: "#7eb7d8" },
-  { label: "护眼", tone: "amber", color: "#e5b94f" },
-  { label: "任务", tone: "violet", color: "#b9a4df" },
-  { label: "重点", tone: "rose", color: "#e85d4f" },
-  { label: "普通", tone: "slate", color: "#9ca39a" },
+  { label: "薄荷绿", tone: "mint", color: "#7fc7a2" },
+  { label: "天空蓝", tone: "sky", color: "#7eb7d8" },
+  { label: "琥珀黄", tone: "amber", color: "#e5b94f" },
+  { label: "柔紫", tone: "violet", color: "#b9a4df" },
+  { label: "珊瑚红", tone: "rose", color: "#e85d4f" },
+  { label: "石墨灰", tone: "slate", color: "#9ca39a" },
 ];
 type WeatherSyncStatus = "idle" | "loading" | "ready" | "error";
 
@@ -516,10 +516,10 @@ export function App() {
       }, delay);
     }
 
-    scheduleDesktopSizeSync(160);
+    scheduleDesktopSizeSync(isJourneyExpanded || activeSheet ? 0 : 220);
 
     if ("ResizeObserver" in window) {
-      resizeObserver = new ResizeObserver(() => scheduleDesktopSizeSync(30));
+      resizeObserver = new ResizeObserver(() => scheduleDesktopSizeSync(isJourneyExpanded || activeSheet ? 0 : 30));
       const target = activeSheet
         ? document.querySelector<HTMLElement>(".sheet")
         : document.querySelector<HTMLElement>(".journey-widget");
@@ -1158,6 +1158,39 @@ export function App() {
     }
   }
 
+  function resizeDesktopToEstimatedState(state: DesktopHeightState, delay = 0) {
+    if (!isDesktopShell) {
+      return;
+    }
+
+    window.setTimeout(() => {
+      void (async () => {
+        try {
+          const { getCurrentWindow, LogicalSize } = await import("@tauri-apps/api/window");
+          const currentWindow = getCurrentWindow();
+          const [currentSize, scaleFactor] = await Promise.all([
+            currentWindow.innerSize(),
+            currentWindow.scaleFactor(),
+          ]);
+          const width = Math.round(currentSize.width / scaleFactor);
+          const height = estimateDesktopHeight(width, state);
+
+          await currentWindow.setSize(new LogicalSize(width, height));
+          desktopLastSize.current = { width, height };
+        } catch {
+          // The regular ResizeObserver-driven sync remains the fallback.
+        }
+      })();
+    }, delay);
+  }
+
+  function toggleJourneyExpanded() {
+    const nextValue = !isJourneyExpanded;
+
+    resizeDesktopToEstimatedState(nextValue ? "expanded" : "collapsed", nextValue ? 0 : 260);
+    setJourneyExpanded(nextValue);
+  }
+
   return (
     <main
       className="app"
@@ -1180,7 +1213,7 @@ export function App() {
           isDesktopShell={isDesktopShell}
           notificationsEnabled={notificationsEnabled}
           weatherReport={weatherReport}
-          onToggleExpanded={() => setJourneyExpanded((value) => !value)}
+          onToggleExpanded={toggleJourneyExpanded}
           onOpenPresets={() => setActiveSheet("presets")}
           onOpenSettings={() => setActiveSheet("settings")}
           onRequestNotifications={requestNotifications}
@@ -1988,21 +2021,26 @@ type NodeTonePickerProps = {
 };
 
 function NodeTonePicker({ value = "violet", onChange }: NodeTonePickerProps) {
+  const selectedOption = nodeToneOptions.find((option) => option.tone === value) ?? nodeToneOptions[3];
+
   return (
-    <div className="node-tone-picker" aria-label="节点颜色">
-      {nodeToneOptions.map((option) => (
-        <button
-          className="node-tone-swatch"
-          data-selected={value === option.tone}
-          key={option.tone}
-          type="button"
-          title={option.label}
-          aria-label={`节点颜色 ${option.label}`}
-          onClick={() => onChange(option.tone)}
-          style={{ "--node-color": option.color } as React.CSSProperties}
-        />
-      ))}
-    </div>
+    <label
+      className="node-tone-field"
+      aria-label="节点色标"
+      style={{ "--node-color": selectedOption.color } as React.CSSProperties}
+    >
+      <span>色标</span>
+      <select
+        value={value}
+        onChange={(event) => onChange(event.target.value as NodeTone)}
+      >
+        {nodeToneOptions.map((option) => (
+          <option key={option.tone} value={option.tone}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
 
