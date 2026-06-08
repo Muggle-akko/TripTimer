@@ -467,6 +467,13 @@ V1.40 adds desktop window geometry coverage:
 - Height estimation, measured-height clamping, and work-area containment are extracted into `src/lib/desktopWindow.ts`.
 - `npm run test:desktop-window` covers collapsed/expanded/sheet heights, multi-monitor negative coordinates, overflow nudging, oversized windows, and movement tolerance.
 
+V1.41 repairs the island shell visual model:
+
+- The SVG outline progress layer is removed because it made the top edge read as an uneven frame in the floating window.
+- Expanded mode now uses one rounded glass container for the whole island; the metrics, status rows, and action buttons are internal layers instead of a second framed panel.
+- Desktop widget height returns to natural content measurement instead of `height: 100%`, reducing transparent right-angle window area.
+- The desktop drag hot zone is inset inside the island shape so it no longer feels like a hidden top bar.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.

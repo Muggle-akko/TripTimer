@@ -1715,6 +1715,7 @@ function JourneyWidget({
       ) : null}
       <div
         className="train-island-core"
+        data-expanded={expanded}
         role="button"
         tabIndex={0}
         aria-label={expanded ? "收起班次岛" : "展开班次岛"}
@@ -1722,10 +1723,6 @@ function JourneyWidget({
         onClick={onToggleExpanded}
         onKeyDown={handleCoreKeyDown}
       >
-        <svg className="island-outline-progress" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <rect className="island-outline-track" x="1.4" y="1.4" width="97.2" height="97.2" rx="18" pathLength="1" />
-          <rect className="island-outline-fill" x="1.4" y="1.4" width="97.2" height="97.2" rx="18" pathLength="1" />
-        </svg>
         <div className="service-topline">
           <span className="service-code">{serviceCode(preset)}</span>
           <span className="service-time">

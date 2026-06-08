@@ -53,7 +53,7 @@ npm run test:desktop-window
 
 - Dynamic-Island-like collapsed train service surface
 - Click-to-expand controls for service list, configuration, notifications, and desktop window actions
-- Slimmer pill island with outline progress and release/receive expand animation
+- Slimmer pill island with a unified rounded expanded shell and release/receive expand animation
 - Hidden train-service and settings sheets
 - Train line grouping: services can live inside routes such as `工作线路` and `创作线路`
 - Current line name appears on the compact train island beside the timetable
@@ -115,7 +115,7 @@ npm run test:desktop-window
 - Desktop window position persistence after moving the floating window
 - Desktop release binary smoke build with `npm run desktop:build`
 - macOS `.app` bundle generation with Tauri icon assets
-- Stable desktop rounded-rectangle frame with a backend native top drag zone
+- Stable rounded desktop island with an inset native drag hot zone
 
 ## Iteration Reports
 
