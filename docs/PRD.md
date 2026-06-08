@@ -554,6 +554,12 @@ V1.52 stabilizes floating menu behavior:
 - Clicking outside a compact menu or pressing `Esc` closes open floating menus.
 - Long-lived disclosures such as `显示与天气` are excluded from this behavior and remain controlled by the user.
 
+V1.53 improves idle service copy:
+
+- Upcoming and completed services show the next departure time instead of stale next-reminder text.
+- Completed services no longer show a redundant `0m` remaining-distance footer.
+- Reminder copy in idle states makes it clear reminders resume with the next departure.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.

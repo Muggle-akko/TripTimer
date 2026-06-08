@@ -65,3 +65,4 @@
 - [V59 导入导出与桌面显示偏好](2026-06-08-v59-import-export-desktop-spaces.md)
 - [V60 节点模式与备份菜单](2026-06-08-v60-node-mode-and-backup-menu.md)
 - [V61 浮层菜单行为收口](2026-06-08-v61-floating-menu-behavior.md)
+- [V62 空闲班次文案](2026-06-08-v62-idle-service-copy.md)

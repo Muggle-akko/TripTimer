@@ -1981,14 +1981,29 @@ function JourneyWidget({
   const breakEvents = snapshot.events.filter((event) => event.type === "break");
   const markerEvents = snapshot.events.filter((event) => event.type !== "break");
   const markerClusters = groupRouteMarkers(markerEvents);
-  const nextStopText = snapshot.activeBreak
-    ? `${snapshot.activeBreak.label} 停靠至 ${snapshot.activeBreak.endsAt}`
-    : snapshot.nextBreak
-      ? `下一站 ${snapshot.nextBreak.label} ${snapshot.nextBreak.startsAt}`
-      : "直达终点";
-  const reminderText = snapshot.nextReminder
-    ? `${snapshot.nextReminder.label} ${snapshot.nextReminder.dueAtLabel}`
-    : "暂无提醒";
+  const nextDepartureText = formatNextDepartureText(preset, now);
+  const nextStopText =
+    snapshot.state === "upcoming"
+      ? `待发车 · ${nextDepartureText}`
+      : snapshot.state === "complete"
+        ? `已抵达 · ${nextDepartureText}`
+        : snapshot.activeBreak
+          ? `${snapshot.activeBreak.label} 停靠至 ${snapshot.activeBreak.endsAt}`
+          : snapshot.nextBreak
+            ? `下一站 ${snapshot.nextBreak.label} ${snapshot.nextBreak.startsAt}`
+            : "直达终点";
+  const reminderText =
+    snapshot.state === "upcoming"
+      ? "提醒随发车启动"
+      : snapshot.state === "complete"
+        ? "下一班提醒待启动"
+        : snapshot.nextReminder
+          ? `${snapshot.nextReminder.label} ${snapshot.nextReminder.dueAtLabel}`
+          : "暂无提醒";
+  const footMetaText =
+    snapshot.state === "upcoming" || snapshot.state === "complete"
+      ? ""
+      : formatDuration(snapshot.remainingActiveMinutes);
   const weatherText =
     weatherSetting === "auto"
       ? weatherReport
@@ -2280,10 +2295,12 @@ function JourneyWidget({
 
         <div className="service-footline">
           <span>现在 {currentTimeText} · {nextStopText}</span>
-          <span className="foot-meta">
-            {showWeatherGlyph ? <span className="weather-mini">{weatherIcon(weatherLayer, 13)}</span> : null}
-            {formatDuration(snapshot.remainingActiveMinutes)}
-          </span>
+          {showWeatherGlyph || footMetaText ? (
+            <span className="foot-meta">
+              {showWeatherGlyph ? <span className="weather-mini">{weatherIcon(weatherLayer, 13)}</span> : null}
+              {footMetaText}
+            </span>
+          ) : null}
         </div>
       </div>
 
@@ -2384,6 +2401,17 @@ function nextDraftServiceCode(presets: JourneyPreset[], vehicle: JourneyPreset["
 
 function servicePrefix(vehicle: JourneyPreset["visual"]["vehicle"]) {
   return vehicle === "spark" ? "C" : vehicle === "dot" ? "D" : "G";
+}
+
+function formatNextDepartureText(preset: JourneyPreset, date: Date) {
+  const startMinute = parseTime(preset.startsAt);
+  const currentMinute = date.getHours() * 60 + date.getMinutes();
+  const isToday = currentMinute < startMinute;
+  const minutesToDeparture = isToday
+    ? startMinute - currentMinute
+    : startMinute + dayMinutes - currentMinute;
+
+  return `${isToday ? "今日" : "明日"} ${preset.startsAt} 发车 · ${formatDuration(minutesToDeparture)}`;
 }
 
 function isInteractiveDragTarget(target: EventTarget | null) {
