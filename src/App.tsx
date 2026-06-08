@@ -36,6 +36,10 @@ import {
   type DesktopHeightState,
 } from "./lib/desktopWindow";
 import {
+  collectPendingDueReminders,
+  formatReminderLabelList,
+} from "./lib/reminderNotifications";
+import {
   createPresetCopy,
   createSnapshot,
   formatClock,
@@ -298,7 +302,7 @@ export function App() {
       typeof Notification !== "undefined" &&
       Notification.permission === "granted"
   );
-  const lastNotificationKey = useRef<string>("");
+  const sentReminderNotificationKeys = useRef<Map<string, number>>(new Map());
   const desktopResizeTimer = useRef<number>();
   const desktopResizeFrame = useRef<number>();
   const desktopLastSize = useRef<{ height: number; width: number }>();
@@ -688,27 +692,30 @@ export function App() {
       return;
     }
 
-    snapshot.dueReminders.forEach((reminder) => {
-      const key = `${selectedPreset.id}-${reminder.id}`;
-
-      if (lastNotificationKey.current === key) {
-        return;
-      }
-
-      lastNotificationKey.current = key;
-      const trainCode = serviceCode(selectedPreset);
-      const message = `${trainCode} · ${reminder.label}时间`;
-      setToast(message);
-      window.setTimeout(() => setToast(null), 3200);
-
-      if (notificationsEnabled) {
-        void sendUserNotification(
-          `Time Journey · ${trainCode}`,
-          `${selectedPreset.name} · ${reminder.label}时间`
-        );
-      }
+    const pendingReminders = collectPendingDueReminders({
+      date: now,
+      presetId: selectedPreset.id,
+      reminders: snapshot.dueReminders,
+      sentKeys: sentReminderNotificationKeys.current,
     });
-  }, [notificationsEnabled, selectedPreset, snapshot.dueReminders, snapshot.state]);
+
+    if (pendingReminders.length === 0) {
+      return;
+    }
+
+    const trainCode = serviceCode(selectedPreset);
+    const reminderLabels = formatReminderLabelList(pendingReminders);
+    const message = `${trainCode} · ${reminderLabels}时间`;
+    setToast(message);
+    window.setTimeout(() => setToast(null), 3200);
+
+    if (notificationsEnabled) {
+      void sendUserNotification(
+        `Time Journey · ${trainCode}`,
+        `${selectedPreset.name} · ${reminderLabels}时间`
+      );
+    }
+  }, [notificationsEnabled, now, selectedPreset, snapshot.dueReminders, snapshot.state]);
 
   function updateSelectedPreset(nextPreset: JourneyPreset) {
     setPresets((items) => items.map((item) => (item.id === nextPreset.id ? nextPreset : item)));

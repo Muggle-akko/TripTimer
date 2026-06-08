@@ -503,6 +503,12 @@ V1.45 clusters overlapping route markers:
 - The cluster keeps each node's color visible without reintroducing text labels onto the route.
 - Reminder scheduling and next-reminder calculation remain unchanged; this is a visual readability layer only.
 
+V1.46 hardens reminder notification delivery:
+
+- Reminder notifications are de-duplicated by local date, service id, and reminder id, so the 3-second due window cannot resend the same reminder repeatedly.
+- Multiple reminders due in the same moment are merged into one in-app toast and one desktop notification, such as `喝水、站立、护眼时间`.
+- The de-duplication cache prunes old entries, allowing the same daily service reminder to fire again on the next day.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.

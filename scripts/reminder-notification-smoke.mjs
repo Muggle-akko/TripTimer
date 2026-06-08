@@ -1,0 +1,75 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+import ts from "typescript";
+
+const source = readFileSync(new URL("../src/lib/reminderNotifications.ts", import.meta.url), "utf8");
+const { outputText } = ts.transpileModule(source, {
+  compilerOptions: {
+    module: ts.ModuleKind.CommonJS,
+    target: ts.ScriptTarget.ES2020,
+    verbatimModuleSyntax: false,
+  },
+});
+
+const moduleContext = { exports: {} };
+vm.runInNewContext(
+  outputText,
+  {
+    module: moduleContext,
+    exports: moduleContext.exports,
+  },
+  { filename: "reminderNotifications.js" }
+);
+
+const {
+  collectPendingDueReminders,
+  formatReminderLabelList,
+  localDateKey,
+  reminderNotificationKey,
+} = moduleContext.exports;
+
+const date = new Date(2026, 5, 8, 9, 0, 1);
+const sentKeys = new Map();
+const reminders = [
+  { id: "water-540", label: "喝水", dueAtMinute: 540, dueAtLabel: "0m", tone: "mint" },
+  { id: "stand-540", label: "站立", dueAtMinute: 540, dueAtLabel: "0m", tone: "sky" },
+  { id: "eye-540", label: "护眼", dueAtMinute: 540, dueAtLabel: "0m", tone: "amber" },
+];
+
+assert.equal(localDateKey(date), "2026-06-08");
+assert.equal(
+  reminderNotificationKey({ date, presetId: "workday", reminder: reminders[0] }),
+  "2026-06-08-workday-water-540"
+);
+
+const firstBatch = collectPendingDueReminders({
+  date,
+  presetId: "workday",
+  reminders,
+  sentKeys,
+});
+
+assert.equal(JSON.stringify(firstBatch.map((reminder) => reminder.label)), JSON.stringify(["喝水", "站立", "护眼"]));
+assert.equal(formatReminderLabelList(firstBatch), "喝水、站立、护眼");
+assert.equal(sentKeys.size, 3);
+
+const repeatedBatch = collectPendingDueReminders({
+  date: new Date(2026, 5, 8, 9, 0, 3),
+  presetId: "workday",
+  reminders,
+  sentKeys,
+});
+
+assert.equal(JSON.stringify(repeatedBatch), JSON.stringify([]));
+
+const nextDayBatch = collectPendingDueReminders({
+  date: new Date(2026, 5, 9, 9, 0, 1),
+  presetId: "workday",
+  reminders,
+  sentKeys,
+});
+
+assert.equal(JSON.stringify(nextDayBatch.map((reminder) => reminder.label)), JSON.stringify(["喝水", "站立", "护眼"]));
+
+console.log("reminder notification smoke tests passed");
