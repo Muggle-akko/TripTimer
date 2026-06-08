@@ -50,12 +50,14 @@ npm run test:weather
 - Hidden train-service and settings sheets
 - Train line grouping: services can live inside routes such as `工作线路` and `创作线路`
 - Current line name appears on the compact train island beside the timetable
+- Compact island line color mark for the selected route
+- Current clock time appears in the compact island footline so progress clearly follows real time
 - Route switcher in the service sheet
 - Departure-board styled service list for each route
 - Live state and progress in the departure board
+- Card-level delete mode for train services and routes with a second confirmation on the card
 - New custom route creation with an initial draft service
 - Service movement between routes from the configuration sheet
-- Route deletion with an inline confirmation step
 - JSON export/import for local configuration backup, with import preview before overwrite
 - Workday, Vibe Coding, and Deep Focus service presets
 - New service creation from the service sheet
@@ -69,6 +71,8 @@ npm run test:weather
 - Cross-midnight services such as 22:00-02:00
 - Default `N230 夜行专列` preset with next-day arrival labels
 - Custom route checkpoints with labels and exact times
+- Route nodes render as color-coded markers instead of inline text labels
+- Checkpoints and reminder rules can choose a node color/type
 - Effective progress excluding break time
 - Water and stand reminder intervals with editable display names
 - Custom recurring reminders in addition to the default water/stand suggestions
@@ -83,10 +87,9 @@ npm run test:weather
 - Weather cache reset from the hidden configuration sheet
 - Tiny weather glyph beside remaining time when an ambience layer is active
 - Browser notification permission button
-- Notification test after permission is granted
+- Notification action enables reminder notifications without sending a test notification
 - Reminder notifications include train code and service name
 - Tauri native notifications for the desktop shell, with browser fallback
-- Compact width setting for future floating-window use
 - Tauri v2 desktop shell scaffold
 - Always-on-top, frameless, resizable desktop window config
 - Transparent macOS floating window config for the island shell
@@ -97,8 +100,7 @@ npm run test:weather
 - Tray, Dock, and shortcut restore also unminimize the desktop window
 - Live document title and desktop tray tooltip with service progress/status
 - Desktop global shortcut for show/hide: `Command/Windows + Shift + Space`
-- Desktop window width syncs with the compact width setting
-- Manual desktop window resize writes back to the compact width setting
+- Desktop width is adjusted by native window resizing and remembered per service
 - Desktop window position persistence after moving the floating window
 - Desktop release binary smoke build with `npm run desktop:build`
 - macOS `.app` bundle generation with Tauri icon assets

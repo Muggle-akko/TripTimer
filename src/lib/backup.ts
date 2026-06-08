@@ -4,6 +4,7 @@ import {
   JourneyLine,
   JourneyPreset,
   MotionMode,
+  NodeTone,
   ReminderKind,
   ReminderRule,
   SceneryMode,
@@ -28,6 +29,7 @@ const visualModes: VisualMode[] = ["rail", "orbit", "calm", "scenic"];
 const weatherModes: WeatherMode[] = ["off", "rain", "snow", "fog", "auto"];
 const sceneryModes: SceneryMode[] = ["off", "low", "full"];
 const motionModes: MotionMode[] = ["normal", "quiet"];
+const nodeTones: NodeTone[] = ["mint", "sky", "amber", "violet", "rose", "slate"];
 
 export function createJourneyBackup(
   lines: JourneyLine[],
@@ -151,7 +153,7 @@ function sanitizeBreak(value: unknown) {
   };
 }
 
-function sanitizeCheckpoint(value: unknown) {
+function sanitizeCheckpoint(value: unknown): Checkpoint | null {
   if (!isRecord(value)) {
     return null;
   }
@@ -161,13 +163,14 @@ function sanitizeCheckpoint(value: unknown) {
     label: readString(value.label) ?? "标记",
     at: sanitizeTime(value.at, "12:00"),
     enabled: typeof value.enabled === "boolean" ? value.enabled : true,
+    tone: sanitizeNodeTone(value.tone, "violet"),
   };
 }
 
 function sanitizeReminders(value: unknown): JourneyPreset["reminders"] {
   const source = Array.isArray(value) ? value : [];
   const reminders: ReminderRule[] = source
-    .map((item) => {
+    .map((item): ReminderRule | null => {
       if (!isRecord(item)) {
         return null;
       }
@@ -182,16 +185,17 @@ function sanitizeReminders(value: unknown): JourneyPreset["reminders"] {
         label: readString(item.label) ?? defaultReminderLabel(kind),
         everyMinutes: clampNumber(item.everyMinutes, 0, 240, defaultReminderMinutes(kind)),
         enabled: typeof item.enabled === "boolean" ? item.enabled : true,
+        tone: sanitizeNodeTone(item.tone, defaultReminderTone(kind)),
       };
     })
     .filter((item): item is ReminderRule => Boolean(item));
 
   if (!reminders.some((item) => item.kind === "water")) {
-    reminders.push({ kind: "water", label: "喝水", everyMinutes: 45, enabled: true });
+    reminders.push({ kind: "water", label: "喝水", everyMinutes: 45, enabled: true, tone: "mint" });
   }
 
   if (!reminders.some((item) => item.kind === "stand")) {
-    reminders.push({ kind: "stand", label: "站立", everyMinutes: 90, enabled: true });
+    reminders.push({ kind: "stand", label: "站立", everyMinutes: 90, enabled: true, tone: "sky" });
   }
 
   return reminders;
@@ -203,6 +207,10 @@ function defaultReminderLabel(kind: ReminderKind) {
 
 function defaultReminderMinutes(kind: ReminderKind) {
   return kind === "stand" ? 90 : kind === "custom" ? 60 : 45;
+}
+
+function defaultReminderTone(kind: ReminderKind): NodeTone {
+  return kind === "water" ? "mint" : kind === "stand" ? "sky" : "violet";
 }
 
 function sanitizeVisual(value: unknown): VisualConfig {
@@ -242,6 +250,11 @@ function sanitizeTime(value: unknown, fallback: string) {
 function sanitizeAccent(value: unknown, fallback: string) {
   const text = readString(value);
   return text && /^#[0-9a-f]{6}$/i.test(text) ? text : fallback;
+}
+
+function sanitizeNodeTone(value: unknown, fallback: NodeTone): NodeTone {
+  const text = readString(value);
+  return nodeTones.includes(text as NodeTone) ? (text as NodeTone) : fallback;
 }
 
 function clampNumber(value: unknown, min: number, max: number, fallback: number) {

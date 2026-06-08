@@ -9,6 +9,8 @@ export type BreakWindow = {
 
 export type ReminderKind = "water" | "stand" | "custom";
 
+export type NodeTone = "mint" | "sky" | "amber" | "violet" | "rose" | "slate";
+
 export type JourneyLine = {
   id: string;
   name: string;
@@ -22,6 +24,7 @@ export type ReminderRule = {
   label: string;
   everyMinutes: number;
   enabled: boolean;
+  tone?: NodeTone;
 };
 
 export type Checkpoint = {
@@ -29,6 +32,7 @@ export type Checkpoint = {
   label: string;
   at: string;
   enabled: boolean;
+  tone?: NodeTone;
 };
 
 export type VisualMode = "rail" | "orbit" | "calm" | "scenic";
@@ -74,6 +78,7 @@ export type TimelineEvent = {
   id: string;
   label: string;
   type: "break" | "water" | "stand" | "custom" | "checkpoint";
+  tone?: NodeTone;
   position: number;
   rangeEnd?: number;
 };

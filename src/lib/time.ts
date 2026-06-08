@@ -3,6 +3,7 @@ import {
   Checkpoint,
   JourneyPreset,
   JourneySnapshot,
+  NodeTone,
   ReminderDue,
   ReminderKind,
   ReminderRule,
@@ -18,6 +19,12 @@ type NormalizedBreak = BreakWindow & {
 
 type NormalizedCheckpoint = Checkpoint & {
   minute: number;
+};
+
+const defaultReminderTones: Record<ReminderKind, NodeTone> = {
+  water: "mint",
+  stand: "sky",
+  custom: "violet",
 };
 
 export function parseTime(value: string): number {
@@ -180,6 +187,7 @@ function createTimelineEvents(
     id: item.id,
     label: item.label,
     type: "break",
+    tone: "amber",
     position: clamp((item.startMinute - startMinute) / wallDuration, 0, 1),
     rangeEnd: clamp((item.endMinute - startMinute) / wallDuration, 0, 1),
   }));
@@ -189,6 +197,7 @@ function createTimelineEvents(
       id: item.id,
       label: item.label,
       type: "checkpoint",
+      tone: item.tone ?? "violet",
       position: clamp((item.minute - startMinute) / wallDuration, 0, 1),
     });
   });
@@ -202,6 +211,7 @@ function createTimelineEvents(
           id: `${reminderRuleId(rule)}-${activeMinute}`,
           label: reminderLabel(rule.kind, rule.label),
           type: rule.kind,
+          tone: rule.tone ?? defaultReminderTones[rule.kind],
           position: clamp((wallMinute - startMinute) / wallDuration, 0, 1),
         });
       }

@@ -57,9 +57,17 @@ import {
   saveSelectedPresetId,
   saveWeatherReport,
 } from "./lib/storage";
-import { BreakWindow, Checkpoint, JourneyLine, JourneyPreset, VisualConfig, WeatherMode } from "./types";
+import { BreakWindow, Checkpoint, JourneyLine, JourneyPreset, NodeTone, VisualConfig, WeatherMode } from "./types";
 
 const accentSwatches = ["#2f6f5e", "#e85d4f", "#267c8d", "#d59a22", "#6b5b95", "#222222"];
+const nodeToneOptions: { label: string; tone: NodeTone; color: string }[] = [
+  { label: "补水", tone: "mint", color: "#7fc7a2" },
+  { label: "站立", tone: "sky", color: "#7eb7d8" },
+  { label: "休息", tone: "amber", color: "#e5b94f" },
+  { label: "任务", tone: "violet", color: "#b9a4df" },
+  { label: "重点", tone: "rose", color: "#e85d4f" },
+  { label: "普通", tone: "slate", color: "#9ca39a" },
+];
 type WeatherSyncStatus = "idle" | "loading" | "ready" | "error";
 
 const statusText = {
@@ -153,6 +161,10 @@ function weatherIcon(layer: ResolvedWeatherLayer | WeatherMode, size = 16) {
   }
 
   return <CloudOff size={size} />;
+}
+
+function nodeToneColor(tone?: NodeTone) {
+  return nodeToneOptions.find((option) => option.tone === tone)?.color ?? nodeToneOptions[3].color;
 }
 
 function clampDesktopWidth(width: number) {
@@ -434,7 +446,7 @@ export function App() {
                 )
               );
             } catch {
-              // Manual resize memory is an enhancement; slider-based width control remains available.
+              // Manual resize memory is an enhancement; the shell can still run without it.
             }
           }, 260);
         });
@@ -587,6 +599,7 @@ export function App() {
           label: "新标记",
           at: formatClock(parseTime(selectedPreset.startsAt) + 45),
           enabled: true,
+          tone: "violet",
         },
       ],
     });
@@ -616,12 +629,16 @@ export function App() {
           label: template?.label ?? "新提醒",
           everyMinutes: template?.everyMinutes ?? 60,
           enabled: true,
+          tone: "violet",
         },
       ],
     });
   }
 
-  function updateReminder(id: string, patch: { label?: string; everyMinutes?: number; enabled?: boolean }) {
+  function updateReminder(
+    id: string,
+    patch: { label?: string; everyMinutes?: number; enabled?: boolean; tone?: NodeTone }
+  ) {
     patchSelectedPreset({
       reminders: selectedPreset.reminders.map((item) =>
         reminderRuleId(item) === id ? { ...item, ...patch } : item
@@ -656,8 +673,8 @@ export function App() {
       breaks: [],
       checkpoints: [],
       reminders: [
-        { kind: "water", label: "喝水", everyMinutes: 45, enabled: true },
-        { kind: "stand", label: "站立", everyMinutes: 90, enabled: true },
+        { kind: "water", label: "喝水", everyMinutes: 45, enabled: true, tone: "mint" },
+        { kind: "stand", label: "站立", everyMinutes: 90, enabled: true, tone: "sky" },
       ],
       visual: {
         ...visual,
@@ -699,44 +716,58 @@ export function App() {
     setActiveSheet("settings");
   }
 
-  function deletePreset() {
+  function deletePreset(id = selectedPreset.id) {
     if (presets.length <= 1) {
       setToast("至少保留一个班次");
       window.setTimeout(() => setToast(null), 2500);
       return;
     }
 
-    const nextPresets = presets.filter((item) => item.id !== selectedPreset.id);
+    const deletedPreset = presets.find((item) => item.id === id);
+    const nextPresets = presets.filter((item) => item.id !== id);
     const nextPreset =
-      nextPresets.find((item) => item.lineId === selectedPreset.lineId) ?? nextPresets[0];
+      nextPresets.find((item) => item.lineId === (deletedPreset?.lineId ?? selectedPreset.lineId)) ??
+      nextPresets[0];
 
     setPresets(nextPresets);
-    setSelectedId(nextPreset.id);
-    setSelectedLineId(nextPreset.lineId);
+
+    if (id === selectedPreset.id) {
+      setSelectedId(nextPreset.id);
+      setSelectedLineId(nextPreset.lineId);
+    }
   }
 
-  function deleteSelectedLine() {
+  function deleteLine(id = selectedLine.id) {
     if (lines.length <= 1) {
       setToast("至少保留一条线路");
       window.setTimeout(() => setToast(null), 2500);
       return;
     }
 
-    const nextLines = lines.filter((line) => line.id !== selectedLine.id);
-    const fallbackLine = nextLines[0];
-    let nextPresets = presets.filter((preset) => preset.lineId !== selectedLine.id);
+    const nextLines = lines.filter((line) => line.id !== id);
+    const fallbackLine = nextLines.find((line) => line.id === selectedLine.id) ?? nextLines[0];
+    let nextPresets = presets.filter((preset) => preset.lineId !== id);
 
     if (nextPresets.length === 0) {
-      nextPresets = [createDraftPreset(fallbackLine.id, selectedPreset.visual)];
+      nextPresets = [
+        createDraftPreset(fallbackLine.id, {
+          ...selectedPreset.visual,
+          accent: fallbackLine.accent,
+        }),
+      ];
     }
-
-    const nextPreset =
-      nextPresets.find((preset) => preset.lineId === fallbackLine.id) ?? nextPresets[0];
 
     setLines(nextLines);
     setPresets(nextPresets);
-    setSelectedLineId(nextPreset.lineId);
-    setSelectedId(nextPreset.id);
+
+    if (id === selectedLine.id || !nextPresets.some((preset) => preset.id === selectedPreset.id)) {
+      const nextPreset =
+        nextPresets.find((preset) => preset.lineId === fallbackLine.id) ?? nextPresets[0];
+
+      setSelectedLineId(nextPreset.lineId);
+      setSelectedId(nextPreset.id);
+    }
+
     setNow(new Date());
   }
 
@@ -834,17 +865,14 @@ export function App() {
     return false;
   }
 
-  async function requestDesktopNotifications(title: string, grantedBody: string, testBody: string) {
+  async function requestDesktopNotifications() {
     try {
-      const { isPermissionGranted, requestPermission, sendNotification } = await import(
-        "@tauri-apps/plugin-notification"
-      );
+      const { isPermissionGranted, requestPermission } = await import("@tauri-apps/plugin-notification");
       const alreadyGranted = await isPermissionGranted();
 
       if (alreadyGranted) {
         setNotificationsEnabled(true);
-        sendNotification({ title, body: testBody });
-        setToast("测试通知已发送");
+        setToast("通知已开启，到站提醒会自动发送");
         window.setTimeout(() => setToast(null), 2500);
         return true;
       }
@@ -852,11 +880,7 @@ export function App() {
       const result = await requestPermission();
       const granted = result === "granted";
       setNotificationsEnabled(granted);
-      setToast(granted ? "桌面通知已开启" : "通知未开启");
-
-      if (granted) {
-        sendNotification({ title, body: grantedBody });
-      }
+      setToast(granted ? "桌面通知已开启，到站提醒会自动发送" : "通知未开启");
 
       window.setTimeout(() => setToast(null), 2500);
       return true;
@@ -866,12 +890,8 @@ export function App() {
   }
 
   async function requestNotifications() {
-    const title = `Time Journey · ${serviceCode(selectedPreset)}`;
-    const grantedBody = `${selectedPreset.name} · 通知已连接`;
-    const testBody = `${selectedPreset.name} · 测试通知已连接`;
-
     if (isDesktopShell) {
-      const handledByDesktop = await requestDesktopNotifications(title, grantedBody, testBody);
+      const handledByDesktop = await requestDesktopNotifications();
 
       if (handledByDesktop) {
         return;
@@ -886,19 +906,14 @@ export function App() {
 
     if (Notification.permission === "granted") {
       setNotificationsEnabled(true);
-      new Notification(title, { body: testBody });
-      setToast("测试通知已发送");
+      setToast("通知已开启，到站提醒会自动发送");
       window.setTimeout(() => setToast(null), 2500);
       return;
     }
 
     const result = await Notification.requestPermission();
     setNotificationsEnabled(result === "granted");
-    setToast(result === "granted" ? "通知已开启" : "通知未开启");
-
-    if (result === "granted") {
-      new Notification(title, { body: grantedBody });
-    }
+    setToast(result === "granted" ? "通知已开启，到站提醒会自动发送" : "通知未开启");
 
     window.setTimeout(() => setToast(null), 2500);
   }
@@ -935,6 +950,7 @@ export function App() {
       <section className="phone-shell" aria-label="Time Journey app">
         <JourneyWidget
           line={selectedLine}
+          now={now}
           preset={selectedPreset}
           snapshot={snapshot}
           expanded={isJourneyExpanded}
@@ -978,7 +994,7 @@ export function App() {
           onCreateLine={createLine}
           onDuplicate={duplicatePreset}
           onDelete={deletePreset}
-          onDeleteLine={deleteSelectedLine}
+          onDeleteLine={deleteLine}
           onCancelImport={cancelImportConfig}
           onChooseImportFile={chooseImportFile}
           onConfirmImport={confirmImportConfig}
@@ -1077,8 +1093,8 @@ type PresetPanelProps = {
   onCreate: () => void;
   onCreateLine: () => void;
   onDuplicate: () => void;
-  onDelete: () => void;
-  onDeleteLine: () => void;
+  onDelete: (id: string) => void;
+  onDeleteLine: (id: string) => void;
   onCancelImport: () => void;
   onChooseImportFile: () => void;
   onConfirmImport: () => void;
@@ -1109,29 +1125,69 @@ function PresetPanel({
   onRequestImport,
   onReset,
 }: PresetPanelProps) {
-  const [confirmLineDelete, setConfirmLineDelete] = useState(false);
+  const [deleteMode, setDeleteMode] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<{ type: "line" | "preset"; id: string } | null>(null);
   const selectedLine = lines.find((line) => line.id === selectedLineId) ?? lines[0] ?? defaultLines[0];
   const linePresets = presets.filter((preset) => preset.lineId === selectedLine.id);
 
   useEffect(() => {
-    setConfirmLineDelete(false);
+    setPendingDelete(null);
   }, [selectedLine.id]);
+
+  function toggleDeleteMode() {
+    setDeleteMode((value) => !value);
+    setPendingDelete(null);
+  }
+
+  function handleSelectKey(event: React.KeyboardEvent<HTMLElement>, action: () => void) {
+    if (event.key !== "Enter" && event.key !== " ") {
+      return;
+    }
+
+    event.preventDefault();
+    action();
+  }
+
+  function requestCardDelete(
+    event: React.MouseEvent<HTMLButtonElement>,
+    type: "line" | "preset",
+    id: string
+  ) {
+    event.stopPropagation();
+
+    if (pendingDelete?.type === type && pendingDelete.id === id) {
+      if (type === "line") {
+        onDeleteLine(id);
+      } else {
+        onDelete(id);
+      }
+
+      setPendingDelete(null);
+      setDeleteMode(false);
+      return;
+    }
+
+    setPendingDelete({ type, id });
+  }
 
   return (
     <section className="preset-panel" aria-label="Presets">
       <div className="line-switcher" role="tablist" aria-label="线路">
         {lines.map((line) => {
           const count = presets.filter((preset) => preset.lineId === line.id).length;
+          const isPendingDelete = pendingDelete?.type === "line" && pendingDelete.id === line.id;
 
           return (
-            <button
+            <div
               className="line-tab"
               data-selected={line.id === selectedLine.id}
+              data-delete-mode={deleteMode}
               key={line.id}
-              type="button"
               role="tab"
+              tabIndex={0}
               aria-selected={line.id === selectedLine.id}
               onClick={() => onSelectLine(line.id)}
+              onKeyDown={(event) => handleSelectKey(event, () => onSelectLine(line.id))}
               style={{ "--line-accent": line.accent } as React.CSSProperties}
             >
               <span className="line-tab-mark" />
@@ -1139,7 +1195,19 @@ function PresetPanel({
                 <strong>{line.name}</strong>
                 <small>{count} 班</small>
               </span>
-            </button>
+              {deleteMode ? (
+                <button
+                  className="card-delete-dot"
+                  data-confirm={isPendingDelete}
+                  type="button"
+                  aria-label={isPendingDelete ? `确认删除线路 ${line.name}` : `准备删除线路 ${line.name}`}
+                  title={isPendingDelete ? "再次点击确认删除" : "删除线路"}
+                  onClick={(event) => requestCardDelete(event, "line", line.id)}
+                >
+                  {isPendingDelete ? "确认" : <Trash2 size={12} />}
+                </button>
+              ) : null}
+            </div>
           );
         })}
       </div>
@@ -1159,15 +1227,19 @@ function PresetPanel({
             const presetSnapshot = createSnapshot(preset, now);
             const progressPercent = Math.round(presetSnapshot.effectiveProgress * 100);
             const isOvernight = isOvernightService(preset);
+            const isPendingDelete = pendingDelete?.type === "preset" && pendingDelete.id === preset.id;
 
             return (
-              <button
+              <div
                 className="preset-item"
                 data-state={presetSnapshot.state}
                 data-selected={preset.id === selectedId}
+                data-delete-mode={deleteMode}
                 key={preset.id}
-                type="button"
+                role="button"
+                tabIndex={0}
                 onClick={() => onSelect(preset.id)}
+                onKeyDown={(event) => handleSelectKey(event, () => onSelect(preset.id))}
                 style={{ "--accent": preset.visual.accent } as React.CSSProperties}
               >
                 <span className="preset-code">{code}</span>
@@ -1180,7 +1252,19 @@ function PresetPanel({
                   <strong>{preset.startsAt}</strong>
                   <small>抵达 {isOvernight ? "次日 " : ""}{preset.endsAt}</small>
                 </span>
-              </button>
+                {deleteMode ? (
+                  <button
+                    className="card-delete-dot"
+                    data-confirm={isPendingDelete}
+                    type="button"
+                    aria-label={isPendingDelete ? `确认删除班次 ${preset.name}` : `准备删除班次 ${preset.name}`}
+                    title={isPendingDelete ? "再次点击确认删除" : "删除班次"}
+                    onClick={(event) => requestCardDelete(event, "preset", preset.id)}
+                  >
+                    {isPendingDelete ? "确认" : <Trash2 size={12} />}
+                  </button>
+                ) : null}
+              </div>
             );
           })}
           {linePresets.length === 0 ? (
@@ -1205,13 +1289,9 @@ function PresetPanel({
           <Copy size={16} />
           复制
         </button>
-        <button type="button" onClick={onDelete}>
+        <button type="button" data-active={deleteMode} onClick={toggleDeleteMode}>
           <Trash2 size={16} />
-          删班次
-        </button>
-        <button type="button" onClick={() => setConfirmLineDelete(true)}>
-          <Trash2 size={16} />
-          删线路
+          {deleteMode ? "退出删除" : "删除"}
         </button>
         <button type="button" onClick={onExport}>
           <Download size={16} />
@@ -1226,30 +1306,6 @@ function PresetPanel({
           恢复默认
         </button>
       </div>
-
-      {confirmLineDelete ? (
-        <div className="danger-confirm">
-          <div>
-            <strong>删除 {selectedLine.name}？</strong>
-            <span>会移除这条线路里的 {linePresets.length} 个班次。</span>
-          </div>
-          <div>
-            <button type="button" onClick={() => setConfirmLineDelete(false)}>
-              取消
-            </button>
-            <button
-              type="button"
-              className="danger-button"
-              onClick={() => {
-                onDeleteLine();
-                setConfirmLineDelete(false);
-              }}
-            >
-              确认删除
-            </button>
-          </div>
-        </div>
-      ) : null}
 
       {isImportPanelOpen ? (
         <div className="backup-panel">
@@ -1284,6 +1340,7 @@ function PresetPanel({
 
 type JourneyWidgetProps = {
   line: JourneyLine;
+  now: Date;
   preset: JourneyPreset;
   snapshot: ReturnType<typeof createSnapshot>;
   expanded: boolean;
@@ -1299,6 +1356,7 @@ type JourneyWidgetProps = {
 
 function JourneyWidget({
   line,
+  now,
   preset,
   snapshot,
   expanded,
@@ -1322,12 +1380,6 @@ function JourneyWidget({
   const progressPercent = Math.round(snapshot.effectiveProgress * 100);
   const breakEvents = snapshot.events.filter((event) => event.type === "break");
   const markerEvents = snapshot.events.filter((event) => event.type !== "break");
-  const nextReminderEventId = snapshot.nextReminder
-    ? `${snapshot.nextReminder.id}-${snapshot.nextReminder.dueAtActiveMinute}`
-    : "";
-  const timelineLabels = snapshot.events
-    .filter((event) => event.type === "break" || event.type === "checkpoint" || event.id === nextReminderEventId)
-    .slice(0, 5);
   const nextStopText = snapshot.activeBreak
     ? `${snapshot.activeBreak.label} 停靠至 ${snapshot.activeBreak.endsAt}`
     : snapshot.nextBreak
@@ -1343,6 +1395,7 @@ function JourneyWidget({
         : "本地天气待同步"
       : formatManualWeatherText(weatherLayer);
   const showWeatherGlyph = Boolean(weatherText) && weatherLayer !== "off";
+  const currentTimeText = formatClock(now.getHours() * 60 + now.getMinutes());
   const desktopDragWindowRef = useRef<DesktopDragWindow | null>(null);
   const desktopDragCommandRef = useRef<DesktopDragCommand | null>(null);
 
@@ -1418,6 +1471,7 @@ function JourneyWidget({
       style={
         {
           "--accent": preset.visual.accent,
+          "--line-accent": line.accent,
           "--compact-width": `${preset.visual.compactWidth}px`,
           "--vehicle-x": `${snapshot.vehiclePosition * 100}%`,
         } as React.CSSProperties
@@ -1449,10 +1503,12 @@ function JourneyWidget({
         <div className="service-topline">
           <span className="service-code">{serviceCode(preset)}</span>
           <span className="service-time">
-            {line.name} ·{" "}
-            {isOvernight ? "夜行 · " : ""}
-            {preset.startsAt} - {preset.endsAt}
-            {isOvernight ? " +1" : ""}
+            <span className="service-line-mark" aria-hidden="true" />
+            <span className="service-time-label">
+              {line.name} · {isOvernight ? "夜行 · " : ""}
+              {preset.startsAt} - {preset.endsAt}
+              {isOvernight ? " +1" : ""}
+            </span>
           </span>
           <span className="status-chip" data-state={snapshot.state}>
             {statusText[snapshot.state]}
@@ -1507,9 +1563,14 @@ function JourneyWidget({
             {markerEvents.map((event) => (
               <span
                 className={`event-tick ${event.type}`}
+                data-tone={event.tone}
                 key={event.id}
                 aria-hidden="true"
-                style={{ left: `${event.position * 100}%` }}
+                title={event.label}
+                style={{
+                  left: `${event.position * 100}%`,
+                  "--node-color": nodeToneColor(event.tone),
+                } as React.CSSProperties}
               />
             ))}
             {breakEvents.map((event) => (
@@ -1519,17 +1580,6 @@ function JourneyWidget({
                 aria-hidden="true"
                 style={{ left: `${event.position * 100}%` }}
               />
-            ))}
-            {timelineLabels.map((event) => (
-              <span
-                className={`event-label ${event.type}`}
-                key={`${event.id}-label`}
-                style={{
-                  left: `${((event.rangeEnd ?? event.position) + event.position) * 50}%`,
-                }}
-              >
-                {event.label}
-              </span>
             ))}
             <span className="station start" />
             <span className="station end" />
@@ -1541,7 +1591,7 @@ function JourneyWidget({
         </div>
 
         <div className="service-footline">
-          <span>{nextStopText}</span>
+          <span>现在 {currentTimeText} · {nextStopText}</span>
           <span className="foot-meta">
             {showWeatherGlyph ? <span className="weather-mini">{weatherIcon(weatherLayer, 13)}</span> : null}
             {formatDuration(snapshot.remainingActiveMinutes)}
@@ -1590,7 +1640,7 @@ function JourneyWidget({
             </button>
             <button type="button" onClick={(event) => runAction(event, onRequestNotifications)}>
               {notificationsEnabled ? <Bell size={17} /> : <BellOff size={17} />}
-              通知
+              {notificationsEnabled ? "通知已开" : "开通知"}
             </button>
             {isDesktopShell ? (
               <>
@@ -1643,6 +1693,30 @@ function servicePrefix(vehicle: JourneyPreset["visual"]["vehicle"]) {
   return vehicle === "spark" ? "C" : vehicle === "dot" ? "D" : "G";
 }
 
+type NodeTonePickerProps = {
+  value?: NodeTone;
+  onChange: (tone: NodeTone) => void;
+};
+
+function NodeTonePicker({ value = "violet", onChange }: NodeTonePickerProps) {
+  return (
+    <div className="node-tone-picker" aria-label="节点颜色">
+      {nodeToneOptions.map((option) => (
+        <button
+          className="node-tone-swatch"
+          data-selected={value === option.tone}
+          key={option.tone}
+          type="button"
+          title={option.label}
+          aria-label={`节点颜色 ${option.label}`}
+          onClick={() => onChange(option.tone)}
+          style={{ "--node-color": option.color } as React.CSSProperties}
+        />
+      ))}
+    </div>
+  );
+}
+
 type EditorPanelProps = {
   lines: JourneyLine[];
   selectedLine: JourneyLine;
@@ -1664,7 +1738,7 @@ type EditorPanelProps = {
   onAddReminder: (template?: ReminderTemplate) => void;
   onUpdateReminder: (
     id: string,
-    patch: { label?: string; everyMinutes?: number; enabled?: boolean }
+    patch: { label?: string; everyMinutes?: number; enabled?: boolean; tone?: NodeTone }
   ) => void;
   onRemoveReminder: (id: string) => void;
 };
@@ -1850,6 +1924,10 @@ function EditorPanel({
                 />
                 <span />
               </label>
+              <NodeTonePicker
+                value={item.tone}
+                onChange={(tone) => onUpdateCheckpoint(item.id, { tone })}
+              />
               <input
                 value={item.label}
                 onChange={(event) => onUpdateCheckpoint(item.id, { label: event.target.value })}
@@ -1888,6 +1966,7 @@ function EditorPanel({
           label={waterRule?.label ?? "喝水"}
           enabled={waterRule?.enabled ?? false}
           everyMinutes={waterRule?.everyMinutes ?? 0}
+          tone={waterRule?.tone ?? "mint"}
           onChange={(patch) => onUpdateReminder("water", patch)}
         />
         <ReminderRow
@@ -1895,6 +1974,7 @@ function EditorPanel({
           label={standRule?.label ?? "站立"}
           enabled={standRule?.enabled ?? false}
           everyMinutes={standRule?.everyMinutes ?? 0}
+          tone={standRule?.tone ?? "sky"}
           onChange={(patch) => onUpdateReminder("stand", patch)}
         />
         {customReminderRules.map((rule) => {
@@ -1907,6 +1987,7 @@ function EditorPanel({
               label={rule.label}
               enabled={rule.enabled}
               everyMinutes={rule.everyMinutes}
+              tone={rule.tone ?? "violet"}
               onChange={(patch) => onUpdateReminder(id, patch)}
               onRemove={() => onRemoveReminder(id)}
             />
@@ -2051,18 +2132,6 @@ function EditorPanel({
             ))}
           </div>
         </div>
-
-        <label className="field">
-          <span>浮窗宽度 · {preset.visual.compactWidth}px</span>
-          <input
-            type="range"
-            min="340"
-            max="560"
-            step="10"
-            value={preset.visual.compactWidth}
-            onChange={(event) => onPatchVisual({ compactWidth: Number(event.target.value) })}
-          />
-        </label>
       </section>
     </section>
   );
@@ -2073,11 +2142,12 @@ type ReminderRowProps = {
   label: string;
   enabled: boolean;
   everyMinutes: number;
-  onChange: (patch: { label?: string; everyMinutes?: number; enabled?: boolean }) => void;
+  tone: NodeTone;
+  onChange: (patch: { label?: string; everyMinutes?: number; enabled?: boolean; tone?: NodeTone }) => void;
   onRemove?: () => void;
 };
 
-function ReminderRow({ icon, label, enabled, everyMinutes, onChange, onRemove }: ReminderRowProps) {
+function ReminderRow({ icon, label, enabled, everyMinutes, tone, onChange, onRemove }: ReminderRowProps) {
   return (
     <div className="reminder-row" data-removable={Boolean(onRemove)}>
       <label className="toggle">
@@ -2096,6 +2166,7 @@ function ReminderRow({ icon, label, enabled, everyMinutes, onChange, onRemove }:
           aria-label={`${label}名称`}
         />
       </div>
+      <NodeTonePicker value={tone} onChange={(nextTone) => onChange({ tone: nextTone })} />
       <input
         type="number"
         min="5"

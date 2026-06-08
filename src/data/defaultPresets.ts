@@ -27,11 +27,11 @@ export const defaultPresets: JourneyPreset[] = [
       { id: "lunch", label: "午休站", startsAt: "11:00", endsAt: "13:00" },
     ],
     checkpoints: [
-      { id: "hydrate", label: "补水", at: "15:30", enabled: true },
+      { id: "hydrate", label: "补水", at: "15:30", enabled: true, tone: "mint" },
     ],
     reminders: [
-      { kind: "water", label: "喝水", everyMinutes: 50, enabled: true },
-      { kind: "stand", label: "站立", everyMinutes: 90, enabled: true },
+      { kind: "water", label: "喝水", everyMinutes: 50, enabled: true, tone: "mint" },
+      { kind: "stand", label: "站立", everyMinutes: 90, enabled: true, tone: "sky" },
     ],
     visual: {
       accent: "#2f6f5e",
@@ -55,11 +55,11 @@ export const defaultPresets: JourneyPreset[] = [
       { id: "tea", label: "补水站", startsAt: "22:45", endsAt: "22:55" },
     ],
     checkpoints: [
-      { id: "ship-check", label: "提交", at: "22:20", enabled: true },
+      { id: "ship-check", label: "提交", at: "22:20", enabled: true, tone: "rose" },
     ],
     reminders: [
-      { kind: "water", label: "喝水", everyMinutes: 35, enabled: true },
-      { kind: "stand", label: "站立", everyMinutes: 80, enabled: true },
+      { kind: "water", label: "喝水", everyMinutes: 35, enabled: true, tone: "mint" },
+      { kind: "stand", label: "站立", everyMinutes: 80, enabled: true, tone: "sky" },
     ],
     visual: {
       accent: "#e85d4f",
@@ -82,11 +82,11 @@ export const defaultPresets: JourneyPreset[] = [
       { id: "midnight-stop", label: "午夜站", startsAt: "23:30", endsAt: "00:15" },
     ],
     checkpoints: [
-      { id: "night-review", label: "复盘", at: "01:15", enabled: true },
+      { id: "night-review", label: "复盘", at: "01:15", enabled: true, tone: "violet" },
     ],
     reminders: [
-      { kind: "water", label: "喝水", everyMinutes: 50, enabled: true },
-      { kind: "stand", label: "站立", everyMinutes: 80, enabled: true },
+      { kind: "water", label: "喝水", everyMinutes: 50, enabled: true, tone: "mint" },
+      { kind: "stand", label: "站立", everyMinutes: 80, enabled: true, tone: "sky" },
     ],
     visual: {
       accent: "#6b5b95",
@@ -109,11 +109,11 @@ export const defaultPresets: JourneyPreset[] = [
       { id: "breath", label: "呼吸站", startsAt: "10:45", endsAt: "10:50" },
     ],
     checkpoints: [
-      { id: "review", label: "复盘", at: "11:20", enabled: true },
+      { id: "review", label: "复盘", at: "11:20", enabled: true, tone: "violet" },
     ],
     reminders: [
-      { kind: "water", label: "喝水", everyMinutes: 45, enabled: true },
-      { kind: "stand", label: "站立", everyMinutes: 0, enabled: false },
+      { kind: "water", label: "喝水", everyMinutes: 45, enabled: true, tone: "mint" },
+      { kind: "stand", label: "站立", everyMinutes: 0, enabled: false, tone: "sky" },
     ],
     visual: {
       accent: "#267c8d",

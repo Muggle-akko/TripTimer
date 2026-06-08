@@ -46,7 +46,7 @@ Primary screen:
 - Current state: upcoming, active, resting, complete, or outside schedule.
 - Remaining effective work time and elapsed journey percentage.
 - Next event: rest start/end, water, stand, or custom checkpoint.
-- Visible route labels for important nodes such as rest stations and the next reminder.
+- Color-coded route nodes for rest stations, checkpoints, and reminders. Reminder/checkpoint names stay in configuration, status, and notifications rather than rendering inline on the compact route.
 - Controls are hidden by default. Tapping/clicking the island expands it to reveal service switching, configuration, notification, and desktop window controls.
 - There is no "start now" action. A service already has departure and arrival times, so switching services only changes which timetable is displayed at the current real-world time.
 
@@ -58,6 +58,7 @@ Service editor:
 - Departure and arrival time.
 - Rest windows with start/end time and label.
 - Custom route checkpoints with exact time, label, and enabled state.
+- Node type/color for checkpoints and reminder rules.
 - Reminder rules:
   - Water every N minutes, with editable label.
   - Stand every N minutes, with editable label.
@@ -66,7 +67,7 @@ Service editor:
   - Calm, rail, or scenic.
   - Vehicle style.
   - Manual weather layer while automatic location/weather integration is pending.
-- Floating window size preference.
+- Desktop floating-window size is adjusted by resizing the native window, then remembered locally.
 
 ## 6. Time Model
 
@@ -99,8 +100,9 @@ Switching services does not mutate departure, arrival, or station times. The app
 
 V1 reminders should be in-app visual reminders first:
 
-- Water and stand reminders appear as small event pills in the timeline and a soft status highlight when due.
+- Water and stand reminders appear as small color-coded nodes in the timeline and a soft status highlight when due.
 - Browser notifications are optional and require explicit permission.
+- The notification action enables reminders; it should not send a test notification from the main island.
 - Sounds are optional and muted by default.
 
 Reminder scheduling is based on active work time. Break windows pause recurring reminder accumulation.
@@ -323,13 +325,13 @@ V1.19 improves reminder notification confidence:
 
 - Reminder toasts and browser notifications include the current train code.
 - Browser notification bodies include the selected service name.
-- Once notification permission is already granted, tapping the notification action sends a test notification instead of silently doing nothing.
+- Once notification permission is already granted, tapping the notification action confirms reminders are enabled instead of sending a test notification.
 - Permission grant and denial results now show explicit toasts.
 
 V1.20 adds native desktop notifications:
 
 - The Tauri desktop shell initializes the notification plugin and grants `notification:default` capability.
-- Desktop reminders and notification tests prefer Tauri native notifications.
+- Desktop reminders prefer Tauri native notifications.
 - Browser builds keep the Web Notification path as a fallback.
 - Desktop startup syncs the native notification permission state into the island action.
 
@@ -337,7 +339,7 @@ V1.21 remembers manual desktop resizing:
 
 - The desktop shell listens for manual window resize events.
 - Resized physical width is converted back to logical width using the current window scale factor.
-- The resulting width is clamped to the same `340-560px` range as the configuration slider and saved to the selected service.
+- The resulting width is clamped to the remembered `340-560px` range and saved to the selected service.
 - Height remains state-driven so collapsed, expanded, and sheet layouts stay visually stable.
 
 V1.22 verifies desktop release build:
@@ -418,6 +420,14 @@ V1.33 surfaces the current train line:
 - The compact island now shows the selected line name beside the departure and arrival time.
 - This keeps the group/line metaphor visible without exposing extra controls on the collapsed island.
 - Long line names continue to truncate in the existing timetable slot.
+
+V1.34 tightens the compact train metaphor:
+
+- The compact island footline now shows the current clock time, making it explicit that progress is computed from real-world time rather than a manual start button.
+- Reminder and checkpoint names no longer render as inline route labels; the route uses color-coded nodes instead.
+- Checkpoints and reminder rules can choose node colors such as 补水, 站立, 休息, 任务, 重点, and 普通.
+- The service sheet has a card-level delete mode: after tapping `删除`, each route and service card shows a red delete dot, and a second tap on that card confirms deletion.
+- The configuration sheet is denser, removes the floating-width slider, and keeps desktop sheet corners rounded instead of showing an outer right-angle frame.
 
 Remaining desktop work:
 

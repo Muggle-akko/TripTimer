@@ -46,3 +46,4 @@
 - [V39 Dock 恢复与后端拖动命令](2026-06-08-v39-dock-reopen-and-drag-command.md)
 - [V40 最小化恢复加固](2026-06-08-v40-minimized-restore-hardening.md)
 - [V41 主岛显示线路名](2026-06-08-v41-line-name-on-island.md)
+- [V42 节点颜色与卡片删除模式](2026-06-08-v42-node-colors-delete-mode.md)

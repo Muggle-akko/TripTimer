@@ -1,5 +1,5 @@
 import { defaultLines, defaultPresets } from "../data/defaultPresets";
-import { JourneyLine, JourneyPreset, ReminderRule } from "../types";
+import { Checkpoint, JourneyLine, JourneyPreset, NodeTone, ReminderRule } from "../types";
 import type { WeatherLayer, WeatherReport } from "./weather";
 
 const STORAGE_KEY = "time-journey.presets.v1";
@@ -11,6 +11,7 @@ const DESKTOP_POSITION_KEY = "time-journey.desktopPosition.v1";
 const WEATHER_REPORT_KEY = "time-journey.weatherReport.v1";
 const WEATHER_REPORT_MAX_AGE_MS = 2 * 60 * 60 * 1000;
 const WEATHER_LAYERS = new Set<WeatherLayer>(["clear", "cloud", "fog", "rain", "snow"]);
+const NODE_TONES = new Set<NodeTone>(["mint", "sky", "amber", "violet", "rose", "slate"]);
 
 export type DesktopWindowPosition = {
   x: number;
@@ -154,7 +155,7 @@ function migratePresets(presets: JourneyPreset[]): JourneyPreset[] {
   return migrateDefaultPresetText(presets).map((preset) => ({
     ...preset,
     lineId: preset.lineId ?? inferLineId(preset),
-    checkpoints: preset.checkpoints ?? [],
+    checkpoints: (preset.checkpoints ?? []).map(migrateCheckpoint),
     reminders: preset.reminders.map(migrateReminderRule),
     visual: {
       ...preset.visual,
@@ -207,11 +208,27 @@ function migrateReminderRule(rule: ReminderRule): ReminderRule {
     id: kind === "custom" ? rule.id ?? crypto.randomUUID() : rule.id,
     kind,
     label: rule.label ?? defaultReminderLabel(kind),
+    tone: normalizeNodeTone(rule.tone, defaultReminderTone(kind)),
+  };
+}
+
+function migrateCheckpoint(checkpoint: Checkpoint): Checkpoint {
+  return {
+    ...checkpoint,
+    tone: normalizeNodeTone(checkpoint.tone, "violet"),
   };
 }
 
 function defaultReminderLabel(kind: JourneyPreset["reminders"][number]["kind"]) {
   return kind === "water" ? "喝水" : kind === "stand" ? "站立" : "提醒";
+}
+
+function defaultReminderTone(kind: JourneyPreset["reminders"][number]["kind"]): NodeTone {
+  return kind === "water" ? "mint" : kind === "stand" ? "sky" : "violet";
+}
+
+function normalizeNodeTone(value: NodeTone | undefined, fallback: NodeTone): NodeTone {
+  return value && NODE_TONES.has(value) ? value : fallback;
 }
 
 function defaultScenery(mode: JourneyPreset["visual"]["mode"] | undefined) {
