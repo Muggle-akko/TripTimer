@@ -2179,7 +2179,10 @@ function JourneyWidget({
           </span>
           <span className="service-time">
             <span className="service-line-mark" aria-hidden="true" />
-            <span className="service-now-compact">现在 {currentTimeText}</span>
+            <span className="service-now-compact" aria-label={`现在 ${currentTimeText}`}>
+              <span className="service-now-prefix">现在</span>
+              <span className="service-now-time">{currentTimeText}</span>
+            </span>
             <span className="service-time-label">
               {line.name} · {isOvernight ? "夜行 · " : ""}
               {preset.startsAt} - {preset.endsAt}

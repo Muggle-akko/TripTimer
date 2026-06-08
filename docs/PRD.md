@@ -578,6 +578,12 @@ V1.56 adds a narrow collapsed guard:
 - The route remains inside the rounded island bounds and avoids horizontal overflow when the floating window is squeezed.
 - The progress percent remains visible because it is the primary collapsed-state readout.
 
+V1.57 simplifies the narrow current-time readout:
+
+- The compact current-time label is split into prefix and time parts.
+- Below `360px`, the prefix is hidden so the collapsed island shows `HH:MM` instead of `现在 HH:MM`.
+- Wider collapsed layouts keep the full label, preserving clarity when space allows.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.

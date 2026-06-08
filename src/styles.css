@@ -357,8 +357,16 @@ button:focus-visible {
 .journey-widget:not([data-expanded="true"]) .service-now-compact,
 .train-island-core[aria-expanded="false"] .service-now-compact,
 .train-island-core[data-expanded="false"] .service-now-compact {
-  display: inline;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
   color: rgba(248, 250, 245, 0.54);
+}
+
+.service-now-prefix,
+.service-now-time {
+  min-width: 0;
 }
 
 .journey-widget:not([data-expanded="true"]) .status-chip,
@@ -3190,6 +3198,12 @@ input[type="range"] {
     gap: 4px;
     max-width: 110px;
     font-size: 9px;
+  }
+
+  .journey-widget:not([data-expanded="true"]) .service-now-prefix,
+  .train-island-core[aria-expanded="false"] .service-now-prefix,
+  .train-island-core[data-expanded="false"] .service-now-prefix {
+    display: none;
   }
 
   .journey-widget:not([data-expanded="true"]) .service-line-mark,

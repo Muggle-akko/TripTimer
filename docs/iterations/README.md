@@ -69,3 +69,4 @@
 - [V63 班次列表空闲状态](2026-06-08-v63-preset-board-idle-state.md)
 - [V64 收起态线路间距](2026-06-08-v64-collapsed-route-spacing.md)
 - [V65 极窄收起态保护](2026-06-08-v65-narrow-collapsed-guard.md)
+- [V66 极窄当前时间读数](2026-06-08-v66-narrow-time-readout.md)
