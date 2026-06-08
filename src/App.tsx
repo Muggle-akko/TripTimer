@@ -62,6 +62,11 @@ import { BreakWindow, JourneyLine, JourneyNode, JourneyPreset, NodeTone, VisualC
 const accentSwatches = ["#2f6f5e", "#e85d4f", "#267c8d", "#d59a22", "#6b5b95", "#222222"];
 const dayMinutes = 24 * 60;
 const maxServiceMinutes = dayMinutes - 1;
+const desktopHeightBounds = {
+  collapsed: { min: 104, max: 142, padding: 34 },
+  expanded: { min: 360, max: 450, padding: 24 },
+  sheet: { min: 560, max: 720, padding: 22 },
+};
 const nodeToneOptions: { label: string; tone: NodeTone; color: string }[] = [
   { label: "补水", tone: "mint", color: "#7fc7a2" },
   { label: "站立", tone: "sky", color: "#7eb7d8" },
@@ -214,6 +219,10 @@ function clampDesktopWidth(width: number) {
   return Math.min(560, Math.max(340, Math.round(width / 10) * 10));
 }
 
+function clampDesktopHeight(height: number, min: number, max: number) {
+  return Math.round(Math.min(max, Math.max(min, height)));
+}
+
 export function App() {
   const initialWeatherReport = useMemo(() => loadWeatherReport(), []);
   const [presets, setPresets] = useState<JourneyPreset[]>(() => loadPresets());
@@ -251,6 +260,8 @@ export function App() {
   );
   const lastNotificationKey = useRef<string>("");
   const desktopResizeTimer = useRef<number>();
+  const desktopResizeFrame = useRef<number>();
+  const desktopLastSize = useRef<{ height: number; width: number }>();
   const desktopManualResizeTimer = useRef<number>();
   const importInputRef = useRef<HTMLInputElement>(null);
 
@@ -391,25 +402,120 @@ export function App() {
       return;
     }
 
-    window.clearTimeout(desktopResizeTimer.current);
-    desktopResizeTimer.current = window.setTimeout(async () => {
+    let cancelled = false;
+    let resizeObserver: ResizeObserver | undefined;
+
+    function fallbackDesktopHeight(width: number) {
+      if (activeSheet) {
+        return clampDesktopHeight(width * 1.28, desktopHeightBounds.sheet.min, desktopHeightBounds.sheet.max);
+      }
+
+      if (isJourneyExpanded) {
+        return clampDesktopHeight(width * 0.98, desktopHeightBounds.expanded.min, desktopHeightBounds.expanded.max);
+      }
+
+      return clampDesktopHeight(width * 0.27, desktopHeightBounds.collapsed.min, desktopHeightBounds.collapsed.max);
+    }
+
+    function measuredDesktopHeight(width: number) {
+      if (activeSheet) {
+        const sheet = document.querySelector<HTMLElement>(".sheet");
+
+        if (sheet) {
+          const measuredHeight = Math.max(sheet.scrollHeight, sheet.getBoundingClientRect().height);
+          return clampDesktopHeight(
+            measuredHeight + desktopHeightBounds.sheet.padding,
+            desktopHeightBounds.sheet.min,
+            desktopHeightBounds.sheet.max
+          );
+        }
+      } else {
+        const widget = document.querySelector<HTMLElement>(".journey-widget");
+
+        if (widget) {
+          const bounds = isJourneyExpanded ? desktopHeightBounds.expanded : desktopHeightBounds.collapsed;
+          return clampDesktopHeight(
+            widget.getBoundingClientRect().height + bounds.padding,
+            bounds.min,
+            bounds.max
+          );
+        }
+      }
+
+      return fallbackDesktopHeight(width);
+    }
+
+    async function syncDesktopSize() {
+      if (cancelled) {
+        return;
+      }
+
       try {
         const { getCurrentWindow, LogicalSize } = await import("@tauri-apps/api/window");
+
+        if (cancelled) {
+          return;
+        }
+
         const width = selectedPreset.visual.compactWidth;
-        const height = activeSheet
-          ? Math.round(Math.min(720, Math.max(580, width * 1.28)))
-          : isJourneyExpanded
-            ? Math.round(Math.min(430, Math.max(390, width * 0.98)))
-            : Math.round(Math.min(132, Math.max(112, width * 0.27)));
+        const height = measuredDesktopHeight(width);
+        const previousSize = desktopLastSize.current;
+
+        if (
+          previousSize &&
+          Math.abs(previousSize.width - width) < 2 &&
+          Math.abs(previousSize.height - height) < 2
+        ) {
+          return;
+        }
+
         await getCurrentWindow().setSize(new LogicalSize(width, height));
+        desktopLastSize.current = { width, height };
       } catch {
         setToast("桌面窗口尺寸同步不可用");
         window.setTimeout(() => setToast(null), 2500);
       }
-    }, 180);
+    }
 
-    return () => window.clearTimeout(desktopResizeTimer.current);
-  }, [activeSheet, isDesktopShell, isJourneyExpanded, selectedPreset.visual.compactWidth]);
+    function scheduleDesktopSizeSync(delay = 80) {
+      window.clearTimeout(desktopResizeTimer.current);
+
+      if (desktopResizeFrame.current) {
+        window.cancelAnimationFrame(desktopResizeFrame.current);
+      }
+
+      desktopResizeTimer.current = window.setTimeout(() => {
+        desktopResizeFrame.current = window.requestAnimationFrame(() => {
+          desktopResizeFrame.current = undefined;
+          void syncDesktopSize();
+        });
+      }, delay);
+    }
+
+    scheduleDesktopSizeSync(160);
+
+    if ("ResizeObserver" in window) {
+      resizeObserver = new ResizeObserver(() => scheduleDesktopSizeSync(30));
+      const target = activeSheet
+        ? document.querySelector<HTMLElement>(".sheet")
+        : document.querySelector<HTMLElement>(".journey-widget");
+
+      if (target) {
+        resizeObserver.observe(target);
+      }
+    }
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(desktopResizeTimer.current);
+
+      if (desktopResizeFrame.current) {
+        window.cancelAnimationFrame(desktopResizeFrame.current);
+      }
+
+      resizeObserver?.disconnect();
+    };
+  }, [activeSheet, isDesktopShell, isJourneyExpanded, selectedPreset.id, selectedPreset.visual.compactWidth]);
 
   useEffect(() => {
     if (!isDesktopShell) {

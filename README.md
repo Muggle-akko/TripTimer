@@ -95,6 +95,7 @@ npm run test:weather
 - Always-on-top, frameless, resizable desktop window config
 - Transparent macOS floating window config for the island shell
 - Desktop shell auto-shrinks to the slimmer collapsed island height
+- Desktop height is resynced from the rendered island or sheet content
 - Tauri-only window minimize/close controls
 - Tauri system tray with show/hide toggle and quit menu
 - Desktop close hides the floating window to the tray instead of quitting

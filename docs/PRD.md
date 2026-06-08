@@ -450,6 +450,12 @@ V1.37 tightens desktop island sizing:
 - The desktop shell starts shorter and allows a lower minimum height so the floating window matches the slimmer collapsed island.
 - Collapsed desktop height now uses a smaller 112-132px band, while expanded and configuration states keep their larger working heights.
 
+V1.38 makes desktop sizing content-aware:
+
+- Desktop size sync now measures the rendered island or sheet before setting the Tauri window height.
+- `ResizeObserver` resyncs height after content changes, while the previous formula remains a fallback when DOM measurement is unavailable.
+- The window skips tiny repeated size writes to avoid resize loops.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.

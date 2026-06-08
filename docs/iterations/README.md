@@ -50,3 +50,4 @@
 - [V43 统一线路节点](2026-06-08-v43-unified-nodes.md)
 - [V44 灵动岛形态与开合动画](2026-06-08-v44-focus-island-motion.md)
 - [V45 桌面岛体自动收缩](2026-06-08-v45-desktop-island-autosize.md)
+- [V46 实际高度驱动桌面尺寸](2026-06-08-v46-measured-desktop-autosize.md)
