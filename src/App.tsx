@@ -37,7 +37,7 @@ import {
 } from "./lib/desktopWindow";
 import {
   collectPendingDueReminders,
-  formatReminderLabelList,
+  formatReminderNoticeText,
 } from "./lib/reminderNotifications";
 import {
   createPresetCopy,
@@ -819,15 +819,15 @@ export function App() {
     }
 
     const trainCode = serviceCode(selectedPreset);
-    const reminderLabels = formatReminderLabelList(pendingReminders);
-    const message = `${trainCode} · ${reminderLabels}时间`;
+    const reminderText = formatReminderNoticeText(pendingReminders);
+    const message = `${trainCode} · ${reminderText}`;
     setToast(message);
     window.setTimeout(() => setToast(null), 3200);
 
     if (notificationsEnabled) {
       void sendUserNotification(
         `Time Journey · ${trainCode}`,
-        `${selectedPreset.name} · ${reminderLabels}时间`
+        `${selectedPreset.name} · ${reminderText}`
       );
     }
   }, [notificationsEnabled, now, selectedPreset, snapshot.dueReminders, snapshot.state]);

@@ -71,3 +71,7 @@ export function formatReminderLabelList(reminders: ReminderDue[]): string {
 
   return labels.length > 0 ? labels.join("、") : "提醒";
 }
+
+export function formatReminderNoticeText(reminders: ReminderDue[]): string {
+  return `${formatReminderLabelList(reminders)}时间`;
+}

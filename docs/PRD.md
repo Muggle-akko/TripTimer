@@ -620,6 +620,12 @@ V1.63 hardens reminder label copy:
 - Mixed reminder batches keep readable copy such as `提醒、站立`.
 - Notification smoke coverage includes blank labels and empty reminder lists.
 
+V1.64 centralizes reminder notice copy:
+
+- Toast and desktop notification bodies now share the same reminder notice text formatter.
+- The formatter produces copy such as `喝水、站立、护眼时间` and reuses the blank-label fallback from V1.63.
+- Notification smoke coverage now guards both label-list and final notice-text output.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.

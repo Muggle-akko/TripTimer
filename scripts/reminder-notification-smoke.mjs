@@ -25,6 +25,7 @@ vm.runInNewContext(
 const {
   collectPendingDueReminders,
   formatReminderLabelList,
+  formatReminderNoticeText,
   localDateKey,
   reminderNotificationKey,
 } = moduleContext.exports;
@@ -52,6 +53,7 @@ const firstBatch = collectPendingDueReminders({
 
 assert.equal(JSON.stringify(firstBatch.map((reminder) => reminder.label)), JSON.stringify(["喝水", "站立", "护眼"]));
 assert.equal(formatReminderLabelList(firstBatch), "喝水、站立、护眼");
+assert.equal(formatReminderNoticeText(firstBatch), "喝水、站立、护眼时间");
 assert.equal(
   formatReminderLabelList([
     { id: "blank-540", label: " ", dueAtMinute: 540, dueAtLabel: "0m", tone: "mint" },
@@ -66,6 +68,7 @@ assert.equal(
   "提醒"
 );
 assert.equal(formatReminderLabelList([]), "提醒");
+assert.equal(formatReminderNoticeText([]), "提醒时间");
 assert.equal(sentKeys.size, 3);
 
 const repeatedBatch = collectPendingDueReminders({
