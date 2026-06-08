@@ -265,7 +265,7 @@ function groupRouteMarkers(events: TimelineEvent[]): RouteMarkerCluster[] {
     }, []);
 }
 
-function isClockString(value: string | undefined) {
+function isClockString(value: string | undefined): value is string {
   return Boolean(value && /^([01]\d|2[0-3]):[0-5]\d$/.test(value));
 }
 
@@ -2945,10 +2945,20 @@ function NodeRow({ node, preset, onChange, onRemove }: NodeRowProps) {
   const isRecurring = node.mode === "recurring";
   const intervalValue = node.everyMinutes ?? 60;
   const [intervalDraft, setIntervalDraft] = useState(() => String(intervalValue));
+  const [startTimeDraft, setStartTimeDraft] = useState(() => node.startsAt);
+  const [endTimeDraft, setEndTimeDraft] = useState(() => node.endsAt ?? preset.endsAt);
 
   useEffect(() => {
     setIntervalDraft(String(intervalValue));
   }, [intervalValue]);
+
+  useEffect(() => {
+    setStartTimeDraft(node.startsAt);
+  }, [node.startsAt]);
+
+  useEffect(() => {
+    setEndTimeDraft(node.endsAt ?? preset.endsAt);
+  }, [node.endsAt, preset.endsAt]);
 
   function commitIntervalDraft(rawValue = intervalDraft) {
     const parsedValue = Number(rawValue);
@@ -2960,6 +2970,36 @@ function NodeRow({ node, preset, onChange, onRemove }: NodeRowProps) {
 
     if (nextValue !== intervalValue) {
       onChange({ everyMinutes: nextValue });
+    }
+  }
+
+  function commitStartTimeDraft(rawValue = startTimeDraft) {
+    const fallbackValue = isClockString(node.startsAt)
+      ? node.startsAt
+      : isClockString(preset.startsAt)
+        ? preset.startsAt
+        : defaultServiceStart;
+    const nextValue = clampNodeTimeToService(isClockString(rawValue) ? rawValue : fallbackValue, preset);
+
+    setStartTimeDraft(nextValue);
+
+    if (nextValue !== node.startsAt) {
+      onChange({ startsAt: nextValue });
+    }
+  }
+
+  function commitEndTimeDraft(rawValue = endTimeDraft) {
+    const fallbackValue = isClockString(node.endsAt)
+      ? node.endsAt
+      : isClockString(preset.endsAt)
+        ? preset.endsAt
+        : normalizeServiceEnd(preset.startsAt, preset.endsAt);
+    const nextValue = clampNodeTimeToService(isClockString(rawValue) ? rawValue : fallbackValue, preset);
+
+    setEndTimeDraft(nextValue);
+
+    if (nextValue !== (node.endsAt ?? preset.endsAt)) {
+      onChange({ endsAt: nextValue });
     }
   }
 
@@ -3032,8 +3072,9 @@ function NodeRow({ node, preset, onChange, onRemove }: NodeRowProps) {
         <label className="node-mini-field start">
           <input
             type="time"
-            value={node.startsAt}
-            onChange={(event) => onChange({ startsAt: event.target.value })}
+            value={startTimeDraft}
+            onBlur={() => commitStartTimeDraft()}
+            onChange={(event) => setStartTimeDraft(event.target.value)}
             aria-label="节点开始时间"
           />
           <span className="node-time-suffix">起</span>
@@ -3043,8 +3084,9 @@ function NodeRow({ node, preset, onChange, onRemove }: NodeRowProps) {
           <label className="node-mini-field end">
             <input
               type="time"
-              value={node.endsAt ?? preset.endsAt}
-              onChange={(event) => onChange({ endsAt: event.target.value })}
+              value={endTimeDraft}
+              onBlur={() => commitEndTimeDraft()}
+              onChange={(event) => setEndTimeDraft(event.target.value)}
               aria-label="节点结束时间"
             />
             <span className="node-time-suffix">止</span>

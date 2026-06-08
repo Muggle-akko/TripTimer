@@ -84,3 +84,4 @@
 - [V78 时间输入运行时防御](2026-06-08-v78-time-input-runtime-guard.md)
 - [V79 收起态坐标避让](2026-06-08-v79-collapsed-coordinate-clearance.md)
 - [V80 时间输入失焦修正](2026-06-08-v80-time-input-blur-repair.md)
+- [V81 节点时间草稿编辑](2026-06-08-v81-node-time-draft-editing.md)

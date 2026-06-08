@@ -669,6 +669,12 @@ V1.71 repairs time fields on blur:
 - Stop time inputs repair blank starts to the service departure time and blank/equal ends to a short 15-minute stop.
 - Live editing remains permissive, so users can clear a field before typing a new time.
 
+V1.72 improves node time editing:
+
+- Node start/end time inputs now keep local drafts while the user edits them.
+- Empty node time drafts no longer snap back immediately; they repair only when the field loses focus.
+- The existing service-window clamp remains the final commit rule.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.
