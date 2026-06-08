@@ -632,6 +632,12 @@ V1.65 centralizes full reminder notification copy:
 - Blank train codes fall back to `班次`; blank service names fall back to `当前班次`.
 - Notification smoke coverage now guards complete toast/title/body strings, not only the inner reminder label text.
 
+V1.66 deduplicates reminder labels in notification copy:
+
+- Reminder label lists now deduplicate by displayed label while preserving first-seen order.
+- Duplicate blank labels collapse into a single `提醒` fallback.
+- This only changes toast and notification text; reminder triggering and notification de-duplication keys remain event-based.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.

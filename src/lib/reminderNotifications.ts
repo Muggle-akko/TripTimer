@@ -65,9 +65,19 @@ export function collectPendingDueReminders({
 }
 
 export function formatReminderLabelList(reminders: ReminderDue[]): string {
-  const labels = reminders
-    .map((reminder) => reminder.label.trim() || "提醒")
-    .filter(Boolean);
+  const seenLabels = new Set<string>();
+  const labels: string[] = [];
+
+  reminders.forEach((reminder) => {
+    const label = reminder.label.trim() || "提醒";
+
+    if (seenLabels.has(label)) {
+      return;
+    }
+
+    seenLabels.add(label);
+    labels.push(label);
+  });
 
   return labels.length > 0 ? labels.join("、") : "提醒";
 }

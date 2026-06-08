@@ -85,6 +85,21 @@ assert.equal(
   ]),
   "提醒"
 );
+assert.equal(
+  formatReminderLabelList([
+    { id: "water-540", label: "喝水", dueAtMinute: 540, dueAtLabel: "0m", tone: "mint" },
+    { id: "water-copy-540", label: " 喝水 ", dueAtMinute: 540, dueAtLabel: "0m", tone: "sky" },
+    { id: "stand-540", label: "站立", dueAtMinute: 540, dueAtLabel: "0m", tone: "amber" },
+  ]),
+  "喝水、站立"
+);
+assert.equal(
+  formatReminderNoticeText([
+    { id: "blank-540", label: " ", dueAtMinute: 540, dueAtLabel: "0m", tone: "mint" },
+    { id: "blank-copy-540", label: "", dueAtMinute: 540, dueAtLabel: "0m", tone: "sky" },
+  ]),
+  "提醒时间"
+);
 assert.equal(formatReminderLabelList([]), "提醒");
 assert.equal(formatReminderNoticeText([]), "提醒时间");
 assert.equal(sentKeys.size, 3);

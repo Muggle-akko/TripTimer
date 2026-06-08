@@ -78,3 +78,4 @@
 - [V72 提醒文案兜底](2026-06-08-v72-reminder-label-fallback.md)
 - [V73 提醒通知文案契约](2026-06-08-v73-reminder-notice-copy.md)
 - [V74 提醒完整文案契约](2026-06-08-v74-reminder-copy-contract.md)
+- [V75 提醒标签去重](2026-06-08-v75-reminder-label-dedupe.md)
