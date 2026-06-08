@@ -934,6 +934,7 @@ export function App() {
     >
       <section className="phone-shell" aria-label="Time Journey app">
         <JourneyWidget
+          line={selectedLine}
           preset={selectedPreset}
           snapshot={snapshot}
           expanded={isJourneyExpanded}
@@ -1282,6 +1283,7 @@ function PresetPanel({
 }
 
 type JourneyWidgetProps = {
+  line: JourneyLine;
   preset: JourneyPreset;
   snapshot: ReturnType<typeof createSnapshot>;
   expanded: boolean;
@@ -1296,6 +1298,7 @@ type JourneyWidgetProps = {
 };
 
 function JourneyWidget({
+  line,
   preset,
   snapshot,
   expanded,
@@ -1446,6 +1449,7 @@ function JourneyWidget({
         <div className="service-topline">
           <span className="service-code">{serviceCode(preset)}</span>
           <span className="service-time">
+            {line.name} ·{" "}
             {isOvernight ? "夜行 · " : ""}
             {preset.startsAt} - {preset.endsAt}
             {isOvernight ? " +1" : ""}

@@ -49,6 +49,7 @@ npm run test:weather
 - Click-to-expand controls for service list, configuration, notifications, and desktop window actions
 - Hidden train-service and settings sheets
 - Train line grouping: services can live inside routes such as `工作线路` and `创作线路`
+- Current line name appears on the compact train island beside the timetable
 - Route switcher in the service sheet
 - Departure-board styled service list for each route
 - Live state and progress in the departure board

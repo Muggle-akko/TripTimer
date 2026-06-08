@@ -413,6 +413,12 @@ V1.32 hardens minimized-window restore:
 - Tray toggle treats a minimized window as needing restore, even if the OS still reports it as visible.
 - Dock reopen, tray toggle, and global shortcut now share a more reliable recovery path for hidden and minimized states.
 
+V1.33 surfaces the current train line:
+
+- The compact island now shows the selected line name beside the departure and arrival time.
+- This keeps the group/line metaphor visible without exposing extra controls on the collapsed island.
+- Long line names continue to truncate in the existing timetable slot.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.
