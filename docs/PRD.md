@@ -517,6 +517,13 @@ V1.47 compacts the node editor:
 - The route-node section drops its extra outer frame and relies on each node row's own light rounded surface.
 - Browser layout checks cover 390px and 620px widths with no horizontal overflow or sheet boundary escape.
 
+V1.48 folds low-frequency visual settings:
+
+- Accent, vehicle, and weather controls move into a default-closed `显示与天气` disclosure row.
+- The closed row shows a short current-state summary: vehicle, weather state, and accent color dot.
+- The expanded state keeps the existing color, vehicle, weather, and weather-sync controls available without interrupting the main service/node editing flow.
+- The details body is explicitly hidden while closed so custom grid styling cannot make hidden controls consume layout height.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.

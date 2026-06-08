@@ -2163,6 +2163,10 @@ function EditorPanel({
   const activeNodeCount = preset.nodes.filter((item) => item.enabled).length;
   const isOvernight = isOvernightService(preset);
   const normalizedEndsAt = normalizeServiceEnd(preset.startsAt, preset.endsAt);
+  const vehicleText =
+    preset.visual.vehicle === "train" ? "列车" : preset.visual.vehicle === "spark" ? "星火" : "光点";
+  const weatherSetting = preset.visual.weather ?? "off";
+  const weatherSummaryText = weatherSetting === "off" ? "天气关闭" : weatherControlText[weatherSetting];
   const weatherSyncText =
     weatherStatus === "loading"
       ? "正在同步"
@@ -2326,80 +2330,94 @@ function EditorPanel({
         </div>
       </section>
 
-      <section className="editor-section">
-        <div className="section-title">
-          <span>外观</span>
-        </div>
-        <div className="swatches">
-          {accentSwatches.map((color) => (
-            <button
-              className="swatch"
-              data-selected={preset.visual.accent === color}
-              key={color}
-              type="button"
-              onClick={() => onPatchVisual({ accent: color })}
-              style={{ background: color }}
-              title={color}
-            />
-          ))}
-        </div>
+      <details className="editor-section visual-options" data-no-drag>
+        <summary className="visual-options-summary">
+          <span className="visual-summary-icon">
+            <SlidersHorizontal size={15} />
+          </span>
+          <span className="visual-summary-copy">
+            <strong>显示与天气</strong>
+            <small>{vehicleText} · {weatherSummaryText}</small>
+          </span>
+          <span
+            className="visual-summary-accent"
+            style={{ "--summary-accent": preset.visual.accent } as React.CSSProperties}
+            aria-hidden="true"
+          />
+        </summary>
 
-        <div className="appearance-control">
-          <span>车辆</span>
-          <div className="segmented">
-            {(["train", "spark", "dot"] as const).map((vehicle) => (
+        <div className="visual-options-body">
+          <div className="swatches">
+            {accentSwatches.map((color) => (
               <button
-                key={vehicle}
+                className="swatch"
+                data-selected={preset.visual.accent === color}
+                key={color}
                 type="button"
-                data-selected={preset.visual.vehicle === vehicle}
-                onClick={() => onPatchVisual({ vehicle })}
-              >
-                {vehicle === "train" ? <Train size={16} /> : vehicle === "spark" ? <Sparkles size={16} /> : <span className="dot-icon" />}
-                {vehicle === "train" ? "列车" : vehicle === "spark" ? "星火" : "光点"}
-              </button>
+                onClick={() => onPatchVisual({ accent: color })}
+                style={{ background: color }}
+                title={color}
+              />
             ))}
           </div>
-        </div>
 
-        <div className="appearance-control">
-          <span>天气</span>
-          <div className="segmented">
-            {(["off", "rain", "snow", "fog", "auto"] as WeatherMode[]).map((weather) => (
-              <button
-                key={weather}
-                type="button"
-                data-selected={(preset.visual.weather ?? "off") === weather}
-                onClick={() => onPatchVisual({ weather })}
-              >
-                {weatherIcon(weather)}
-                {weatherControlText[weather]}
-              </button>
-            ))}
-          </div>
-          {(preset.visual.weather ?? "off") === "auto" ? (
-            <div className="weather-sync-panel">
-              <span>{weatherSyncText}</span>
-              <div className="weather-sync-actions">
-                {weatherReport ? (
-                  <button
-                    aria-label="清除天气缓存"
-                    className="icon-button small"
-                    title="清除天气缓存"
-                    type="button"
-                    onClick={onClearWeather}
-                  >
-                    <CloudOff size={15} />
-                  </button>
-                ) : null}
-                <button type="button" onClick={onSyncWeather} disabled={weatherStatus === "loading"}>
-                  <MapPin size={16} />
-                  {weatherStatus === "loading" ? "同步中" : "同步天气"}
+          <div className="appearance-control">
+            <span>车辆</span>
+            <div className="segmented">
+              {(["train", "spark", "dot"] as const).map((vehicle) => (
+                <button
+                  key={vehicle}
+                  type="button"
+                  data-selected={preset.visual.vehicle === vehicle}
+                  onClick={() => onPatchVisual({ vehicle })}
+                >
+                  {vehicle === "train" ? <Train size={16} /> : vehicle === "spark" ? <Sparkles size={16} /> : <span className="dot-icon" />}
+                  {vehicle === "train" ? "列车" : vehicle === "spark" ? "星火" : "光点"}
                 </button>
-              </div>
+              ))}
             </div>
-          ) : null}
+          </div>
+
+          <div className="appearance-control">
+            <span>天气</span>
+            <div className="segmented">
+              {(["off", "rain", "snow", "fog", "auto"] as WeatherMode[]).map((weather) => (
+                <button
+                  key={weather}
+                  type="button"
+                  data-selected={weatherSetting === weather}
+                  onClick={() => onPatchVisual({ weather })}
+                >
+                  {weatherIcon(weather)}
+                  {weatherControlText[weather]}
+                </button>
+              ))}
+            </div>
+            {weatherSetting === "auto" ? (
+              <div className="weather-sync-panel">
+                <span>{weatherSyncText}</span>
+                <div className="weather-sync-actions">
+                  {weatherReport ? (
+                    <button
+                      aria-label="清除天气缓存"
+                      className="icon-button small"
+                      title="清除天气缓存"
+                      type="button"
+                      onClick={onClearWeather}
+                    >
+                      <CloudOff size={15} />
+                    </button>
+                  ) : null}
+                  <button type="button" onClick={onSyncWeather} disabled={weatherStatus === "loading"}>
+                    <MapPin size={16} />
+                    {weatherStatus === "loading" ? "同步中" : "同步天气"}
+                  </button>
+                </div>
+              </div>
+            ) : null}
+          </div>
         </div>
-      </section>
+      </details>
     </section>
   );
 }
