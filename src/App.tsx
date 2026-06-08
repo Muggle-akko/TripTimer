@@ -71,6 +71,7 @@ import {
   JourneyNodeMode,
   JourneyPreset,
   NodeTone,
+  TimelineEvent,
   VisualConfig,
   WeatherMode,
 } from "./types";
@@ -184,6 +185,38 @@ function weatherIcon(layer: ResolvedWeatherLayer | WeatherMode, size = 16) {
 
 function nodeToneColor(tone?: NodeTone) {
   return nodeToneOptions.find((option) => option.tone === tone)?.color ?? nodeToneOptions[3].color;
+}
+
+type RouteMarkerCluster = {
+  events: TimelineEvent[];
+  id: string;
+  label: string;
+  position: number;
+};
+
+const routeMarkerClusterThreshold = 0.008;
+
+function groupRouteMarkers(events: TimelineEvent[]): RouteMarkerCluster[] {
+  return [...events]
+    .sort((a, b) => a.position - b.position)
+    .reduce<RouteMarkerCluster[]>((groups, event) => {
+      const previousGroup = groups[groups.length - 1];
+
+      if (previousGroup && Math.abs(previousGroup.position - event.position) <= routeMarkerClusterThreshold) {
+        previousGroup.events.push(event);
+        previousGroup.id = `${previousGroup.id}-${event.id}`;
+        previousGroup.label = previousGroup.events.map((item) => item.label).join("、");
+        return groups;
+      }
+
+      groups.push({
+        events: [event],
+        id: event.id,
+        label: event.label,
+        position: event.position,
+      });
+      return groups;
+    }, []);
 }
 
 function isClockString(value: string | undefined) {
@@ -1632,6 +1665,7 @@ function JourneyWidget({
   const progressPercent = Math.round(snapshot.effectiveProgress * 100);
   const breakEvents = snapshot.events.filter((event) => event.type === "break");
   const markerEvents = snapshot.events.filter((event) => event.type !== "break");
+  const markerClusters = groupRouteMarkers(markerEvents);
   const nextStopText = snapshot.activeBreak
     ? `${snapshot.activeBreak.label} 停靠至 ${snapshot.activeBreak.endsAt}`
     : snapshot.nextBreak
@@ -1871,19 +1905,45 @@ function JourneyWidget({
                 }}
               />
             ))}
-            {markerEvents.map((event) => (
-              <span
-                className={`event-tick ${event.type}`}
-                data-tone={event.tone}
-                key={event.id}
-                aria-hidden="true"
-                title={event.label}
-                style={{
-                  left: `${event.position * 100}%`,
-                  "--node-color": nodeToneColor(event.tone),
-                } as React.CSSProperties}
-              />
-            ))}
+            {markerClusters.map((cluster) => {
+              const event = cluster.events[0];
+
+              if (cluster.events.length === 1) {
+                return (
+                  <span
+                    className={`event-tick ${event.type}`}
+                    data-tone={event.tone}
+                    key={cluster.id}
+                    aria-hidden="true"
+                    title={event.label}
+                    style={{
+                      left: `${event.position * 100}%`,
+                      "--node-color": nodeToneColor(event.tone),
+                    } as React.CSSProperties}
+                  />
+                );
+              }
+
+              return (
+                <span
+                  className="event-cluster"
+                  data-count={cluster.events.length}
+                  key={cluster.id}
+                  aria-hidden="true"
+                  title={cluster.label}
+                  style={{ left: `${cluster.position * 100}%` }}
+                >
+                  {cluster.events.slice(0, 4).map((item) => (
+                    <span
+                      className="event-cluster-dot"
+                      data-tone={item.tone}
+                      key={item.id}
+                      style={{ "--node-color": nodeToneColor(item.tone) } as React.CSSProperties}
+                    />
+                  ))}
+                </span>
+              );
+            })}
             {breakEvents.map((event) => (
               <span
                 className="station"

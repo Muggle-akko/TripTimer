@@ -567,6 +567,17 @@ button:focus-visible {
   height: 5px;
 }
 
+.journey-widget:not([data-expanded="true"]) .event-cluster {
+  top: 6px;
+  min-height: 8px;
+  padding: 1px 2px;
+}
+
+.journey-widget:not([data-expanded="true"]) .event-cluster-dot {
+  width: 4px;
+  height: 4px;
+}
+
 .journey-widget[data-expanded="true"] .route {
   padding: 10px 0 14px;
 }
@@ -590,6 +601,16 @@ button:focus-visible {
   top: 13px;
   width: 3px;
   height: 8px;
+}
+
+.journey-widget[data-expanded="true"] .event-cluster {
+  top: 12px;
+  min-height: 11px;
+}
+
+.journey-widget[data-expanded="true"] .event-cluster-dot {
+  width: 6px;
+  height: 6px;
 }
 
 .journey-widget[data-expanded="true"] .event-tick.checkpoint {
@@ -645,6 +666,33 @@ button:focus-visible {
     0 0 0 1px rgba(16, 19, 15, 0.76),
     0 0 12px color-mix(in srgb, var(--node-color, #ffffff) 22%, transparent);
   transform: translateX(-50%);
+}
+
+.event-cluster {
+  position: absolute;
+  top: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 13px;
+  min-height: 9px;
+  padding: 2px 3px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  background: rgba(16, 19, 15, 0.82);
+  box-shadow:
+    0 0 0 1px rgba(16, 19, 15, 0.58),
+    0 6px 14px rgba(0, 0, 0, 0.18);
+  transform: translateX(-50%);
+}
+
+.event-cluster-dot {
+  width: 5px;
+  height: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  border-radius: 999px;
+  background: var(--node-color, rgba(255, 255, 255, 0.56));
+  box-shadow: 0 0 8px color-mix(in srgb, var(--node-color, #ffffff) 18%, transparent);
 }
 
 .event-tick.stand {

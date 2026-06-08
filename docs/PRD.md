@@ -497,6 +497,12 @@ V1.44 declutters recurring route nodes and smooths expansion:
 - The island keeps a stable rounded outer radius during expansion; transient square-corner glow/tail layers are disabled.
 - Node color selection uses compact color-name labels, keeping `喝水`, `站立`, and `护眼` as quick node templates rather than color names.
 
+V1.45 clusters overlapping route markers:
+
+- Route rendering groups node markers that land at the same or nearly same position into a compact color-dot cluster.
+- The cluster keeps each node's color visible without reintroducing text labels onto the route.
+- Reminder scheduling and next-reminder calculation remain unchanged; this is a visual readability layer only.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.

@@ -58,3 +58,4 @@
 - [V51 低存在感圆角矩形小岛](2026-06-08-v51-low-presence-rounded-island.md)
 - [V52 配置页信息架构与桌面拖拽修复](2026-06-08-v52-config-sheet-and-desktop-drag.md)
 - [V53 展开圆角与循环节点减噪](2026-06-08-v53-smooth-expand-and-route-declutter.md)
+- [V54 同位节点色点簇](2026-06-08-v54-route-marker-clusters.md)
