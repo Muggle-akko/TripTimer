@@ -26,6 +26,7 @@ vm.runInNewContext(
 const {
   clampDesktopWidth,
   containWindowInWorkArea,
+  desktopHeightBounds,
   desktopWidthBounds,
   estimateDesktopHeight,
   hasDesktopPositionChanged,
@@ -37,8 +38,9 @@ function plainPosition(position) {
 }
 
 assert.equal(estimateDesktopHeight(300, "collapsed"), 78);
-assert.equal(estimateDesktopHeight(340, "collapsed"), 80);
-assert.equal(estimateDesktopHeight(420, "collapsed"), 83);
+assert.equal(estimateDesktopHeight(340, "collapsed"), 78);
+assert.equal(estimateDesktopHeight(360, "collapsed"), 78);
+assert.equal(estimateDesktopHeight(420, "collapsed"), 80);
 assert.equal(estimateDesktopHeight(380, "expanded"), 372);
 assert.equal(estimateDesktopHeight(560, "expanded"), 410);
 assert.equal(estimateDesktopHeight(420, "sheet"), 560);
@@ -54,6 +56,15 @@ assert.equal(mainWindow.minWidth, desktopWidthBounds.min);
 assert.equal(mainWindow.width, 360);
 assert.ok(mainWindow.width >= desktopWidthBounds.min);
 assert.ok(mainWindow.width <= desktopWidthBounds.max);
+assert.equal(mainWindow.height, estimateDesktopHeight(mainWindow.width, "collapsed"));
+assert.equal(
+  resolveDesktopHeight({
+    measuredHeight: mainWindow.height - desktopHeightBounds.collapsed.padding,
+    state: "collapsed",
+    width: mainWindow.width,
+  }),
+  mainWindow.height
+);
 
 assert.equal(resolveDesktopHeight({ measuredHeight: 76, state: "collapsed", width: 420 }), 90);
 assert.equal(resolveDesktopHeight({ measuredHeight: 404, state: "expanded", width: 420 }), 410);

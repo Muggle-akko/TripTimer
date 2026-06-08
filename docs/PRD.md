@@ -602,6 +602,12 @@ V1.60 tightens collapsed desktop height estimates:
 - Expanded and sheet estimates are unchanged.
 - DOM-measured desktop height remains authoritative when available, so this only improves the pre-measure and transition fallback.
 
+V1.61 aligns initial collapsed height:
+
+- The collapsed fallback is now anchored to the default `360px` Tauri window width, so the default collapsed estimate is also `78px`.
+- `300px`, `340px`, and `360px` collapsed fallback heights stay at `78px`; wider windows only grow slightly after that point.
+- The desktop-window smoke test confirms the Tauri `main` window height equals the default collapsed estimate and resolves back to the same height from measured content plus padding.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.
