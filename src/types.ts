@@ -98,6 +98,7 @@ export type TimelineEvent = {
   rangeEnd?: number;
   notify?: boolean;
   minute?: number;
+  phase?: "entering" | "leaving";
 };
 
 export type JourneySnapshot = {

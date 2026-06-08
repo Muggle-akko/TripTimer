@@ -524,6 +524,14 @@ V1.48 folds low-frequency visual settings:
 - The expanded state keeps the existing color, vehicle, weather, and weather-sync controls available without interrupting the main service/node editing flow.
 - The details body is explicitly hidden while closed so custom grid styling cannot make hidden controls consume layout height.
 
+V1.49 updates time fields and recurring route markers:
+
+- The service editor's line folder selector becomes a compact pill inside the current-line card instead of a separate labeled dropdown.
+- Departure and arrival stay on one row and use inline `发车` / `抵达` suffixes; break windows use inline `起` / `止` suffixes.
+- Recurring interval input keeps an edit draft, so typing `40` no longer bounces through the minimum value and becomes `50`.
+- Recurring route nodes now display the next nearest occurrence on the route, while reminder scheduling still uses the full recurring event list.
+- A just-passed recurring route marker gets a short `leaving` phase and the next occurrence gets an `entering` phase, enabling subtle fade-out/fade-in motion.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.

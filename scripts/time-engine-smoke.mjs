@@ -53,6 +53,10 @@ function at(hour, minute) {
   return new Date(2026, 0, 2, hour, minute, 0);
 }
 
+function atSecond(hour, minute, second) {
+  return new Date(2026, 0, 2, hour, minute, second);
+}
+
 const beforeDeparture = createSnapshot(overnightPreset, at(21, 30));
 assert.equal(isOvernightService(overnightPreset), true);
 assert.equal(beforeDeparture.state, "upcoming");
@@ -95,10 +99,45 @@ assert.equal(customReminderSnapshot.nextReminder?.id, "stretch-565");
 assert.equal(customReminderSnapshot.nextReminder?.label, "伸展");
 assert.equal(customReminderSnapshot.nextReminder?.dueAtLabel, "15m");
 
-const customReminderEvent = customReminderSnapshot.events.find((event) => event.id === "stretch-540");
+const customReminderEvent = customReminderSnapshot.events.find((event) => event.id === "stretch-565");
 assert.equal(customReminderEvent?.type, "node");
-assert.equal(Math.round((customReminderEvent?.position ?? 0) * 1000), 0);
+assert.equal(customReminderEvent?.phase, "entering");
+assert.equal(Math.round((customReminderEvent?.position ?? 0) * 1000), 250);
 assert.equal(customReminderSnapshot.events.filter((event) => event.id.startsWith("stretch-")).length, 1);
+
+const recurringMarkerPreset = {
+  ...overnightPreset,
+  id: "recurring-marker-service",
+  startsAt: "13:00",
+  endsAt: "16:00",
+  breaks: [],
+  checkpoints: [],
+  reminders: [],
+  nodes: [
+    {
+      id: "water",
+      label: "喝水",
+      enabled: true,
+      mode: "recurring",
+      startsAt: "14:00",
+      endsAt: "15:30",
+      everyMinutes: 30,
+      notify: true,
+      tone: "mint",
+    },
+  ],
+};
+const beforeRecurringMarker = createSnapshot(recurringMarkerPreset, at(13, 30));
+assert.equal(beforeRecurringMarker.events.find((event) => event.id === "water-840")?.phase, "entering");
+assert.equal(beforeRecurringMarker.events.filter((event) => event.id.startsWith("water-")).length, 1);
+
+const afterRecurringMarker = createSnapshot(recurringMarkerPreset, at(14, 10));
+assert.equal(afterRecurringMarker.events.find((event) => event.id === "water-870")?.phase, "entering");
+assert.equal(afterRecurringMarker.events.some((event) => event.id === "water-840"), false);
+
+const fadingRecurringMarker = createSnapshot(recurringMarkerPreset, atSecond(14, 0, 3));
+assert.equal(fadingRecurringMarker.events.find((event) => event.id === "water-840")?.phase, "leaving");
+assert.equal(fadingRecurringMarker.events.find((event) => event.id === "water-870")?.phase, "entering");
 
 const maxDurationPreset = {
   ...overnightPreset,

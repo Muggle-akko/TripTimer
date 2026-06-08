@@ -195,6 +195,7 @@ type RouteMarkerCluster = {
   events: TimelineEvent[];
   id: string;
   label: string;
+  phase?: TimelineEvent["phase"];
   position: number;
 };
 
@@ -205,11 +206,20 @@ function groupRouteMarkers(events: TimelineEvent[]): RouteMarkerCluster[] {
     .sort((a, b) => a.position - b.position)
     .reduce<RouteMarkerCluster[]>((groups, event) => {
       const previousGroup = groups[groups.length - 1];
+      const phaseMatches =
+        !previousGroup?.phase || !event.phase || previousGroup.phase === event.phase;
 
-      if (previousGroup && Math.abs(previousGroup.position - event.position) <= routeMarkerClusterThreshold) {
+      if (
+        previousGroup &&
+        phaseMatches &&
+        Math.abs(previousGroup.position - event.position) <= routeMarkerClusterThreshold
+      ) {
         previousGroup.events.push(event);
         previousGroup.id = `${previousGroup.id}-${event.id}`;
         previousGroup.label = previousGroup.events.map((item) => item.label).join("、");
+        previousGroup.phase = previousGroup.events.some((item) => item.phase !== "leaving")
+          ? "entering"
+          : "leaving";
         return groups;
       }
 
@@ -217,6 +227,7 @@ function groupRouteMarkers(events: TimelineEvent[]): RouteMarkerCluster[] {
         events: [event],
         id: event.id,
         label: event.label,
+        phase: event.phase,
         position: event.position,
       });
       return groups;
@@ -1919,6 +1930,7 @@ function JourneyWidget({
                 return (
                   <span
                     className={`event-tick ${event.type}`}
+                    data-phase={event.phase}
                     data-tone={event.tone}
                     key={cluster.id}
                     aria-hidden="true"
@@ -1935,6 +1947,7 @@ function JourneyWidget({
                 <span
                   className="event-cluster"
                   data-count={cluster.events.length}
+                  data-phase={cluster.phase}
                   key={cluster.id}
                   aria-hidden="true"
                   title={cluster.label}
@@ -2198,7 +2211,7 @@ function EditorPanel({
             <small>{selectedLine.description}</small>
           </div>
           <label className="line-folder-select">
-            <span>移动到</span>
+            <span className="visually-hidden">移动到</span>
             <select value={preset.lineId} onChange={(event) => onMoveToLine(event.target.value)}>
               {lines.map((line) => (
                 <option key={line.id} value={line.id}>
@@ -2223,25 +2236,31 @@ function EditorPanel({
         />
       </label>
 
-      <div className="field-grid">
-        <label className="field">
-          <span>发车</span>
-          <input
-            type="time"
-            value={preset.startsAt}
-            onChange={(event) => {
-              const startsAt = event.target.value;
-              onPatch({ startsAt, endsAt: normalizeServiceEnd(startsAt, preset.endsAt) });
-            }}
-          />
+      <div className="field-grid service-time-grid">
+        <label className="field inline-labeled-field">
+          <div className="inline-time-control">
+            <input
+              type="time"
+              value={preset.startsAt}
+              onChange={(event) => {
+                const startsAt = event.target.value;
+                onPatch({ startsAt, endsAt: normalizeServiceEnd(startsAt, preset.endsAt) });
+              }}
+              aria-label="发车"
+            />
+            <span className="inline-time-suffix">发车</span>
+          </div>
         </label>
-        <label className="field">
-          <span>{isOvernight ? "抵达 · 次日" : "抵达"}</span>
-          <input
-            type="time"
-            value={normalizedEndsAt}
-            onChange={(event) => onPatch({ endsAt: normalizeServiceEnd(preset.startsAt, event.target.value) })}
-          />
+        <label className="field inline-labeled-field">
+          <div className="inline-time-control">
+            <input
+              type="time"
+              value={normalizedEndsAt}
+              onChange={(event) => onPatch({ endsAt: normalizeServiceEnd(preset.startsAt, event.target.value) })}
+              aria-label={isOvernight ? "抵达次日" : "抵达"}
+            />
+            <span className="inline-time-suffix">{isOvernight ? "抵达+1" : "抵达"}</span>
+          </div>
         </label>
       </div>
 
@@ -2267,18 +2286,24 @@ function EditorPanel({
                 onChange={(event) => onUpdateBreak(item.id, { label: event.target.value })}
                 aria-label="停靠站名称"
               />
-              <input
-                type="time"
-                value={item.startsAt}
-                onChange={(event) => onUpdateBreak(item.id, { startsAt: event.target.value })}
-                aria-label="停靠开始"
-              />
-              <input
-                type="time"
-                value={item.endsAt}
-                onChange={(event) => onUpdateBreak(item.id, { endsAt: event.target.value })}
-                aria-label="停靠结束"
-              />
+              <label className="inline-time-control break-time-field">
+                <input
+                  type="time"
+                  value={item.startsAt}
+                  onChange={(event) => onUpdateBreak(item.id, { startsAt: event.target.value })}
+                  aria-label="停靠开始"
+                />
+                <span className="inline-time-suffix">起</span>
+              </label>
+              <label className="inline-time-control break-time-field">
+                <input
+                  type="time"
+                  value={item.endsAt}
+                  onChange={(event) => onUpdateBreak(item.id, { endsAt: event.target.value })}
+                  aria-label="停靠结束"
+                />
+                <span className="inline-time-suffix">止</span>
+              </label>
               <button className="icon-button small" type="button" onClick={() => onRemoveBreak(item.id)} title="删除">
                 <Trash2 size={15} />
               </button>
@@ -2431,6 +2456,25 @@ type NodeRowProps = {
 
 function NodeRow({ node, preset, onChange, onRemove }: NodeRowProps) {
   const isRecurring = node.mode === "recurring";
+  const intervalValue = node.everyMinutes ?? 60;
+  const [intervalDraft, setIntervalDraft] = useState(() => String(intervalValue));
+
+  useEffect(() => {
+    setIntervalDraft(String(intervalValue));
+  }, [intervalValue]);
+
+  function commitIntervalDraft(rawValue = intervalDraft) {
+    const parsedValue = Number(rawValue);
+    const nextValue = Number.isFinite(parsedValue)
+      ? Math.min(240, Math.max(5, Math.round(parsedValue)))
+      : intervalValue;
+
+    setIntervalDraft(String(nextValue));
+
+    if (nextValue !== intervalValue) {
+      onChange({ everyMinutes: nextValue });
+    }
+  }
 
   return (
     <div className="node-row" data-mode={node.mode}>
@@ -2479,8 +2523,23 @@ function NodeRow({ node, preset, onChange, onRemove }: NodeRowProps) {
             min="5"
             max="240"
             step="5"
-            value={node.everyMinutes ?? 60}
-            onChange={(event) => onChange({ everyMinutes: Number(event.target.value) })}
+            value={intervalDraft}
+            onBlur={() => commitIntervalDraft()}
+            onChange={(event) => {
+              const rawValue = event.target.value;
+
+              if (!/^\d{0,3}$/.test(rawValue)) {
+                return;
+              }
+
+              setIntervalDraft(rawValue);
+
+              const nextValue = Number(rawValue);
+
+              if (rawValue !== "" && nextValue >= 5 && nextValue <= 240) {
+                onChange({ everyMinutes: nextValue });
+              }
+            }}
             disabled={!node.enabled}
             aria-label="节点循环间隔（分钟）"
           />

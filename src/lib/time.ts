@@ -12,6 +12,7 @@ import {
 } from "../types";
 
 const DAY_MINUTES = 24 * 60;
+const ROUTE_MARKER_FADE_MINUTES = 0.12;
 
 type NormalizedBreak = BreakWindow & {
   startMinute: number;
@@ -90,7 +91,7 @@ export function createSnapshot(
   );
   const nextBreak = breaks.find((item) => item.startMinute > clampedNow);
   const state = resolveState(nowMinute, startMinute, endMinute, Boolean(activeBreak));
-  const events = createTimelineEvents(preset, breaks, startMinute, endMinute);
+  const events = createTimelineEvents(preset, breaks, startMinute, endMinute, clampedNow);
   const reminderEvents = createReminderEvents(preset, startMinute, endMinute);
   const dueReminders = createDueReminders(reminderEvents, clampedNow);
   const nextReminder = createNextReminder(reminderEvents, clampedNow, endMinute);
@@ -192,7 +193,8 @@ function createTimelineEvents(
   preset: JourneyPreset,
   breaks: NormalizedBreak[],
   startMinute: number,
-  endMinute: number
+  endMinute: number,
+  nowMinute: number
 ): TimelineEvent[] {
   const wallDuration = Math.max(1, endMinute - startMinute);
   const nodes = normalizeNodes(preset, startMinute, endMinute);
@@ -206,10 +208,73 @@ function createTimelineEvents(
   }));
 
   nodes.forEach((node) => {
-    events.push(createNodeTimelineEvent(node, node.startMinute, startMinute, wallDuration));
+    if (node.mode === "single") {
+      events.push(createNodeTimelineEvent(node, node.startMinute, startMinute, wallDuration));
+      return;
+    }
+
+    events.push(...createRecurringRouteMarkerEvents(node, nowMinute, startMinute, wallDuration));
   });
 
   return events.sort((a, b) => a.position - b.position);
+}
+
+function createRecurringRouteMarkerEvents(
+  node: NormalizedNode,
+  nowMinute: number,
+  startMinute: number,
+  wallDuration: number
+): TimelineEvent[] {
+  const interval = Math.max(5, Math.round(node.everyMinutes ?? 60));
+  const events: TimelineEvent[] = [];
+  const previousMinute = previousRecurringMinute(node, nowMinute, interval);
+  const nextMinute = nextRecurringMinute(node, nowMinute, interval);
+
+  if (
+    previousMinute !== undefined &&
+    nowMinute - previousMinute <= ROUTE_MARKER_FADE_MINUTES
+  ) {
+    events.push(createNodeTimelineEvent(node, previousMinute, startMinute, wallDuration, "leaving"));
+  }
+
+  if (nextMinute !== undefined) {
+    events.push(createNodeTimelineEvent(node, nextMinute, startMinute, wallDuration, "entering"));
+  }
+
+  return events;
+}
+
+function previousRecurringMinute(
+  node: NormalizedNode,
+  nowMinute: number,
+  interval: number
+): number | undefined {
+  if (nowMinute <= node.startMinute) {
+    return undefined;
+  }
+
+  const steps = Math.floor((nowMinute - node.startMinute) / interval);
+  const minute = node.startMinute + steps * interval;
+  const previousMinute = minute < nowMinute ? minute : minute - interval;
+
+  return previousMinute >= node.startMinute && previousMinute <= node.endMinute
+    ? previousMinute
+    : undefined;
+}
+
+function nextRecurringMinute(
+  node: NormalizedNode,
+  nowMinute: number,
+  interval: number
+): number | undefined {
+  if (nowMinute <= node.startMinute) {
+    return node.startMinute;
+  }
+
+  const steps = Math.ceil((nowMinute - node.startMinute) / interval);
+  const minute = node.startMinute + steps * interval;
+
+  return minute >= node.startMinute && minute <= node.endMinute ? minute : undefined;
 }
 
 function createReminderEvents(
@@ -240,7 +305,8 @@ function createNodeTimelineEvent(
   node: NormalizedNode,
   minute: number,
   startMinute: number,
-  wallDuration: number
+  wallDuration: number,
+  phase?: TimelineEvent["phase"]
 ): TimelineEvent {
   return {
     id: `${node.id}-${minute}`,
@@ -249,6 +315,7 @@ function createNodeTimelineEvent(
     tone: node.tone,
     notify: node.notify,
     minute,
+    phase,
     position: clamp((minute - startMinute) / wallDuration, 0, 1),
   };
 }
