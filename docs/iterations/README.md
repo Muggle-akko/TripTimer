@@ -63,3 +63,4 @@
 - [V57 显示设置折叠收纳](2026-06-08-v57-visual-settings-disclosure.md)
 - [V58 时间表单与循环节点位置](2026-06-08-v58-time-fields-and-recurring-markers.md)
 - [V59 导入导出与桌面显示偏好](2026-06-08-v59-import-export-desktop-spaces.md)
+- [V60 节点模式与备份菜单](2026-06-08-v60-node-mode-and-backup-menu.md)

@@ -541,6 +541,13 @@ V1.50 polishes backup flow and mac desktop behavior:
 - The mac floating window keeps always-on-top behavior and adds a persisted setting for visibility across all desktops.
 - QA storage can be isolated with a query namespace such as `?qa=v60`, keeping local verification data separate from the user's real saved services.
 
+V1.51 unifies compact menus:
+
+- The node `single / recurring` mode control is no longer a native select; it uses the same attached-menu pattern as the line folder picker.
+- The node row keeps stable geometry when switching modes by preserving the compact interval placeholder for single nodes.
+- Backup operations move behind one `备份` menu in the service panel, reducing the number of always-visible action buttons.
+- Collapsed island progress text is smaller and the route coordinate layer has more breathing room, preventing the vehicle marker from colliding with the percent readout.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.

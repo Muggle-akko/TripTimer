@@ -1822,14 +1822,43 @@ function PresetPanel({
           <Trash2 size={16} />
           {deleteMode ? "退出删除" : "删除"}
         </button>
-        <button type="button" onClick={onExport} disabled={actionsDisabled}>
-          <Download size={16} />
-          导出
-        </button>
-        <button type="button" onClick={onRequestImport} disabled={actionsDisabled}>
-          <Upload size={16} />
-          导入
-        </button>
+        {actionsDisabled ? (
+          <button type="button" disabled>
+            <Download size={16} />
+            备份
+          </button>
+        ) : (
+          <details className="panel-action-menu" data-no-drag>
+            <summary>
+              <Download size={16} />
+              备份
+            </summary>
+            <div className="panel-action-menu-popover" role="menu" aria-label="配置备份">
+              <button
+                type="button"
+                role="menuitem"
+                onClick={(event) => {
+                  onExport();
+                  event.currentTarget.closest("details")?.removeAttribute("open");
+                }}
+              >
+                <Download size={15} />
+                导出配置
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={(event) => {
+                  onRequestImport();
+                  event.currentTarget.closest("details")?.removeAttribute("open");
+                }}
+              >
+                <Upload size={15} />
+                导入配置
+              </button>
+            </div>
+          </details>
+        )}
       </div>
 
       {isImportPanelOpen ? (
@@ -2741,6 +2770,45 @@ type NodeRowProps = {
   onRemove: () => void;
 };
 
+type NodeModePickerProps = {
+  value: JourneyNodeMode;
+  onChange: (mode: JourneyNodeMode) => void;
+};
+
+const nodeModeOptions: { label: string; value: JourneyNodeMode }[] = [
+  { label: "单次", value: "single" },
+  { label: "循环", value: "recurring" },
+];
+
+function NodeModePicker({ value, onChange }: NodeModePickerProps) {
+  const selectedOption = nodeModeOptions.find((option) => option.value === value) ?? nodeModeOptions[0];
+
+  return (
+    <details className="node-mode-picker" data-no-drag>
+      <summary aria-label="节点类型" title="节点类型">
+        <span>{selectedOption.label}</span>
+      </summary>
+      <div className="node-mode-menu" role="listbox" aria-label="节点类型">
+        {nodeModeOptions.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            role="option"
+            aria-selected={option.value === value}
+            data-selected={option.value === value}
+            onClick={(event) => {
+              onChange(option.value);
+              event.currentTarget.closest("details")?.removeAttribute("open");
+            }}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </details>
+  );
+}
+
 function NodeRow({ node, preset, onChange, onRemove }: NodeRowProps) {
   const isRecurring = node.mode === "recurring";
   const intervalValue = node.everyMinutes ?? 60;
@@ -2784,24 +2852,16 @@ function NodeRow({ node, preset, onChange, onRemove }: NodeRowProps) {
 
       <NodeTonePicker value={node.tone} onChange={(tone) => onChange({ tone })} />
 
-      <label className="node-mode-field">
-        <select
-          value={node.mode}
-          onChange={(event) => {
-            const mode = event.target.value as JourneyNodeMode;
-
-            onChange({
-              mode,
-              endsAt: mode === "recurring" ? node.endsAt ?? preset.endsAt : node.endsAt,
-              everyMinutes: mode === "recurring" ? node.everyMinutes ?? 60 : node.everyMinutes,
-            });
-          }}
-          aria-label="节点类型"
-        >
-          <option value="single">单次</option>
-          <option value="recurring">循环</option>
-        </select>
-      </label>
+      <NodeModePicker
+        value={node.mode}
+        onChange={(mode) => {
+          onChange({
+            mode,
+            endsAt: mode === "recurring" ? node.endsAt ?? preset.endsAt : node.endsAt,
+            everyMinutes: mode === "recurring" ? node.everyMinutes ?? 60 : node.everyMinutes,
+          });
+        }}
+      />
 
       {isRecurring ? (
         <label className="node-mini-field interval">
