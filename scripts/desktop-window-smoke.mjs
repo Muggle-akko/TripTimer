@@ -36,8 +36,9 @@ function plainPosition(position) {
   return { x: position.x, y: position.y };
 }
 
-assert.equal(estimateDesktopHeight(420, "collapsed"), 104);
-assert.equal(estimateDesktopHeight(340, "collapsed"), 92);
+assert.equal(estimateDesktopHeight(300, "collapsed"), 78);
+assert.equal(estimateDesktopHeight(340, "collapsed"), 80);
+assert.equal(estimateDesktopHeight(420, "collapsed"), 83);
 assert.equal(estimateDesktopHeight(380, "expanded"), 372);
 assert.equal(estimateDesktopHeight(560, "expanded"), 410);
 assert.equal(estimateDesktopHeight(420, "sheet"), 560);

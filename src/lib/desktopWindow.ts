@@ -24,6 +24,9 @@ export const desktopWidthBounds = {
   step: 10,
 } as const;
 
+const collapsedEstimateBaseHeight = 78;
+const collapsedEstimateWidthFactor = 0.04;
+
 function clampDesktopHeight(height: number, state: DesktopHeightState) {
   const bounds = desktopHeightBounds[state];
   return Math.round(Math.min(bounds.max, Math.max(bounds.min, height)));
@@ -43,7 +46,11 @@ export function estimateDesktopHeight(width: number, state: DesktopHeightState) 
     return clampDesktopHeight(width * 0.98, state);
   }
 
-  return clampDesktopHeight(width * 0.27, state);
+  return clampDesktopHeight(
+    collapsedEstimateBaseHeight +
+      Math.max(0, width - desktopWidthBounds.min) * collapsedEstimateWidthFactor,
+    state
+  );
 }
 
 export function resolveDesktopHeight({

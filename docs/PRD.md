@@ -596,6 +596,12 @@ V1.59 makes width bounds a cross-module contract:
 - Imported and restored compact widths are rounded to the same `10px` step as manual desktop resize memory.
 - The desktop-window smoke test reads the Tauri config and confirms the native `main` window minimum width matches the runtime width minimum.
 
+V1.60 tightens collapsed desktop height estimates:
+
+- Collapsed fallback height now stays close to the current low-presence island shape: `300px` is `78px`, `340px` is `80px`, and `420px` is `83px`.
+- Expanded and sheet estimates are unchanged.
+- DOM-measured desktop height remains authoritative when available, so this only improves the pre-measure and transition fallback.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.
