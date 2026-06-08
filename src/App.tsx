@@ -89,6 +89,9 @@ const reminderTemplates = [
 
 type ResolvedWeatherLayer = WeatherLayer | "off";
 type ReminderTemplate = (typeof reminderTemplates)[number];
+type DesktopDragWindow = {
+  startDragging: () => Promise<void>;
+};
 
 function formatWeatherReportText(report: WeatherReport, withUpdatedAt = false) {
   const temperatureText = report.temperature === undefined ? "" : ` · ${report.temperature}C`;
@@ -1336,26 +1339,56 @@ function JourneyWidget({
         : "本地天气待同步"
       : formatManualWeatherText(weatherLayer);
   const showWeatherGlyph = Boolean(weatherText) && weatherLayer !== "off";
+  const desktopDragWindowRef = useRef<DesktopDragWindow | null>(null);
+
+  useEffect(() => {
+    if (!isDesktopShell) {
+      desktopDragWindowRef.current = null;
+      return;
+    }
+
+    let cancelled = false;
+
+    async function prepareDesktopDragWindow() {
+      try {
+        const { getCurrentWindow } = await import("@tauri-apps/api/window");
+
+        if (!cancelled) {
+          desktopDragWindowRef.current = getCurrentWindow();
+        }
+      } catch {
+        desktopDragWindowRef.current = null;
+      }
+    }
+
+    prepareDesktopDragWindow();
+
+    return () => {
+      cancelled = true;
+      desktopDragWindowRef.current = null;
+    };
+  }, [isDesktopShell]);
 
   function runAction(event: React.MouseEvent<HTMLButtonElement>, action: () => void) {
     event.stopPropagation();
     action();
   }
 
-  async function startDesktopDrag(event: React.MouseEvent<HTMLDivElement>) {
+  function startDesktopDrag(event: React.MouseEvent<HTMLDivElement>) {
     if (!isDesktopShell || event.button !== 0) {
       return;
     }
 
-    event.preventDefault();
     event.stopPropagation();
 
-    try {
-      const { getCurrentWindow } = await import("@tauri-apps/api/window");
-      await getCurrentWindow().startDragging();
-    } catch {
+    const desktopWindow = desktopDragWindowRef.current;
+
+    if (!desktopWindow) {
       // The static browser build has no native drag surface.
+      return;
     }
+
+    void desktopWindow.startDragging().catch(() => {});
   }
 
   function handleCoreKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {

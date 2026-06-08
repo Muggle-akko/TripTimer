@@ -392,10 +392,17 @@ V1.29 repairs the desktop frame and drag affordance:
 - Expanded desktop height is closer to the actual content height, reducing empty black space.
 - A dedicated top drag zone calls Tauri's native `startDragging()` API while the rest of the island remains clickable for expand/collapse.
 
+V1.30 hardens native dragging:
+
+- The desktop drag zone now prepares the Tauri window handle when the widget mounts.
+- Mouse down on the drag zone calls `startDragging()` directly from the cached window handle instead of waiting for a dynamic import.
+- This keeps native dragging inside the original pointer gesture and avoids the "cursor changes but window does not move" failure mode.
+- Desktop corner radius is reduced from `28px` to `22px` so the shell reads more like a rounded rectangle than a capsule.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.
-- Manual drag QA with a real pointer, because Computer Use drag calls are unstable on transparent frameless windows.
+- Manual drag QA with a real pointer after every native-drag implementation change.
 - Runtime QA from the bundled app for tray toggle, global shortcut, native notifications, and hide-to-tray.
 
 ## 12. Risks
