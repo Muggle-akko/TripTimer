@@ -59,7 +59,7 @@ export type MotionMode = "normal" | "quiet";
 
 export type VisualConfig = {
   accent: string;
-  vehicle: "train" | "dot" | "spark";
+  vehicle: "train" | "dot";
   mode: VisualMode;
   weather: WeatherMode;
   scenery: SceneryMode;

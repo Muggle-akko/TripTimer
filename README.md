@@ -16,13 +16,13 @@ Each preset is treated as a scheduled train service: it has a departure time, ar
 
 ```bash
 npm install --cache .npm-cache
-npm run dev -- --port 5177
+npm run dev
 ```
 
 Open:
 
 ```text
-http://127.0.0.1:5177/
+http://127.0.0.1:5178/
 ```
 
 Desktop dev shell:
@@ -114,12 +114,14 @@ npm run test:desktop-window
 - Desktop width is adjusted by native window resizing and remembered per service
 - Desktop window position persistence after moving the floating window
 - Desktop release binary smoke build with `npm run desktop:build`
-- macOS `.app` bundle generation with Tauri icon assets
+- macOS `.app` bundle generation, plus a release script for `.dmg`
 - Stable rounded desktop island with a draggable train-code badge
 
 ## Iteration Reports
 
 Version reports and screenshots live in [docs/iterations](docs/iterations).
+
+Release and sharing notes live in [docs/RELEASE.md](docs/RELEASE.md).
 
 ## Next Desktop Step
 

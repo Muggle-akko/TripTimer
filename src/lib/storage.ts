@@ -1,7 +1,17 @@
 import { defaultLines, defaultPresets } from "../data/defaultPresets";
-import { Checkpoint, JourneyLine, JourneyNode, JourneyPreset, NodeTone, ReminderRule } from "../types";
+import {
+  BreakWindow,
+  Checkpoint,
+  JourneyLine,
+  JourneyNode,
+  JourneyPreset,
+  NodeTone,
+  ReminderRule,
+  VisualConfig,
+} from "../types";
 import { clampDesktopWidth } from "./desktopWindow";
 import { resolveStorageKey } from "./storageKeys";
+import { clampTimeToService, repairBreakTimes, repairServiceTimes } from "./timeInputRepair";
 import type { WeatherLayer, WeatherReport } from "./weather";
 
 const STORAGE_KEY = "time-journey.presets.v1";
@@ -34,7 +44,7 @@ const legacyDefaultText: Record<string, { descriptions: string[]; names: string[
     descriptions: ["90 分钟高密度专注，中间短暂停靠。", "90 分钟高密度直达班次，中途短暂停靠呼吸站。"],
   },
   "vibe-coding": {
-    names: ["Vibe Coding"],
+    names: ["Vibe Coding", "C204 Vibe Coding号"],
     descriptions: ["一个夜间项目冲刺，留出短休息。"],
   },
   workday: {
@@ -185,8 +195,11 @@ export function clearWeatherReport() {
 
 function migratePresets(presets: JourneyPreset[]): JourneyPreset[] {
   return migrateDefaultPresetText(presets).map((preset) => {
-    const startsAt = normalizeTime(preset.startsAt, "09:00");
-    const endsAt = normalizeServiceEnd(startsAt, normalizeTime(preset.endsAt, "18:00"));
+    const { endsAt, startsAt } = repairServiceTimes(preset);
+    const serviceTimes = { startsAt, endsAt };
+    const breaks = Array.isArray(preset.breaks)
+      ? preset.breaks.map((item) => migrateBreak(item, serviceTimes))
+      : [];
     const checkpoints = (preset.checkpoints ?? []).map(migrateCheckpoint);
     const reminders = (preset.reminders ?? []).map(migrateReminderRule);
 
@@ -195,11 +208,13 @@ function migratePresets(presets: JourneyPreset[]): JourneyPreset[] {
       lineId: preset.lineId ?? inferLineId(preset),
       startsAt,
       endsAt,
+      breaks,
       checkpoints,
       reminders,
       nodes: migrateNodes({ ...preset, startsAt, endsAt }, checkpoints, reminders),
       visual: {
         ...preset.visual,
+        vehicle: normalizeVehicle(preset.visual.vehicle),
         mode: preset.visual.mode ?? "rail",
         weather: preset.visual.weather ?? "off",
         scenery: preset.visual.scenery ?? defaultScenery(preset.visual.mode),
@@ -208,6 +223,22 @@ function migratePresets(presets: JourneyPreset[]): JourneyPreset[] {
       },
     };
   });
+}
+
+function normalizeVehicle(value: unknown): VisualConfig["vehicle"] {
+  return value === "dot" || value === "spark" ? "dot" : "train";
+}
+
+function migrateBreak(item: BreakWindow, preset: Pick<JourneyPreset, "endsAt" | "startsAt">): BreakWindow {
+  const { endsAt, startsAt } = repairBreakTimes(item, preset);
+
+  return {
+    ...item,
+    id: item.id ?? crypto.randomUUID(),
+    label: item.label ?? "停靠站",
+    startsAt,
+    endsAt,
+  };
 }
 
 function migrateCompactWidth(preset: JourneyPreset) {
@@ -311,8 +342,10 @@ function migrateNodes(
       label: node.label ?? "节点",
       enabled: typeof node.enabled === "boolean" ? node.enabled : true,
       mode: node.mode === "recurring" ? "recurring" : "single",
-      startsAt: normalizeTime(node.startsAt, preset.startsAt),
-      endsAt: node.mode === "recurring" ? normalizeTime(node.endsAt, preset.endsAt) : node.endsAt,
+      startsAt: clampTimeToService(node.startsAt, preset, preset.startsAt),
+      endsAt: node.mode === "recurring"
+        ? clampTimeToService(node.endsAt, preset, preset.endsAt)
+        : node.endsAt,
       everyMinutes: node.mode === "recurring" ? normalizeNodeInterval(node.everyMinutes) : node.everyMinutes,
       notify: typeof node.notify === "boolean" ? node.notify : node.mode === "recurring",
       tone: normalizeNodeTone(node.tone, node.mode === "recurring" ? "mint" : "violet"),
@@ -362,31 +395,6 @@ function normalizeNodeTone(value: NodeTone | undefined, fallback: NodeTone): Nod
 function normalizeNodeInterval(value: number | undefined) {
   const interval = Number(value);
   return Number.isFinite(interval) ? Math.min(240, Math.max(5, Math.round(interval))) : 60;
-}
-
-function normalizeTime(value: string | undefined, fallback: string) {
-  return value && /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : fallback;
-}
-
-function normalizeServiceEnd(startsAt: string, endsAt: string) {
-  if (startsAt !== endsAt) {
-    return endsAt;
-  }
-
-  return formatClock(parseTime(startsAt) + 24 * 60 - 1);
-}
-
-function parseTime(value: string) {
-  const [hour, minute] = value.split(":").map(Number);
-  return hour * 60 + minute;
-}
-
-function formatClock(totalMinutes: number) {
-  const dayMinutes = 24 * 60;
-  const minutesInDay = ((Math.round(totalMinutes) % dayMinutes) + dayMinutes) % dayMinutes;
-  const hour = Math.floor(minutesInDay / 60);
-  const minute = minutesInDay % 60;
-  return `${hour.toString().padStart(2, "0")}:${minute.toString().padStart(2, "0")}`;
 }
 
 function defaultScenery(mode: JourneyPreset["visual"]["mode"] | undefined) {

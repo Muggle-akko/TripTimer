@@ -1,10 +1,10 @@
 {
   "name": "time-journey",
-  "version": "0.1.0",
+  "version": "0.1.94",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --host 127.0.0.1",
+    "dev": "vite --host 127.0.0.1 --port 5178 --strictPort",
     "build": "tsc --noEmit && vite build",
     "test:time": "node scripts/time-engine-smoke.mjs",
     "test:time-input": "node scripts/time-input-repair-smoke.mjs",
@@ -13,9 +13,12 @@
     "test:storage": "node scripts/storage-keys-smoke.mjs",
     "test:weather": "node scripts/weather-smoke.mjs",
     "test:desktop-window": "node scripts/desktop-window-smoke.mjs",
-    "preview": "vite preview --host 127.0.0.1",
+    "test:dev-port": "node scripts/dev-port-smoke.mjs",
+    "preview": "vite preview --host 127.0.0.1 --port 5178 --strictPort",
     "desktop:dev": "tauri dev",
     "desktop:build": "tauri build",
+    "desktop:build:mac": "tauri build --bundles app,dmg",
+    "desktop:build:win": "tauri build --bundles nsis,msi",
     "tauri": "tauri"
   },
   "dependencies": {

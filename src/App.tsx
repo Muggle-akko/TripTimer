@@ -14,9 +14,9 @@ import {
   MapPin,
   Minus,
   Plus,
+  Power,
   SlidersHorizontal,
   Snowflake,
-  Sparkles,
   Train,
   Trash2,
   Upload,
@@ -40,7 +40,6 @@ import {
   formatNextReminderText,
   formatReminderNotificationBody,
   formatReminderNotificationTitle,
-  formatReminderToastText,
 } from "./lib/reminderNotifications";
 import { formatActiveBreakText, formatNextBreakText } from "./lib/journeyCopy";
 import {
@@ -118,6 +117,11 @@ const manualWeatherText: Record<Exclude<WeatherMode, "auto">, string> = {
   snow: "手动小雪",
   fog: "手动薄雾",
 };
+const desktopBehaviorReplayDelays = [180, 900, 2400, 5200];
+const desktopBehaviorDiagnosticDelays = [360, 1250, 5600];
+const desktopBehaviorKeepAliveMs = 12000;
+const controlPanelNoticeThresholdMinutes = 10;
+const appReleaseLabel = "v0.1.94 · V94";
 const weatherControlText: Record<WeatherMode, string> = {
   off: "关闭",
   rain: "小雨",
@@ -227,6 +231,10 @@ function nodeToneColor(tone?: NodeTone) {
   return nodeToneOptions.find((option) => option.tone === tone)?.color ?? nodeToneOptions[3].color;
 }
 
+function compactMarkerLeft(position: number) {
+  return `clamp(8px, ${position * 100}%, calc(100% - 8px))`;
+}
+
 type RouteMarkerCluster = {
   events: TimelineEvent[];
   id: string;
@@ -307,10 +315,12 @@ export function App() {
   const [desktopAllSpacesEnabled, setDesktopAllSpacesEnabled] = useState(
     () => loadDesktopAllSpacesState()
   );
+  const [desktopBehaviorDiagnostics, setDesktopBehaviorDiagnostics] = useState("");
   const [weatherReport, setWeatherReport] = useState<WeatherReport | null>(initialWeatherReport);
   const [weatherStatus, setWeatherStatus] = useState<WeatherSyncStatus>(
     initialWeatherReport ? "ready" : "idle"
   );
+  const [isReminderPulsing, setReminderPulsing] = useState(false);
   const [notificationsEnabled, setNotificationsEnabled] = useState(
     () =>
       loadNotificationGlobalState() &&
@@ -318,6 +328,7 @@ export function App() {
       Notification.permission === "granted"
   );
   const sentReminderNotificationKeys = useRef<Map<string, number>>(new Map());
+  const reminderPulseTimer = useRef<number>();
   const desktopResizeTimer = useRef<number>();
   const desktopResizeFrame = useRef<number>();
   const desktopLastSize = useRef<{ height: number; width: number }>();
@@ -333,9 +344,13 @@ export function App() {
     [selectedPreset, now]
   );
   const titleProgress = Math.round(snapshot.effectiveProgress * 100);
+  const selectedServiceCode = useMemo(
+    () => serviceCode(selectedPreset, now, presets),
+    [now, presets, selectedPreset]
+  );
   const serviceSummary = useMemo(
-    () => `${titleProgress}% · ${serviceCode(selectedPreset)} · ${statusText[snapshot.state]}`,
-    [selectedPreset, snapshot.state, titleProgress]
+    () => `${titleProgress}% · ${selectedServiceCode} · ${statusText[snapshot.state]}`,
+    [selectedServiceCode, snapshot.state, titleProgress]
   );
   const desktopTooltip = useMemo(
     () => `${selectedPreset.name} · ${serviceSummary}`,
@@ -455,6 +470,9 @@ export function App() {
     }
 
     let cancelled = false;
+    let didReportError = false;
+    const timers: number[] = [];
+    const intervals: number[] = [];
 
     async function syncDesktopWindowBehavior() {
       try {
@@ -466,15 +484,45 @@ export function App() {
           });
         }
       } catch {
-        setToast("桌面显示偏好同步不可用");
-        window.setTimeout(() => setToast(null), 2500);
+        if (!cancelled && !didReportError) {
+          didReportError = true;
+          setToast("桌面显示偏好同步不可用");
+          window.setTimeout(() => setToast(null), 2500);
+        }
+      }
+    }
+
+    async function inspectDesktopWindowBehavior() {
+      try {
+        const { invoke } = await import("@tauri-apps/api/core");
+        const diagnostics = await invoke<string>("inspect_desktop_window_behavior");
+
+        if (!cancelled) {
+          setDesktopBehaviorDiagnostics(diagnostics);
+        }
+      } catch {
+        if (!cancelled) {
+          setDesktopBehaviorDiagnostics("桌面状态读取不可用");
+        }
       }
     }
 
     syncDesktopWindowBehavior();
+    desktopBehaviorReplayDelays.forEach((delay) => {
+      timers.push(window.setTimeout(syncDesktopWindowBehavior, delay));
+    });
+    desktopBehaviorDiagnosticDelays.forEach((delay) => {
+      timers.push(window.setTimeout(inspectDesktopWindowBehavior, delay));
+    });
+    if (desktopAllSpacesEnabled) {
+      intervals.push(window.setInterval(syncDesktopWindowBehavior, desktopBehaviorKeepAliveMs));
+      intervals.push(window.setInterval(inspectDesktopWindowBehavior, desktopBehaviorKeepAliveMs));
+    }
 
     return () => {
       cancelled = true;
+      timers.forEach((timer) => window.clearTimeout(timer));
+      intervals.forEach((interval) => window.clearInterval(interval));
     };
   }, [desktopAllSpacesEnabled, isDesktopShell]);
 
@@ -774,7 +822,13 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (snapshot.state === "upcoming" || snapshot.state === "complete") {
+    return () => {
+      window.clearTimeout(reminderPulseTimer.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!notificationsEnabled || snapshot.state === "upcoming" || snapshot.state === "complete") {
       return;
     }
 
@@ -789,21 +843,19 @@ export function App() {
       return;
     }
 
-    const trainCode = serviceCode(selectedPreset);
-    const message = formatReminderToastText({ reminders: pendingReminders, trainCode });
-    setToast(message);
-    window.setTimeout(() => setToast(null), 3200);
+    const trainCode = selectedServiceCode;
+    setReminderPulsing(true);
+    window.clearTimeout(reminderPulseTimer.current);
+    reminderPulseTimer.current = window.setTimeout(() => setReminderPulsing(false), 5000);
 
-    if (notificationsEnabled) {
-      void sendUserNotification(
-        formatReminderNotificationTitle(trainCode),
-        formatReminderNotificationBody({
-          reminders: pendingReminders,
-          serviceName: selectedPreset.name,
-        })
-      );
-    }
-  }, [notificationsEnabled, now, selectedPreset, snapshot.dueReminders, snapshot.state]);
+    void sendUserNotification(
+      formatReminderNotificationTitle(trainCode),
+      formatReminderNotificationBody({
+        reminders: pendingReminders,
+        serviceName: selectedPreset.name,
+      })
+    );
+  }, [notificationsEnabled, now, selectedPreset, selectedServiceCode, snapshot.dueReminders, snapshot.state]);
 
   function updateSelectedPreset(nextPreset: JourneyPreset) {
     setPresets((items) => items.map((item) => (item.id === nextPreset.id ? nextPreset : item)));
@@ -973,12 +1025,10 @@ export function App() {
 
   function createDraftPreset(lineId: string, visual: VisualConfig): JourneyPreset {
     const draftStart = formatClock(Math.ceil((now.getHours() * 60 + now.getMinutes() + 10) / 15) * 15);
-    const draftCode = nextDraftServiceCode(presets, visual.vehicle);
-
     return {
       id: crypto.randomUUID(),
       lineId,
-      name: `${draftCode} 新班次号`,
+      name: "新班次号",
       description: "新建班次，按发车和抵达时间自动运行。",
       startsAt: draftStart,
       endsAt: formatClock(parseTime(draftStart) + 90),
@@ -1406,8 +1456,14 @@ export function App() {
     window.setTimeout(() => setToast(null), 2500);
   }
 
-  async function runDesktopWindowCommand(action: "minimize" | "close") {
+  async function runDesktopWindowCommand(action: "minimize" | "close" | "quit") {
     try {
+      if (action === "quit") {
+        const { invoke } = await import("@tauri-apps/api/core");
+        await invoke("quit_app");
+        return;
+      }
+
       const { getCurrentWindow } = await import("@tauri-apps/api/window");
       const currentWindow = getCurrentWindow();
 
@@ -1473,9 +1529,11 @@ export function App() {
           line={selectedLine}
           now={now}
           preset={selectedPreset}
+          serviceCodeText={selectedServiceCode}
           snapshot={snapshot}
           expanded={isJourneyExpanded}
           isDesktopShell={isDesktopShell}
+          isReminderPulsing={isReminderPulsing}
           notificationsEnabled={notificationsEnabled}
           weatherReport={weatherReport}
           onToggleExpanded={toggleJourneyExpanded}
@@ -1532,6 +1590,7 @@ export function App() {
       >
         <EditorPanel
           desktopAllSpacesEnabled={desktopAllSpacesEnabled}
+          desktopBehaviorDiagnostics={desktopBehaviorDiagnostics}
           isDesktopShell={isDesktopShell}
           lines={lines}
           selectedLine={selectedLine}
@@ -1762,7 +1821,7 @@ function PresetPanel({
 
         <div className="preset-list">
           {linePresets.map((preset) => {
-            const code = serviceCode(preset);
+            const code = serviceCode(preset, now, presets);
             const presetSnapshot = createSnapshot(preset, now);
             const progressPercent = Math.round(presetSnapshot.effectiveProgress * 100);
             const cardStateText = formatPresetCardState(preset, presetSnapshot, now);
@@ -1917,6 +1976,7 @@ type JourneyWidgetProps = {
   line: JourneyLine;
   now: Date;
   preset: JourneyPreset;
+  serviceCodeText: string;
   snapshot: ReturnType<typeof createSnapshot>;
   expanded: boolean;
   isDesktopShell: boolean;
@@ -1926,13 +1986,14 @@ type JourneyWidgetProps = {
   onOpenPresets: () => void;
   onOpenSettings: () => void;
   onRequestNotifications: () => void;
-  onDesktopWindowCommand: (action: "minimize" | "close") => void;
+  onDesktopWindowCommand: (action: "minimize" | "close" | "quit") => void;
 };
 
 function JourneyWidget({
   line,
   now,
   preset,
+  serviceCodeText,
   snapshot,
   expanded,
   isDesktopShell,
@@ -1987,11 +2048,20 @@ function JourneyWidget({
       : formatManualWeatherText(weatherLayer);
   const showWeatherGlyph = Boolean(weatherText) && weatherLayer !== "off";
   const currentTimeText = formatClock(now.getHours() * 60 + now.getMinutes());
+  const controlPanelMessages = buildControlPanelMessages({
+    snapshot,
+    weatherLayer,
+    weatherReport,
+    weatherText,
+  });
+  const scrollingPanelMessages =
+    controlPanelMessages.length > 1 ? [...controlPanelMessages, ...controlPanelMessages] : controlPanelMessages;
   const [panelMotion, setPanelMotion] = useState<"idle" | "opening" | "closing">("idle");
   const previousExpandedRef = useRef(expanded);
   const desktopDragWindowRef = useRef<DesktopDragWindow | null>(null);
   const desktopDragCommandRef = useRef<DesktopDragCommand | null>(null);
   const suppressNextToggleRef = useRef(false);
+  const [quitConfirmArmed, setQuitConfirmArmed] = useState(false);
 
   useEffect(() => {
     if (previousExpandedRef.current === expanded) {
@@ -2041,9 +2111,29 @@ function JourneyWidget({
     };
   }, [isDesktopShell]);
 
+  useEffect(() => {
+    if (!quitConfirmArmed) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => setQuitConfirmArmed(false), 3200);
+    return () => window.clearTimeout(timer);
+  }, [quitConfirmArmed]);
+
   function runAction(event: React.MouseEvent<HTMLButtonElement>, action: () => void) {
     event.stopPropagation();
     action();
+  }
+
+  function runQuitAction(event: React.MouseEvent<HTMLButtonElement>) {
+    event.stopPropagation();
+
+    if (!quitConfirmArmed) {
+      setQuitConfirmArmed(true);
+      return;
+    }
+
+    onDesktopWindowCommand("quit");
   }
 
   function triggerDesktopDrag() {
@@ -2149,7 +2239,7 @@ function JourneyWidget({
           <span
             className="service-code"
           >
-            {serviceCode(preset)}
+            {serviceCodeText}
           </span>
           <span className="service-time">
             <span className="service-line-mark" aria-hidden="true" />
@@ -2170,6 +2260,19 @@ function JourneyWidget({
 
         <div className="service-mainline">
           <h2>{serviceDisplayName(preset)}</h2>
+          <div
+            className="route-control-panel"
+            data-scrolling={controlPanelMessages.length > 1}
+            aria-hidden={expanded}
+          >
+            <span className="control-panel-track">
+              {scrollingPanelMessages.map((message, index) => (
+                <span className="control-panel-message" key={`${message}-${index}`}>
+                  {message}
+                </span>
+              ))}
+            </span>
+          </div>
           <strong>{progressPercent}%</strong>
         </div>
 
@@ -2224,12 +2327,12 @@ function JourneyWidget({
                     data-tone={event.tone}
                     key={cluster.id}
                     aria-hidden="true"
-                    title={event.label}
-                    style={{
-                      left: `${event.position * 100}%`,
-                      "--node-color": nodeToneColor(event.tone),
-                    } as React.CSSProperties}
-                  />
+	                    title={event.label}
+	                    style={{
+	                      left: compactMarkerLeft(event.position),
+	                      "--node-color": nodeToneColor(event.tone),
+	                    } as React.CSSProperties}
+	                  />
                 );
               }
 
@@ -2239,10 +2342,10 @@ function JourneyWidget({
                   data-count={cluster.events.length}
                   data-phase={cluster.phase}
                   key={cluster.id}
-                  aria-hidden="true"
-                  title={cluster.label}
-                  style={{ left: `${cluster.position * 100}%` }}
-                >
+	                  aria-hidden="true"
+	                  title={cluster.label}
+	                  style={{ left: compactMarkerLeft(cluster.position) }}
+	                >
                   {cluster.events.slice(0, 4).map((item) => (
                     <span
                       className="event-cluster-dot"
@@ -2255,18 +2358,19 @@ function JourneyWidget({
               );
             })}
             {breakEvents.map((event) => (
-              <span
-                className="station"
-                key={`${event.id}-station`}
-                aria-hidden="true"
-                style={{ left: `${event.position * 100}%` }}
-              />
+              snapshot.activeBreak?.id === event.id ? null : (
+                <span
+                  className="station"
+                  key={`${event.id}-station`}
+                  aria-hidden="true"
+                  style={{ left: `${event.position * 100}%` }}
+                />
+              )
             ))}
             <span className="station start" />
             <span className="station end" />
             <span className="vehicle" aria-hidden="true">
               {preset.visual.vehicle === "train" ? <Train size={17} /> : null}
-              {preset.visual.vehicle === "spark" ? <Sparkles size={17} /> : null}
             </span>
           </div>
         </div>
@@ -2335,6 +2439,15 @@ function JourneyWidget({
                   <X size={17} />
                   隐藏
                 </button>
+                <button
+                  type="button"
+                  data-danger={quitConfirmArmed}
+                  onClick={runQuitAction}
+                  title={quitConfirmArmed ? "再次点击退出应用" : "退出应用"}
+                >
+                  <Power size={17} />
+                  {quitConfirmArmed ? "确认退出" : "退出"}
+                </button>
               </>
             ) : null}
           </div>
@@ -2344,41 +2457,119 @@ function JourneyWidget({
   );
 }
 
-function serviceCode(preset: JourneyPreset) {
-  const namedCode = preset.name.trim().match(/^([a-z]\d{2,4})(?=\s|次|号|$)/i)?.[1];
-
-  if (namedCode) {
-    return `${namedCode.toUpperCase()}次`;
-  }
-
-  const seed = [...preset.id, ...preset.name].reduce((sum, char) => sum + char.charCodeAt(0), 0);
+function serviceCode(preset: JourneyPreset, date: Date, presets: JourneyPreset[]) {
   const prefix = servicePrefix(preset.visual.vehicle);
-  return `${prefix}${(seed % 900) + 100}次`;
+  const month = date.getMonth() + 1;
+  const day = date.getDate();
+  const dateCode = `${month}${day.toString().padStart(2, "0")}`;
+  const sequence = Math.max(1, presets.findIndex((item) => item.id === preset.id) + 1);
+
+  return `${prefix}${dateCode}-${sequence}`;
 }
 
 function serviceDisplayName(preset: JourneyPreset) {
-  const withoutCode = preset.name.replace(/^[a-z]\d{2,4}(?:次)?[\s·-]*/i, "").trim();
+  const withoutCode = preset.name
+    .replace(/^(\d{1,2}月\d{1,2}日)?[a-z]\d{2,4}(?:-\d+)?(?:次)?[\s·-]*/i, "")
+    .trim();
   return withoutCode || preset.name;
 }
 
-function nextDraftServiceCode(presets: JourneyPreset[], vehicle: JourneyPreset["visual"]["vehicle"]) {
-  const prefix = servicePrefix(vehicle);
-  const usedCodes = new Set(presets.map((preset) => serviceCode(preset).replace("次", "")));
-  const seed = presets.length * 37 + 101;
+function servicePrefix(vehicle: JourneyPreset["visual"]["vehicle"]) {
+  return vehicle === "dot" ? "D" : "G";
+}
 
-  for (let offset = 0; offset < 900; offset += 1) {
-    const code = `${prefix}${((seed + offset) % 900) + 100}`;
+function buildControlPanelMessages({
+  snapshot,
+  weatherLayer,
+  weatherReport,
+  weatherText,
+}: {
+  snapshot: ReturnType<typeof createSnapshot>;
+  weatherLayer: ResolvedWeatherLayer;
+  weatherReport: WeatherReport | null;
+  weatherText: string;
+}) {
+  const messages: string[] = [];
 
-    if (!usedCodes.has(code)) {
-      return code;
+  if (snapshot.activeBreak) {
+    messages.push(`停靠中：${formatInlineLabel(snapshot.activeBreak.label, "停靠站")}`);
+  } else if (snapshot.nextBreak) {
+    const minutesUntilBreak = minutesUntilServiceTime(snapshot, snapshot.nextBreak.startsAt);
+
+    if (
+      minutesUntilBreak >= 0 &&
+      minutesUntilBreak <= controlPanelNoticeThresholdMinutes
+    ) {
+      messages.push(`下一站：${formatInlineLabel(snapshot.nextBreak.label, "停靠站")}`);
     }
   }
 
-  return `${prefix}${(Date.now() % 900) + 100}`;
+  if (snapshot.nextReminder) {
+    const minutesUntilReminder = snapshot.nextReminder.dueAtMinute - snapshot.nowMinute;
+
+    if (
+      minutesUntilReminder >= 0 &&
+      minutesUntilReminder <= controlPanelNoticeThresholdMinutes
+    ) {
+      const reminderLabel = formatInlineLabel(snapshot.nextReminder.label, "提醒");
+      const countdownText = formatCountdownMinutes(minutesUntilReminder);
+      messages.push(countdownText === "即将" ? `${reminderLabel} 即将` : `${reminderLabel} ${countdownText}后`);
+    }
+  }
+
+  const weatherLabel = formatControlPanelWeather(weatherLayer, weatherReport, weatherText);
+
+  if (weatherLabel) {
+    messages.push(`天气：${weatherLabel}`);
+  }
+
+  if (weatherReport?.temperature !== undefined) {
+    messages.push(`气温：${weatherReport.temperature}°C`);
+  }
+
+  return messages.length > 0 ? messages : ["运行正常"];
 }
 
-function servicePrefix(vehicle: JourneyPreset["visual"]["vehicle"]) {
-  return vehicle === "spark" ? "C" : vehicle === "dot" ? "D" : "G";
+function minutesUntilServiceTime(
+  snapshot: ReturnType<typeof createSnapshot>,
+  clock: string
+) {
+  let targetMinute = parseTime(clock);
+
+  if (snapshot.endMinute > dayMinutes && targetMinute < snapshot.startMinute) {
+    targetMinute += dayMinutes;
+  }
+
+  return targetMinute - snapshot.nowMinute;
+}
+
+function formatCountdownMinutes(minutes: number) {
+  const safeMinutes = Math.max(0, Math.ceil(minutes));
+  return safeMinutes === 0 ? "即将" : `${safeMinutes}min`;
+}
+
+function formatInlineLabel(value: string | undefined, fallback: string) {
+  return value?.trim() || fallback;
+}
+
+function formatControlPanelWeather(
+  weatherLayer: ResolvedWeatherLayer,
+  weatherReport: WeatherReport | null,
+  weatherText: string
+) {
+  if (weatherLayer === "off" || weatherLayer === "clear") {
+    return "";
+  }
+
+  if (weatherLayer === "rain" || weatherLayer === "snow" || weatherLayer === "fog") {
+    return weatherControlText[weatherLayer];
+  }
+
+  if (weatherLayer === "cloud") {
+    return "多云";
+  }
+
+  return weatherReport?.label.replace(/^本地/, "") || weatherText.replace(/^手动/, "");
 }
 
 function formatPresetCardState(
@@ -2503,6 +2694,7 @@ function LineFolderPicker({ lines, value, onChange }: LineFolderPickerProps) {
 
 type EditorPanelProps = {
   desktopAllSpacesEnabled: boolean;
+  desktopBehaviorDiagnostics: string;
   isDesktopShell: boolean;
   lines: JourneyLine[];
   selectedLine: JourneyLine;
@@ -2525,6 +2717,7 @@ type EditorPanelProps = {
 
 function EditorPanel({
   desktopAllSpacesEnabled,
+  desktopBehaviorDiagnostics,
   isDesktopShell,
   lines,
   selectedLine,
@@ -2547,8 +2740,7 @@ function EditorPanel({
   const activeNodeCount = preset.nodes.filter((item) => item.enabled).length;
   const isOvernight = isOvernightService(preset);
   const normalizedEndsAt = normalizeServiceEnd(preset.startsAt, preset.endsAt);
-  const vehicleText =
-    preset.visual.vehicle === "train" ? "列车" : preset.visual.vehicle === "spark" ? "星火" : "光点";
+  const vehicleText = preset.visual.vehicle === "train" ? "列车" : "光点";
   const weatherSetting = preset.visual.weather ?? "off";
   const weatherSummaryText = weatherSetting === "off" ? "天气关闭" : weatherControlText[weatherSetting];
   const desktopBehaviorText = isDesktopShell
@@ -2587,7 +2779,7 @@ function EditorPanel({
     <section className="editor-panel" aria-label="Service editor">
       <div className="panel-heading">
         <span>班次配置</span>
-        <span>已本地保存</span>
+        <span>已本地保存 · {appReleaseLabel}</span>
       </div>
 
       <section className="editor-section line-editor">
@@ -2778,15 +2970,15 @@ function EditorPanel({
           <div className="appearance-control">
             <span>车辆</span>
             <div className="segmented">
-              {(["train", "spark", "dot"] as const).map((vehicle) => (
+              {(["train", "dot"] as const).map((vehicle) => (
                 <button
                   key={vehicle}
                   type="button"
                   data-selected={preset.visual.vehicle === vehicle}
                   onClick={() => onPatchVisual({ vehicle })}
                 >
-                  {vehicle === "train" ? <Train size={16} /> : vehicle === "spark" ? <Sparkles size={16} /> : <span className="dot-icon" />}
-                  {vehicle === "train" ? "列车" : vehicle === "spark" ? "星火" : "光点"}
+                  {vehicle === "train" ? <Train size={16} /> : <span className="dot-icon" />}
+                  {vehicle === "train" ? "列车" : "光点"}
                 </button>
               ))}
             </div>
@@ -2836,7 +3028,9 @@ function EditorPanel({
               <div className="desktop-behavior-row">
                 <span>
                   <strong>所有桌面显示</strong>
-                  <small>切换桌面时保持浮窗可见</small>
+                  <small title={desktopBehaviorDiagnostics || undefined}>
+                    {desktopBehaviorDiagnostics || "切换桌面时保持浮窗可见"}
+                  </small>
                 </span>
                 <label className="toggle compact" title="所有桌面显示">
                   <input

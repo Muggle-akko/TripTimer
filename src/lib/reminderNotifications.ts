@@ -93,17 +93,6 @@ export function formatNextReminderText(reminder: ReminderDue): string {
   return dueAtLabel ? `${label} ${dueAtLabel}` : label;
 }
 
-export function formatReminderToastText({
-  reminders,
-  trainCode,
-}: {
-  reminders: ReminderDue[];
-  trainCode: string;
-}): string {
-  const safeTrainCode = trainCode.trim() || "班次";
-  return `${safeTrainCode} · ${formatReminderNoticeText(reminders)}`;
-}
-
 export function formatReminderNotificationTitle(trainCode: string): string {
   const safeTrainCode = trainCode.trim() || "班次";
   return `Time Journey · ${safeTrainCode}`;

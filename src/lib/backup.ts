@@ -14,6 +14,12 @@ import {
   WeatherMode,
 } from "../types";
 import { clampDesktopWidth, desktopWidthBounds } from "./desktopWindow";
+import {
+  clampTimeToService,
+  isClockString,
+  repairBreakTimes,
+  repairServiceTimes,
+} from "./timeInputRepair";
 
 export type JourneyBackup = {
   version: 1;
@@ -26,8 +32,7 @@ export type JourneyBackup = {
 
 type BackupInput = Record<string, unknown>;
 
-const dayMinutes = 24 * 60;
-const vehicles = ["train", "dot", "spark"] as const;
+const vehicles = ["train", "dot"] as const;
 const visualModes: VisualMode[] = ["rail", "orbit", "calm", "scenic"];
 const weatherModes: WeatherMode[] = ["off", "rain", "snow", "fog", "auto"];
 const sceneryModes: SceneryMode[] = ["off", "low", "full"];
@@ -122,8 +127,11 @@ function sanitizePreset(
   const rawLineId = readString(value.lineId);
   const lineId = rawLineId && lineIds.has(rawLineId) ? rawLineId : fallbackLineId;
   const visual = sanitizeVisual(value.visual);
-  const startsAt = sanitizeTime(value.startsAt, "09:00");
-  const endsAt = normalizeServiceEnd(startsAt, sanitizeTime(value.endsAt, "18:00"));
+  const { endsAt, startsAt } = repairServiceTimes({
+    startsAt: sanitizeTime(value.startsAt, ""),
+    endsAt: sanitizeTime(value.endsAt, ""),
+  });
+  const serviceTimes = { startsAt, endsAt };
   const checkpoints = Array.isArray(value.checkpoints)
     ? value.checkpoints
         .map(sanitizeCheckpoint)
@@ -144,7 +152,9 @@ function sanitizePreset(
     startsAt,
     endsAt,
     breaks: Array.isArray(value.breaks)
-      ? value.breaks.map(sanitizeBreak).filter((item): item is BreakWindow => Boolean(item))
+      ? value.breaks
+          .map((item) => sanitizeBreak(item, serviceTimes))
+          .filter((item): item is BreakWindow => Boolean(item))
       : [],
     checkpoints,
     reminders,
@@ -153,16 +163,24 @@ function sanitizePreset(
   };
 }
 
-function sanitizeBreak(value: unknown) {
+function sanitizeBreak(value: unknown, preset: Pick<JourneyPreset, "endsAt" | "startsAt">) {
   if (!isRecord(value)) {
     return null;
   }
 
+  const { endsAt, startsAt } = repairBreakTimes(
+    {
+      startsAt: sanitizeTime(value.startsAt, ""),
+      endsAt: sanitizeTime(value.endsAt, ""),
+    },
+    preset
+  );
+
   return {
     id: readString(value.id) ?? crypto.randomUUID(),
     label: readString(value.label) ?? "停靠站",
-    startsAt: sanitizeTime(value.startsAt, "12:00"),
-    endsAt: sanitizeTime(value.endsAt, "12:15"),
+    startsAt,
+    endsAt,
   };
 }
 
@@ -226,8 +244,10 @@ function sanitizeNode(value: unknown, startsAt: string, endsAt: string): Journey
     label: readString(value.label) ?? "节点",
     enabled: typeof value.enabled === "boolean" ? value.enabled : true,
     mode,
-    startsAt: sanitizeTime(value.startsAt, startsAt),
-    endsAt: mode === "recurring" ? sanitizeTime(value.endsAt, endsAt) : sanitizeTime(value.endsAt, endsAt),
+    startsAt: clampTimeToService(sanitizeTime(value.startsAt, startsAt), { startsAt, endsAt }, startsAt),
+    endsAt: mode === "recurring"
+      ? clampTimeToService(sanitizeTime(value.endsAt, endsAt), { startsAt, endsAt }, endsAt)
+      : sanitizeTime(value.endsAt, endsAt),
     everyMinutes: mode === "recurring" ? clampNumber(value.everyMinutes, 5, 240, 60) : undefined,
     notify: typeof value.notify === "boolean" ? value.notify : mode === "recurring",
     tone: sanitizeNodeTone(value.tone, mode === "recurring" ? "mint" : "violet"),
@@ -278,9 +298,12 @@ function defaultReminderTone(kind: ReminderKind): NodeTone {
 
 function sanitizeVisual(value: unknown): VisualConfig {
   const visual = isRecord(value) ? value : {};
-  const vehicle = vehicles.includes(visual.vehicle as VisualConfig["vehicle"])
-    ? (visual.vehicle as VisualConfig["vehicle"])
-    : "train";
+  const vehicle =
+    visual.vehicle === "spark"
+      ? "dot"
+      : vehicles.includes(visual.vehicle as VisualConfig["vehicle"])
+        ? (visual.vehicle as VisualConfig["vehicle"])
+        : "train";
   const mode = visualModes.includes(visual.mode as VisualMode) ? (visual.mode as VisualMode) : "rail";
   const weather = weatherModes.includes(visual.weather as WeatherMode)
     ? (visual.weather as WeatherMode)
@@ -309,27 +332,7 @@ function sanitizeVisual(value: unknown): VisualConfig {
 
 function sanitizeTime(value: unknown, fallback: string) {
   const text = readString(value);
-  return text && /^([01]\d|2[0-3]):[0-5]\d$/.test(text) ? text : fallback;
-}
-
-function normalizeServiceEnd(startsAt: string, endsAt: string) {
-  if (startsAt !== endsAt) {
-    return endsAt;
-  }
-
-  return formatClock(parseTime(startsAt) + dayMinutes - 1);
-}
-
-function parseTime(value: string) {
-  const [hour, minute] = value.split(":").map(Number);
-  return hour * 60 + minute;
-}
-
-function formatClock(totalMinutes: number) {
-  const minutesInDay = ((Math.round(totalMinutes) % dayMinutes) + dayMinutes) % dayMinutes;
-  const hour = Math.floor(minutesInDay / 60);
-  const minute = minutesInDay % 60;
-  return `${hour.toString().padStart(2, "0")}:${minute.toString().padStart(2, "0")}`;
+  return isClockString(text) ? text : fallback;
 }
 
 function sanitizeAccent(value: unknown, fallback: string) {

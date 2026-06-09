@@ -681,6 +681,25 @@ V1.73 centralizes time-input repair:
 - Service, stop, and node input repair share one set of constants for default start time, default duration, and 24-hour service limit.
 - A new smoke test guards blank inputs, equal start/end times, overnight clamping, and node-time fallback behavior.
 
+V1.74 repairs desktop version alignment and macOS Spaces behavior:
+
+- Browser dev, preview, and Tauri dev now use the same `5178` entrypoint, so the desktop app no longer points at an older local version during development.
+- The macOS shell applies a native AppKit collection behavior fallback for all-desktop visibility in addition to Tauri's cross-platform window API.
+- Dock/tray restore paths reapply the floating/all-desktop behavior, keeping the small island in front after it is shown again.
+- Native macOS window behavior is now scheduled on the main thread and replayed shortly after startup/toggle changes to resist async window-level overrides.
+- The all-desktop behavior also opts into macOS all-applications collection behavior so the island behaves more like a persistent utility overlay.
+- The styleMask-based panel experiment was withdrawn after launch crashes; a real NSPanel host remains the next candidate if the current window cannot persist across Spaces.
+- The all-desktop setting now uses Tauri's official macOS accessory activation policy and restores regular activation when disabled.
+- The settings sheet now surfaces a delayed compact macOS desktop-window diagnostic string, including the raw collectionBehavior value, so Spaces and window-level behavior can be verified during QA.
+- Imported and restored schedules reuse the centralized time-input repair helper, keeping old saved data inside the same 24-hour service rules.
+
+V1.75 repairs macOS launch stability:
+
+- Native floating/all-desktop behavior is no longer applied during Tauri setup, avoiding AppKit launch-phase crashes inside `didFinishLaunching`.
+- The first native window sync now runs after `RunEvent::Ready`, while Dock/tray/global-shortcut restore paths still reapply the same behavior.
+- macOS window collection behavior now uses typed `objc2-app-kit` `NSWindow` calls instead of hand-written `objc_msgSend`, so the settings diagnostic reports real behavior flags.
+- The bundled release app can launch again after the crash fix, and the all-desktop diagnostic shows the expected Spaces/all-applications/full-screen auxiliary flags.
+
 Remaining desktop work:
 
 - Manual transparent-window visual QA after each frame or sizing change.

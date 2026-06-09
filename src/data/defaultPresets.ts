@@ -50,7 +50,7 @@ export const defaultPresets: JourneyPreset[] = [
   {
     id: "vibe-coding",
     lineId: "creation",
-    name: "C204 Vibe Coding号",
+    name: "D204 Vibe Coding号",
     description: "夜间项目专列，沿途设置重启站和补水站。",
     startsAt: "20:00",
     endsAt: "23:30",
@@ -71,7 +71,7 @@ export const defaultPresets: JourneyPreset[] = [
     ],
     visual: {
       accent: "#e85d4f",
-      vehicle: "spark",
+      vehicle: "dot",
       mode: "rail",
       weather: "off",
       scenery: "full",
