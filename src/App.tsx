@@ -121,7 +121,7 @@ const desktopBehaviorReplayDelays = [180, 900, 2400, 5200];
 const desktopBehaviorDiagnosticDelays = [360, 1250, 5600];
 const desktopBehaviorKeepAliveMs = 12000;
 const controlPanelNoticeThresholdMinutes = 10;
-const appReleaseLabel = "v0.1.94 · V94";
+const appReleaseLabel = "v0.1.95 · V95";
 const weatherControlText: Record<WeatherMode, string> = {
   off: "关闭",
   rain: "小雨",
@@ -1980,6 +1980,7 @@ type JourneyWidgetProps = {
   snapshot: ReturnType<typeof createSnapshot>;
   expanded: boolean;
   isDesktopShell: boolean;
+  isReminderPulsing: boolean;
   notificationsEnabled: boolean;
   weatherReport: WeatherReport | null;
   onToggleExpanded: () => void;
@@ -1997,6 +1998,7 @@ function JourneyWidget({
   snapshot,
   expanded,
   isDesktopShell,
+  isReminderPulsing,
   notificationsEnabled,
   weatherReport,
   onToggleExpanded,
@@ -2207,6 +2209,7 @@ function JourneyWidget({
     <section
       className="journey-widget"
       data-expanded={expanded}
+      data-reminder-pulse={isReminderPulsing}
       style={
         {
           "--accent": preset.visual.accent,

@@ -29,7 +29,6 @@ const {
   formatReminderNotificationBody,
   formatReminderNotificationTitle,
   formatReminderNoticeText,
-  formatReminderToastText,
   localDateKey,
   reminderNotificationKey,
 } = moduleContext.exports;
@@ -67,16 +66,11 @@ assert.equal(
   formatNextReminderText({ id: "blank-due-label", label: " ", dueAtMinute: 560, dueAtLabel: " ", tone: "mint" }),
   "提醒"
 );
-assert.equal(
-  formatReminderToastText({ reminders: firstBatch, trainCode: "G901次" }),
-  "G901次 · 喝水、站立、护眼时间"
-);
 assert.equal(formatReminderNotificationTitle("G901次"), "Time Journey · G901次");
 assert.equal(
   formatReminderNotificationBody({ reminders: firstBatch, serviceName: "工作日号" }),
   "工作日号 · 喝水、站立、护眼时间"
 );
-assert.equal(formatReminderToastText({ reminders: [], trainCode: " " }), "班次 · 提醒时间");
 assert.equal(formatReminderNotificationTitle(" "), "Time Journey · 班次");
 assert.equal(
   formatReminderNotificationBody({ reminders: [], serviceName: " " }),

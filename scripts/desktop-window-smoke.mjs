@@ -56,9 +56,9 @@ assert.equal(clampDesktopWidth(305), 310);
 assert.equal(clampDesktopWidth(563), 560);
 
 const mainWindow = tauriConfig.app.windows.find((window) => window.label === "main");
-assert.equal(packageJson.version, "0.1.94");
-assert.equal(tauriConfig.version, "0.1.94");
-assert.match(cargoTomlSource, /version = "0\.1\.94"/);
+assert.equal(packageJson.version, "0.1.95");
+assert.equal(tauriConfig.version, "0.1.95");
+assert.match(cargoTomlSource, /version = "0\.1\.95"/);
 assert.deepEqual(tauriConfig.bundle.targets, ["app"]);
 assert.ok(mainWindow, "main Tauri window must exist");
 assert.equal(mainWindow.minWidth, desktopWidthBounds.min);
@@ -102,7 +102,10 @@ assert.match(appSource, /minutesUntilReminder <= controlPanelNoticeThresholdMinu
 assert.match(appSource, /className="route-control-panel"/);
 assert.match(appSource, /await invoke\("quit_app"\)/);
 assert.match(appSource, /确认退出/);
-assert.match(appSource, /appReleaseLabel = "v0\.1\.94 · V94"/);
+assert.match(appSource, /appReleaseLabel = "v0\.1\.95 · V95"/);
+assert.match(appSource, /data-reminder-pulse=\{isReminderPulsing\}/);
+assert.match(appSource, /window\.setTimeout\(\(\) => setReminderPulsing\(false\), 5000\)/);
+assert.doesNotMatch(appSource, /formatReminderToastText/);
 assert.match(appSource, /已本地保存 · \{appReleaseLabel\}/);
 assert.match(styleSource, /\.vehicle \{\n[\s\S]*?width: 18px;\n[\s\S]*?height: 18px;\n[\s\S]*?border-radius: 50%;/);
 assert.match(styleSource, /@media \(max-width: 360px\) \{[\s\S]*?\.vehicle,[\s\S]*?width: 12px;\n[\s\S]*?height: 12px;/);
@@ -114,6 +117,8 @@ assert.match(styleSource, /\.journey-widget:not\(\[data-expanded="true"\]\) \.se
 assert.match(styleSource, /\.service-mainline > \.route-control-panel \{[\s\S]*?left: 50%;[\s\S]*?width: var\(--control-panel-width\);[\s\S]*?transform: translate\(-50%, -50%\);/);
 assert.match(styleSource, /\.route-control-panel:not\(\[data-scrolling="true"\]\) \.control-panel-track \{[\s\S]*?justify-content: center;/);
 assert.match(styleSource, /@keyframes controlPanelScroll/);
+assert.match(styleSource, /\.journey-widget\[data-reminder-pulse="true"\] \{\n\s+animation: reminderOuterGlow 1000ms ease-in-out 5;/);
+assert.match(styleSource, /@keyframes reminderOuterGlow/);
 assert.match(styleSource, /@keyframes dotBreath/);
 assert.match(styleSource, /\.route\[data-state="resting"\] \.vehicle \{\n\s+animation: none;/);
 assert.match(styleSource, /@keyframes restingHalo/);

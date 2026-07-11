@@ -98,3 +98,4 @@
 - [V92 消息条居中与标记安全边距](2026-06-09-v92-centered-strip-and-marker-safe-padding.md)
 - [V93 发布产物工作流](2026-06-09-v93-release-artifacts-workflow.md)
 - [V94 收起态居中与桌面发布收口](2026-06-09-v94-centered-compact-layout-and-dmg-build.md)
+- [V95 系统通知与提醒光效](2026-06-09-v95-system-notification-and-reminder-glow.md)
