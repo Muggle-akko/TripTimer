@@ -113,8 +113,9 @@ export function saveSelectedLineId(id: string) {
   window.localStorage.setItem(resolveStorageKey(SELECTED_LINE_KEY), id);
 }
 
-export function loadExpandedState(): boolean {
-  return window.localStorage.getItem(resolveStorageKey(EXPANDED_STATE_KEY)) === "true";
+export function loadExpandedState(defaultExpanded = false): boolean {
+  const saved = window.localStorage.getItem(resolveStorageKey(EXPANDED_STATE_KEY));
+  return saved === null ? defaultExpanded : saved === "true";
 }
 
 export function saveExpandedState(isExpanded: boolean) {

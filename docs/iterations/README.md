@@ -10,6 +10,7 @@
 
 ## 报告
 
+- [V96 列车时刻板与扁平灰阶界面](2026-09-10-v96-station-dashboard.md)
 - [V7 New Service Creation](2026-06-08-v7-new-service.md)
 - [V8 Train Lines](2026-06-08-v8-lines.md)
 - [V9 Custom Nodes And Scenic Mode](2026-06-08-v9-custom-nodes.md)

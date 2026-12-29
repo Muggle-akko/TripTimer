@@ -163,7 +163,7 @@ function sanitizePreset(
   };
 }
 
-function sanitizeBreak(value: unknown, preset: Pick<JourneyPreset, "endsAt" | "startsAt">) {
+function sanitizeBreak(value: unknown, preset: Pick<JourneyPreset, "endsAt" | "startsAt">): BreakWindow | null {
   if (!isRecord(value)) {
     return null;
   }
@@ -179,6 +179,7 @@ function sanitizeBreak(value: unknown, preset: Pick<JourneyPreset, "endsAt" | "s
   return {
     id: readString(value.id) ?? crypto.randomUUID(),
     label: readString(value.label) ?? "停靠站",
+    notify: value.notify === true,
     startsAt,
     endsAt,
   };

@@ -10,7 +10,7 @@ Each preset is treated as a scheduled train service: it has a departure time, ar
 - Plain CSS with custom properties
 - localStorage persistence
 - lucide-react icons
-- Future desktop wrapper: Tauri v2 first, Electron fallback
+- Tauri v2 desktop shell with a shared browser UI
 
 ## Run
 
@@ -51,14 +51,22 @@ npm run test:desktop-window
 
 ## Current Features
 
+- [LED timetable](docs/iterations/screenshots/led-timetable.png) and [compact view](docs/iterations/screenshots/led-compact.png) with an amber timer and interactive route markers
+- First launch opens the timetable in a browser and the compact view on desktop. Both remember the previous view.
+- The default workday runs from 09:00 to 18:00. The train waits during lunch while the arrival countdown continues.
+- Break notifications are opt-in. Toggle a stop in 沿途提醒 and enable system notifications to be notified when the stop begins. The app must be running for notifications.
+- Arrival countdown based on real clock time, shown separately from effective focus progress
+- All scheduled services visible in one live board, with direct switching and creation
+- Next stop ordered across departure, breaks, reminders, and arrival
+- Inline reminder switches with local persistence
+- Reminder delivery across every active service, independently of the displayed service
+- Keyboard-accessible configuration sheets with Escape and focus restoration
 - Dynamic-Island-like collapsed train service surface
 - Click-to-expand controls for service list, configuration, notifications, and desktop window actions
-- Low-presence rounded island with a unified expanded shell and release/receive expand animation
+- Compact view keeps the destination time visible and switches to seconds during the final minute
 - Hidden train-service and settings sheets
 - Train line grouping: services can live inside routes such as `工作线路` and `创作线路`
-- Current line name appears on the compact train island beside the timetable
-- Compact island line color mark for the selected route
-- Current clock time appears in the compact island so progress clearly follows real time
+- Current clock and line details in the expanded timetable
 - Route switcher in the service sheet
 - Departure-board styled service list for each route
 - Live state and progress in the departure board
@@ -83,7 +91,7 @@ npm run test:desktop-window
 - Route nodes render as color-coded markers instead of inline text labels
 - Effective progress excluding break time
 - Water and stand are default recurring node suggestions, not separate reminder controls
-- Quick custom reminder templates for eye rest, breathing, and review
+- Quick reminder templates for drinking water, standing, and resting your eyes
 - Next reminder label on the route
 - Minimal, rail, and scenic visual modes
 - Scenic density control: off, small station, or village ambience
@@ -115,11 +123,13 @@ npm run test:desktop-window
 - Desktop window position persistence after moving the floating window
 - Desktop release binary smoke build with `npm run desktop:build`
 - macOS `.app` bundle generation, plus a release script for `.dmg`
-- Stable rounded desktop island with a draggable train-code badge
+- Drag the compact view or the expanded header to move the desktop window
 
 ## Iteration Reports
 
 Version reports and screenshots live in [docs/iterations](docs/iterations).
+
+Latest: [V96 Station timetable and flat grayscale UI](docs/iterations/2026-09-10-v96-station-dashboard.md).
 
 Release and sharing notes live in [docs/RELEASE.md](docs/RELEASE.md).
 

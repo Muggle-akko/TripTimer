@@ -34,6 +34,7 @@ const {
   desktopHeightBounds,
   desktopWidthBounds,
   estimateDesktopHeight,
+  fitDesktopHeightToWorkArea,
   hasDesktopPositionChanged,
   resolveDesktopHeight,
 } = moduleContext.exports;
@@ -46,8 +47,8 @@ assert.equal(estimateDesktopHeight(300, "collapsed"), 78);
 assert.equal(estimateDesktopHeight(340, "collapsed"), 78);
 assert.equal(estimateDesktopHeight(360, "collapsed"), 78);
 assert.equal(estimateDesktopHeight(420, "collapsed"), 80);
-assert.equal(estimateDesktopHeight(380, "expanded"), 372);
-assert.equal(estimateDesktopHeight(560, "expanded"), 410);
+assert.equal(estimateDesktopHeight(380, "expanded"), 740);
+assert.equal(estimateDesktopHeight(560, "expanded"), 740);
 assert.equal(estimateDesktopHeight(420, "sheet"), 560);
 assert.equal(estimateDesktopHeight(560, "sheet"), 717);
 
@@ -56,9 +57,9 @@ assert.equal(clampDesktopWidth(305), 310);
 assert.equal(clampDesktopWidth(563), 560);
 
 const mainWindow = tauriConfig.app.windows.find((window) => window.label === "main");
-assert.equal(packageJson.version, "0.1.95");
-assert.equal(tauriConfig.version, "0.1.95");
-assert.match(cargoTomlSource, /version = "0\.1\.95"/);
+assert.equal(packageJson.version, "0.1.96");
+assert.equal(tauriConfig.version, "0.1.96");
+assert.match(cargoTomlSource, /version = "0\.1\.96"/);
 assert.deepEqual(tauriConfig.bundle.targets, ["app"]);
 assert.ok(mainWindow, "main Tauri window must exist");
 assert.equal(mainWindow.minWidth, desktopWidthBounds.min);
@@ -92,43 +93,17 @@ assert.match(appSource, /desktopBehaviorKeepAliveMs = 12000/);
 assert.match(appSource, /setInterval\(syncDesktopWindowBehavior, desktopBehaviorKeepAliveMs\)/);
 assert.doesNotMatch(appSource, /Sparkles/);
 assert.match(appSource, /\(\["train", "dot"\] as const\)\.map/);
-assert.match(appSource, /controlPanelNoticeThresholdMinutes = 10/);
 assert.match(appSource, /function serviceCode\(preset: JourneyPreset, date: Date, presets: JourneyPreset\[\]\)/);
 assert.match(appSource, /const dateCode = `\$\{month\}\$\{day\.toString\(\)\.padStart\(2, "0"\)\}`/);
 assert.match(appSource, /return `\$\{prefix\}\$\{dateCode\}-\$\{sequence\}`/);
-assert.match(appSource, /buildControlPanelMessages/);
-assert.match(appSource, /minutesUntilBreak <= controlPanelNoticeThresholdMinutes/);
-assert.match(appSource, /minutesUntilReminder <= controlPanelNoticeThresholdMinutes/);
-assert.match(appSource, /className="route-control-panel"/);
 assert.match(appSource, /await invoke\("quit_app"\)/);
 assert.match(appSource, /确认退出/);
-assert.match(appSource, /appReleaseLabel = "v0\.1\.95 · V95"/);
+assert.match(appSource, /appReleaseLabel = "v0\.1\.96 · V96"/);
 assert.match(appSource, /data-reminder-pulse=\{isReminderPulsing\}/);
 assert.match(appSource, /window\.setTimeout\(\(\) => setReminderPulsing\(false\), 5000\)/);
 assert.doesNotMatch(appSource, /formatReminderToastText/);
 assert.match(appSource, /已本地保存 · \{appReleaseLabel\}/);
-assert.match(styleSource, /\.vehicle \{\n[\s\S]*?width: 18px;\n[\s\S]*?height: 18px;\n[\s\S]*?border-radius: 50%;/);
-assert.match(styleSource, /@media \(max-width: 360px\) \{[\s\S]*?\.vehicle,[\s\S]*?width: 12px;\n[\s\S]*?height: 12px;/);
-assert.match(styleSource, /\.route\[data-vehicle="dot"\] \.vehicle::before \{\n[\s\S]*?width: 7px;\n[\s\S]*?box-shadow:/);
-assert.doesNotMatch(styleSource, /data-mode="scenic"]\[data-vehicle="train"] \.vehicle/);
-assert.match(styleSource, /\.route-control-panel \{/);
-assert.match(styleSource, /\.service-mainline > \.route-control-panel/);
-assert.match(styleSource, /\.journey-widget:not\(\[data-expanded="true"\]\) \.service-mainline,[\s\S]*?--control-panel-width: 108px;[\s\S]*?grid-template-columns: minmax\(0, 1fr\) auto;/);
-assert.match(styleSource, /\.service-mainline > \.route-control-panel \{[\s\S]*?left: 50%;[\s\S]*?width: var\(--control-panel-width\);[\s\S]*?transform: translate\(-50%, -50%\);/);
-assert.match(styleSource, /\.route-control-panel:not\(\[data-scrolling="true"\]\) \.control-panel-track \{[\s\S]*?justify-content: center;/);
-assert.match(styleSource, /@keyframes controlPanelScroll/);
 assert.match(styleSource, /\.journey-widget\[data-reminder-pulse="true"\] \{\n\s+animation: reminderOuterGlow 1000ms ease-in-out 5;/);
-assert.match(styleSource, /@keyframes reminderOuterGlow/);
-assert.match(styleSource, /@keyframes dotBreath/);
-assert.match(styleSource, /\.route\[data-state="resting"\] \.vehicle \{\n\s+animation: none;/);
-assert.match(styleSource, /@keyframes restingHalo/);
-assert.doesNotMatch(styleSource, /restingPulse/);
-assert.match(styleSource, /\.widget-actions button\[data-danger="true"\]/);
-assert.match(styleSource, /\.journey-widget\[data-expanded="true"\] \{[\s\S]*?-webkit-mask-image: -webkit-radial-gradient/);
-assert.match(styleSource, /\.island-expanded-panel \{[\s\S]*?backdrop-filter: none;[\s\S]*?-webkit-backdrop-filter: none;/);
-assert.match(styleSource, /\.journey-widget:not\(\[data-expanded="true"\]\) \.route-line,[\s\S]*?margin: 0 var\(--route-safe-inset, 56px\);/);
-assert.match(styleSource, /@media \(max-width: 360px\) \{[\s\S]*?--route-safe-inset: 46px;[\s\S]*?\.route-line,[\s\S]*?margin: 0 var\(--route-safe-inset, 46px\);/);
-assert.doesNotMatch(styleSource, /clip-path: inset\(0 round/);
 assert.equal(
   resolveDesktopHeight({
     measuredHeight: mainWindow.height - desktopHeightBounds.collapsed.padding,
@@ -139,9 +114,14 @@ assert.equal(
 );
 
 assert.equal(resolveDesktopHeight({ measuredHeight: 76, state: "collapsed", width: 420 }), 90);
-assert.equal(resolveDesktopHeight({ measuredHeight: 404, state: "expanded", width: 420 }), 410);
+assert.equal(resolveDesktopHeight({ measuredHeight: 404, state: "expanded", width: 420 }), 560);
+assert.equal(resolveDesktopHeight({ measuredHeight: 740, state: "expanded", width: 420 }), 758);
+assert.equal(resolveDesktopHeight({ measuredHeight: 900, state: "expanded", width: 300 }), 780);
 assert.equal(resolveDesktopHeight({ measuredHeight: 800, state: "sheet", width: 420 }), 720);
 assert.equal(resolveDesktopHeight({ measuredHeight: null, state: "sheet", width: 420 }), 560);
+assert.equal(fitDesktopHeightToWorkArea(740, 900), 740);
+assert.equal(fitDesktopHeightToWorkArea(740, 600), 580);
+assert.equal(fitDesktopHeightToWorkArea(740, 720), 700);
 
 const workArea = { x: 0, y: 0, width: 1440, height: 900 };
 assert.deepEqual(

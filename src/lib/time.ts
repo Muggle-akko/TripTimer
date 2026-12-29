@@ -104,6 +104,15 @@ export function createSnapshot(
   const events = createTimelineEvents(preset, breaks, startMinute, endMinute, clampedNow);
   const reminderEvents = createReminderEvents(preset, startMinute, endMinute);
   const dueReminders = createDueReminders(reminderEvents, clampedNow);
+  if (state === "resting" && activeBreak?.notify && nowMinute - activeBreak.startMinute <= 3 / 60) {
+    dueReminders.push({
+      id: `break-${activeBreak.id}-${activeBreak.startMinute}`,
+      label: activeBreak.label.trim() || "休息",
+      dueAtMinute: activeBreak.startMinute,
+      dueAtLabel: "0m",
+      tone: "amber",
+    });
+  }
   const nextReminder = createNextReminder(reminderEvents, clampedNow, endMinute);
   const vehicleWallMinute = activeBreak
     ? activeBreak.startMinute
@@ -257,6 +266,7 @@ function createRecurringRouteMarkerEvents(
 
   if (
     previousMinute !== undefined &&
+    previousMinute !== nextMinute &&
     nowMinute - previousMinute <= ROUTE_MARKER_FADE_MINUTES
   ) {
     events.push(createNodeTimelineEvent(node, previousMinute, startMinute, wallDuration, "leaving"));

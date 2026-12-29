@@ -1,6 +1,7 @@
 export type JourneyState = "upcoming" | "active" | "resting" | "complete";
 
 export type BreakWindow = {
+  notify?: boolean;
   id: string;
   label: string;
   startsAt: string;

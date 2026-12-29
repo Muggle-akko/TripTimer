@@ -1,0 +1,334 @@
+.app[data-desktop-shell="false"] {
+  align-items: center;
+  background: #e9e9e8;
+}
+.app[data-desktop-shell="false"] .journey-widget {
+  box-shadow:
+    0 16px 40px #1b1b2424,
+    0 2px 6px #1b1b2414;
+}
+.journey-widget {
+  --led: #fac27c;
+  --lamp: #d69e5b;
+  font-variant-numeric: tabular-nums;
+}
+.station-line-name,
+.compact-service-title strong,
+.compact-info-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.station-line-mark,
+.station-service-code {
+  flex-shrink: 0;
+}
+.led-panel {
+  margin-top: 14px;
+  padding: 13px 15px 12px;
+  border-radius: 10px;
+  background: #121214;
+}
+.led-time {
+  display: flex;
+  justify-content: center;
+  gap: clamp(3px, 1.4cqw, 8px);
+  padding: 10px 0 16px;
+  line-height: 1;
+}
+.led-time-unit {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.led-time small {
+  color: #a9a9b0;
+  font-size: 10px;
+}
+.led-digits {
+  display: inline-block;
+  color: var(--led);
+  font:
+    600 clamp(38px, 15cqw, 64px) / 1 "DIN Alternate",
+    Bahnschrift,
+    "Avenir Next",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.018em;
+  white-space: nowrap;
+}
+@media (min-resolution: 1.5dppx) {
+  .led-digits {
+    --pitch: 2px;
+    -webkit-mask-image: radial-gradient(circle, black 51%, transparent 66%);
+    mask-image: radial-gradient(circle, black 51%, transparent 66%);
+    -webkit-mask-size: var(--pitch) var(--pitch);
+    mask-size: var(--pitch) var(--pitch);
+  }
+  .led-time-compact .led-digits {
+    --pitch: 1.5px;
+  }
+}
+.led-time-colon {
+  opacity: 0.74;
+}
+.station-arrived {
+  justify-content: center;
+  color: var(--led);
+}
+.led-route {
+  position: relative;
+  height: 41px;
+  margin: 0 5px;
+  --rail-y: 27px;
+}
+.led-route-scenery {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.led-progress-lamps {
+  position: absolute;
+  inset: var(--rail-y) 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.led-progress-lamps i {
+  width: 2.6px;
+  height: 2.6px;
+  border-radius: 50%;
+  background: #49494f;
+}
+.led-progress-lamps i[data-lit="true"] {
+  background: var(--lamp);
+}
+.led-progress-lamps i[data-break="true"] {
+  opacity: 0.52;
+}
+.led-progress-lamps i:is(:first-child, :last-child) {
+  width: 5px;
+  height: 5px;
+}
+.led-vehicle {
+  position: absolute;
+  top: calc(var(--rail-y) - 21px);
+  display: grid;
+  place-items: center;
+  height: 20px;
+  transform: translateX(-50%);
+  color: #f1f1f4;
+  pointer-events: none;
+}
+.led-vehicle i,
+.compact-service-icon i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--led);
+}
+.led-route .led-event-pin {
+  position: absolute;
+  top: calc(var(--rail-y) + 2.5px);
+  width: 20px;
+  min-height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 2px;
+  transform: translate(-50%, -50%);
+}
+.led-route .led-event-pin:is(:hover, [aria-expanded="true"]) {
+  transform: translate(-50%, -50%);
+  background: #ffffff22;
+}
+.led-event-pin i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px #161619;
+  background: var(--event-color);
+}
+.led-event-pin i[data-past="true"] {
+  opacity: 0.48;
+}
+.led-event-more {
+  position: absolute;
+  left: 100%;
+  color: white;
+  font-size: 10px;
+}
+.led-route-popover {
+  position: absolute;
+  z-index: 2;
+  bottom: 23px;
+  width: 180px;
+  max-height: 104px;
+  overflow: auto;
+  padding: 7px 10px;
+  transform: translateX(-50%);
+  border-radius: 8px;
+  border: 1px solid #48484c;
+  background: #303034;
+  box-shadow: 0 3px 8px #0003;
+  color: #f0f0f3;
+  font-size: 11px;
+  line-height: 18px;
+}
+.led-route-popover span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.led-route-popover i,
+.compact-info-line i {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: 6px;
+  vertical-align: 2px;
+  border-radius: 50%;
+  background: var(--lamp);
+}
+.led-compact {
+  padding: 11px 17px 5px;
+  background: #202023;
+  border-radius: 18px;
+  container: compact / inline-size;
+}
+.compact-summary {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  cursor: pointer;
+}
+.compact-summary:focus-visible,
+.led-route .led-event-pin:focus-visible {
+  outline: 1px solid var(--led);
+  outline-offset: 2px;
+}
+.compact-service-icon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  color: #d0d0d7;
+}
+.compact-service-copy {
+  min-width: 0;
+  flex: 1;
+}
+.compact-service-title {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 13px;
+}
+.compact-service-title strong {
+  font-weight: 500;
+}
+.compact-service-title span {
+  flex-shrink: 0;
+  color: #bcbcc5;
+  font-size: 11px;
+}
+.compact-info-line {
+  display: block;
+  margin-top: 4px;
+  color: #adadb7;
+  font-size: 11px;
+}
+.led-time-compact {
+  flex-direction: column;
+  align-items: end;
+  flex-shrink: 0;
+  gap: 3px;
+  padding: 0;
+}
+.led-time-compact .led-digits {
+  font-size: 30px;
+}
+.led-time-compact strong {
+  color: var(--led);
+  font-size: 18px;
+}
+.led-route[data-compact="true"] {
+  --rail-y: 10px;
+  height: 23px;
+  margin: 0;
+}
+.led-route[data-compact="true"] .led-route-popover {
+  max-height: 54px;
+  scrollbar-width: thin;
+  padding-block: 2px;
+  font-size: 10px;
+  line-height: 15px;
+}
+
+@container compact (max-width: 295px) {
+  .compact-summary {
+    gap: 7px;
+  }
+  .compact-service-title span,
+  .compact-info-line {
+    font-size: 10px;
+  }
+  .compact-service-title {
+    font-size: 12px;
+  }
+  .led-time-compact .led-digits {
+    font-size: 26px;
+  }
+}
+@container station (max-width: 390px) {
+  .led-panel {
+    padding-inline: 11px;
+  }
+  .station-dashboard .station-reminder-toggle {
+    flex-basis: 22%;
+    padding-inline: 6px;
+    gap: 4px;
+  }
+  .station-reminder-toggle > i {
+    width: 11px;
+    height: 11px;
+  }
+}
+
+@container station (max-width: 340px) {
+  .station-dashboard .station-reminder-toggle {
+    flex-basis: 42%;
+  }
+}
+@media (max-height: 785px) {
+  .station-body {
+    padding-top: 10px;
+  }
+  .station-service-heading h1 {
+    margin-top: 2px;
+  }
+  .led-panel {
+    margin-top: 9px;
+    padding-block: 10px;
+  }
+  .led-time:not(.led-time-compact) {
+    padding-block: 7px 11px;
+  }
+  .station-next-stop {
+    margin-top: 9px;
+    padding-block: 9px;
+  }
+  .station-section-heading {
+    margin-top: 4px;
+    margin-bottom: 2px;
+  }
+  .station-services {
+    margin-top: 9px;
+  }
+  .station-services .station-section-heading {
+    margin-top: 4px;
+  }
+}

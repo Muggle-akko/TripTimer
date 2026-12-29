@@ -1,6 +1,6 @@
 {
   "name": "time-journey",
-  "version": "0.1.95",
+  "version": "0.1.96",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,6 +13,7 @@
     "test:storage": "node scripts/storage-keys-smoke.mjs",
     "test:weather": "node scripts/weather-smoke.mjs",
     "test:desktop-window": "node scripts/desktop-window-smoke.mjs",
+    "test:station": "node scripts/station-smoke.mjs",
     "test:dev-port": "node scripts/dev-port-smoke.mjs",
     "preview": "vite preview --host 127.0.0.1 --port 5178 --strictPort",
     "desktop:dev": "tauri dev",

@@ -1,4 +1,4 @@
-import type { ReminderDue } from "../types";
+import type { JourneyPreset, JourneySnapshot, ReminderDue } from "../types";
 
 const notificationRetentionMs = 25 * 60 * 60 * 1000;
 
@@ -62,6 +62,24 @@ export function collectPendingDueReminders({
   });
 
   return pendingReminders;
+}
+
+export function collectServiceReminderBatches({
+  date,
+  services,
+  sentKeys,
+}: {
+  date: Date;
+  services: { preset: JourneyPreset; snapshot: JourneySnapshot }[];
+  sentKeys: Map<string, number>;
+}): { presetId: string; reminders: ReminderDue[] }[] {
+  return services.flatMap(({ preset, snapshot }) => {
+    if (snapshot.state !== "active" && snapshot.state !== "resting") return [];
+    const reminders = collectPendingDueReminders({
+      date, presetId: preset.id, reminders: snapshot.dueReminders, sentKeys,
+    });
+    return reminders.length ? [{ presetId: preset.id, reminders }] : [];
+  });
 }
 
 export function formatReminderLabelList(reminders: ReminderDue[]): string {

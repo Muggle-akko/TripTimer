@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Time Journey · 细颗粒 LED 方案 V2</title>
+    <link rel="stylesheet" href="/src/components/station.css" />
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; background: #eeede9; color: #292929; font-family: "Avenir Next", "PingFang SC", sans-serif; }
+      button { font: inherit; cursor: pointer; }
+      button:focus-visible { outline: 2px solid #d8ae77; outline-offset: 3px; }
+      svg { display: block; flex-shrink: 0; }
+      .proposal { max-width: 1056px; margin: auto; padding: 35px 40px 36px; }
+      .proposal-topline { display: flex; justify-content: space-between; color: #858585; font-size: 10px; letter-spacing: .08em; }
+      .proposal-title { margin: 15px 0 8px; font-size: 28px; font-weight: 500; letter-spacing: -.035em; }
+      .proposal-subtitle { margin: 0; color: #777; font-size: 12px; line-height: 1.8; }
+      .proposal-columns { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 420px); justify-content: space-between; gap: 52px; margin-top: 27px; }
+      .proposal-heading { display: flex; align-items: baseline; gap: 9px; margin: 0 0 13px; color: #454545; font-size: 13px; font-weight: 500; }
+      .proposal-heading .index { color: #969696; font-size: 10px; font-family: "SFMono-Regular", monospace; }
+      .proposal-heading .caption { margin-left: auto; color: #969696; font-size: 9px; font-weight: 400; }
+      .dashboard-sample { overflow: hidden; border: 1px solid #343438; border-radius: 22px; background: #1e1e21; }
+      .dashboard-sample .station-dashboard { max-height: none; animation: none; }
+      .dashboard-sample .station-body { overflow: visible; padding-bottom: 0; }
+      .dashboard-sample button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+      .dashboard-sample .station-service-row { display: grid; justify-content: normal; }
+      .dashboard-sample .station-service-list { max-height: none; overflow: visible; }
+      .dashboard-sample .station-footer { margin-top: 12px; padding-top: 10px; padding-bottom: 12px; }
+      .dashboard-sample .station-brand { color: #c6c6cf; }
+      .led-scope { --led: #edbc7b; --progress-dot: #b18753; --water: #80b0d0; --stand: #d29b88; --eye: #b3a0d3; }
+      .led-panel { margin-top: 17px; padding: 15px 15px 12px; border-radius: 7px; background: #121214; }
+      .led-panel-label { display: flex; align-items: center; justify-content: space-between; color: #a3a3ad; font-size: 10px; }
+      .led-panel-clock { font-family: "SFMono-Regular", monospace; font-size: 10px; color: #c4c4cb; }
+      .led-panel-clock em { margin-right: 4px; font-family: "PingFang SC", sans-serif; font-size: 9px; font-style: normal; color: #85858e; }
+      canvas { display: block; }
+      .fine-led {
+        --led-pitch: 2.25px;
+        --led-dot: .82px;
+        display: inline-block;
+        color: #edbc7b;
+        font-family: "DIN Alternate", "Bahnschrift", "Avenir Next", sans-serif;
+        font-variant-numeric: tabular-nums;
+        font-feature-settings: "tnum" 1;
+        font-weight: 500;
+        font-size: 64px;
+        line-height: 1;
+        letter-spacing: .018em;
+        white-space: nowrap;
+        -webkit-mask-image: radial-gradient(circle, #000 var(--led-dot), transparent calc(var(--led-dot) + .15px));
+        mask-image: radial-gradient(circle, #000 var(--led-dot), transparent calc(var(--led-dot) + .15px));
+        -webkit-mask-size: var(--led-pitch) var(--led-pitch);
+        mask-size: var(--led-pitch) var(--led-pitch);
+        -webkit-mask-repeat: repeat;
+        mask-repeat: repeat;
+      }
+      .fine-countdown { display: flex; align-items: center; justify-content: center; padding: 13px 0 0; }
+      .fine-countdown .fine-led { font-size: clamp(44px, 16cqw, 64px); }
+      .timer-reading { display: flex; align-items: flex-start; gap: clamp(5px, 1.8cqw, 8px); }
+      .timer-unit { display: grid; justify-items: center; gap: 8px; }
+      .timer-unit small { color: #898991; font-family: "PingFang SC", sans-serif; font-size: 9px; line-height: 1; }
+      .timer-colon { opacity: .8; }
+      .led-route-times { display: flex; justify-content: space-between; margin-top: 20px; color: #888891; font-size: 9px; }
+      .led-route-times span { display: flex; align-items: center; gap: 5px; }
+      .led-route-times time { color: #c6c6ce; font-family: "SFMono-Regular", monospace; font-size: 11px; }
+      .led-route { position: relative; height: 41px; margin: 0 3px; }
+      .progress-lamps { position: absolute; display: flex; align-items: center; justify-content: space-between; top: 25px; left: 0; right: 0; height: 4px; }
+      .progress-lamps i { display: block; width: 2.2px; height: 2.2px; border-radius: 50%; background: #39393d; }
+      .progress-lamps i.lit { background: var(--progress-dot); }
+      .progress-lamps i:first-child, .progress-lamps i:last-child { width: 4px; height: 4px; }
+      .train-position { position: absolute; bottom: 20px; left: var(--train-position); transform: translateX(-50%); color: #cfcfd7; }
+      .train-position svg { width: 17px; height: 17px; }
+      .event-pin { position: absolute; display: grid; place-items: center; width: 14px; height: 14px; left: var(--event-left); top: var(--event-top, 20px); transform: translateX(-50%); padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--event-color); }
+      .event-pin i { display: block; width: 4.5px; height: 4.5px; border-radius: 50%; background: currentColor; }
+      .event-pin[data-past="true"] { opacity: .28; }
+      .event-pin[aria-pressed="true"] i { outline: 1px solid currentColor; outline-offset: 2px; }
+      .event-pin[hidden] { display: none; }
+      .event-pin::before { content: ""; display: block; position: absolute; left: calc(50% - .5px); top: -4px; width: 1px; height: 5px; background: currentColor; opacity: .25; }
+      .event-pin[data-lane="0"]::before { display: none; }
+      .led-route-caption { display: flex; align-items: center; justify-content: space-between; min-height: 15px; color: #92929b; font-size: 9px; }
+      .led-route-caption b { font-family: "SFMono-Regular", monospace; font-weight: 400; color: #c3c3cb; }
+      .pin-detail { color: #c0c0c9; }
+      .pin-detail .detail-dot { display: inline-block; width: 4px; height: 4px; margin-right: 5px; border-radius: 50%; vertical-align: 1px; background: var(--detail-color, var(--water)); }
+      .compact-sample { padding: 16px 19px 10px; border: 1px solid #353539; border-radius: 16px; background: #202023; color: #d2d2da; }
+      .compact-top { display: flex; align-items: center; gap: 13px; }
+      .compact-top > svg { width: 23px; height: 23px; color: #c9c9d2; }
+      .compact-identity { flex: 1; min-width: 0; }
+      .compact-title { overflow: hidden; color: #d4d4db; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+      .compact-title span { color: #a7a7b0; font-size: 10px; }
+      .compact-next { overflow: hidden; margin-top: 6px; color: #9b9ba5; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+      .compact-next i { display: inline-block; width: 4px; height: 4px; margin-right: 5px; border-radius: 50%; background: var(--water); vertical-align: 1px; }
+      .compact-countdown { margin-left: auto; flex: 0 0 auto; }
+      .compact-countdown .fine-led { --led-pitch: 1.55px; --led-dot: .57px; font-size: 32px; letter-spacing: .02em; }
+      .compact-countdown-label { display: block; margin-top: 4px; color: #888892; font-size: 8px; text-align: right; }
+      .compact-sample .led-route { height: 19px; margin-top: 4px; }
+      .compact-sample .progress-lamps { top: 11px; }
+      .compact-sample .progress-lamps i { width: 2px; height: 2px; }
+      .compact-sample .event-pin { top: calc(var(--event-top, 20px) - 14px); }
+      .compact-sample .event-pin i { width: 4px; height: 4px; }
+      .compact-sample .event-pin::before { top: -2px; height: 3px; }
+      .compact-sample .train-position { display: none; }
+      .side-note { margin: 12px 1px 0; color: #858585; font-size: 11px; line-height: 1.9; }
+      .detail-section { margin-top: 30px; padding-top: 20px; border-top: 1px solid #d4d3cf; }
+      .detail-section h3 { margin: 0 0 12px; color: #505050; font-weight: 500; font-size: 12px; }
+      .grain-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .grain-card { padding: 12px 12px 11px; border-radius: 6px; background: #171719; color: #92929a; }
+      .grain-card span { font-size: 9px; }
+      .grain-card .sample { display: flex; align-items: center; justify-content: center; height: 80px; }
+      .grain-card .sample canvas { max-width: 100%; height: auto !important; }
+      .grain-card .fine-led { font-size: 64px; }
+      .fine-led.font-original { -webkit-mask-image: none; mask-image: none; }
+      .grain-card small { display: block; color: #7e7e88; font-size: 9px; }
+      .reminder-legend { display: flex; flex-direction: column; gap: 10px; }
+      .legend-row { display: flex; align-items: center; width: 100%; padding: 0; border: 0; background: transparent; text-align: left; }
+      .legend-row .legend-dot { width: 5px; height: 5px; margin-right: 9px; border-radius: 50%; background: var(--legend-color); }
+      .legend-row strong { color: #535353; font-size: 11px; font-weight: 500; }
+      .legend-row span { margin-left: auto; color: #888; font-size: 10px; }
+      .legend-row[aria-pressed="true"] strong { color: #191919; }
+      .node-explanation { min-height: 31px; margin: 13px 0 0; color: #7e7e7e; font-size: 10px; line-height: 1.8; }
+      .demo-actions { display: flex; gap: 7px; margin-top: 15px; }
+      .demo-actions button { padding: 6px 10px; border: 1px solid #d1d0cb; border-radius: 4px; background: transparent; color: #797979; font-size: 10px; }
+      .demo-actions button[aria-pressed="true"] { border-color: #8e8d87; color: #333; }
+      .scope-note { margin: 25px 0 0; color: #888; font-size: 10px; line-height: 1.9; }
+      .scope-note strong { display: block; margin-bottom: 4px; color: #555; font-weight: 500; }
+      .proposal-bottom { display: flex; justify-content: space-between; gap: 20px; margin-top: 22px; color: #969696; font-size: 9px; line-height: 1.8; }
+      @media (max-width: 780px) {
+        .proposal { padding: 28px 18px; }
+        .proposal-columns { grid-template-columns: minmax(0, 440px); justify-content: center; gap: 30px; }
+        .proposal-title { font-size: 24px; }
+        .proposal-subtitle { max-width: 330px; }
+        .proposal-bottom { flex-direction: column; gap: 3px; }
+      }
+      @media (max-width: 370px) {
+        .proposal { padding-right: 12px; padding-left: 12px; }
+        .proposal-topline { font-size: 8px; }
+        .led-panel { padding-left: 11px; padding-right: 11px; }
+        .compact-sample { padding-left: 13px; padding-right: 13px; }
+        .compact-top { gap: 9px; }
+        .compact-title { font-size: 11px; }
+        .compact-title span { font-size: 9px; }
+        .compact-countdown .fine-led { font-size: 29px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="proposal">
+      <header>
+        <div class="proposal-topline"><span>TIME JOURNEY / LED STUDY 02</span><span>细颗粒 · 局部改造</span></div>
+        <h1 class="proposal-title">让灯点更细，让信息更清楚。</h1>
+        <p class="proposal-subtitle">点阵只用于时间；主面板与收起态采用灯点进度，文字和图标延续现有样式。</p>
+      </header>
+      <div class="proposal-columns">
+        <section class="main-column">
+          <h2 class="proposal-heading"><span class="index">01</span>主面板<span class="caption">细点阵倒计时 + 灯点线路</span></h2>
+          <div id="dashboard" class="dashboard-sample led-scope"></div>
+        </section>
+        <aside class="side-column led-scope">
+          <h2 class="proposal-heading"><span class="index">02</span>收起态<span class="caption">名称与下一站保持清晰</span></h2>
+          <div id="compact" class="compact-sample"></div>
+          <p class="side-note">用真实字体排版，再通过规则的 LED 网格显示。<br />小火车恢复细线图标，班次名称使用原来的字体。</p>
+          <section class="detail-section">
+            <h3>同一字体，两种显示</h3>
+            <div class="grain-compare">
+              <div class="grain-card"><span>字体原样</span><div class="sample"><span class="fine-led font-original">48</span></div><small>字体原有的字形与字距</small></div>
+              <div class="grain-card"><span>真实字体 + LED 网格</span><div class="sample"><span class="fine-led">48</span></div><small>保留字体字形 · 固定细网格</small></div>
+            </div>
+          </section>
+          <section class="detail-section">
+            <h3>提醒是时间线上的彩色节点</h3>
+            <div class="reminder-legend" id="legend"></div>
+            <p class="node-explanation" id="node-explanation">点击彩色节点可查看名称和时间；位置接近的节点轻微错开，避免盖住彼此。</p>
+          </section>
+          <div class="demo-actions" role="group" aria-label="演示时间状态">
+            <button type="button" data-demo="current" aria-pressed="true">当前状态</button>
+            <button type="button" data-demo="reminder" aria-pressed="false">喝水到点</button>
+            <button type="button" data-demo="arrived" aria-pressed="false">已到站</button>
+          </div>
+          <p class="scope-note"><strong>本轮修改范围</strong>倒计时显示屏、主线路与收起态。<br />标题、正文、提醒按钮、班次列表、配置页继续使用当前灰阶和细线图标。</p>
+        </aside>
+      </div>
+      <footer class="proposal-bottom"><span>参考道路信息屏的细灯珠与清晰字形 · 暖琥珀单色为主</span><span>独立方案预览 · 数据为演示，不读写用户配置</span></footer>
+    </main>
+    <script type="module" src="./led-station-v2.js"></script>
+  </body>
+</html>

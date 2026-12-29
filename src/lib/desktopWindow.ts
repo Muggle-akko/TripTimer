@@ -14,7 +14,7 @@ export type DesktopWorkArea = DesktopPosition & DesktopSize;
 
 export const desktopHeightBounds = {
   collapsed: { min: 70, max: 104, padding: 14 },
-  expanded: { min: 300, max: 410, padding: 18 },
+  expanded: { min: 560, max: 780, padding: 18 },
   sheet: { min: 560, max: 720, padding: 22 },
 } as const satisfies Record<DesktopHeightState, { max: number; min: number; padding: number }>;
 
@@ -44,7 +44,7 @@ export function estimateDesktopHeight(width: number, state: DesktopHeightState) 
   }
 
   if (state === "expanded") {
-    return clampDesktopHeight(width * 0.98, state);
+    return clampDesktopHeight(740, state);
   }
 
   return clampDesktopHeight(
@@ -68,6 +68,10 @@ export function resolveDesktopHeight({
   }
 
   return estimateDesktopHeight(width, state);
+}
+
+export function fitDesktopHeightToWorkArea(height: number, workAreaHeight: number, margin = 10) {
+  return Math.max(desktopHeightBounds.collapsed.min, Math.min(height, Math.floor(workAreaHeight - margin * 2)));
 }
 
 export function containWindowInWorkArea({

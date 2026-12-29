@@ -6,10 +6,8 @@ import {
   CloudRain,
   CloudSun,
   Cloudy,
-  Clock3,
   Copy,
   Download,
-  Droplets,
   List,
   MapPin,
   Minus,
@@ -24,6 +22,10 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { CompactJourney } from "./components/CompactJourney";
+import { LedRoute } from "./components/LedRoute";
+import { StationDashboard } from "./components/StationDashboard";
+import type { StationService } from "./lib/station";
 import { defaultLines, defaultPresets } from "./data/defaultPresets";
 import { createJourneyBackup, parseJourneyBackup } from "./lib/backup";
 import type { JourneyBackup } from "./lib/backup";
@@ -31,28 +33,25 @@ import {
   clampDesktopWidth,
   containWindowInWorkArea,
   estimateDesktopHeight,
+  fitDesktopHeightToWorkArea,
   hasDesktopPositionChanged,
   resolveDesktopHeight,
   type DesktopHeightState,
 } from "./lib/desktopWindow";
 import {
-  collectPendingDueReminders,
-  formatNextReminderText,
+  collectServiceReminderBatches,
   formatReminderNotificationBody,
   formatReminderNotificationTitle,
 } from "./lib/reminderNotifications";
-import { formatActiveBreakText, formatNextBreakText } from "./lib/journeyCopy";
 import {
   createPresetCopy,
   createSnapshot,
   formatClock,
-  formatDuration,
   isOvernightService,
   parseTime,
 } from "./lib/time";
 import {
   clampTimeToService,
-  dayMinutes,
   normalizeServiceEnd,
   repairBreakTimes,
   repairNodeTimeDraft,
@@ -89,7 +88,6 @@ import {
   JourneyNodeMode,
   JourneyPreset,
   NodeTone,
-  TimelineEvent,
   VisualConfig,
   WeatherMode,
 } from "./types";
@@ -120,8 +118,7 @@ const manualWeatherText: Record<Exclude<WeatherMode, "auto">, string> = {
 const desktopBehaviorReplayDelays = [180, 900, 2400, 5200];
 const desktopBehaviorDiagnosticDelays = [360, 1250, 5600];
 const desktopBehaviorKeepAliveMs = 12000;
-const controlPanelNoticeThresholdMinutes = 10;
-const appReleaseLabel = "v0.1.95 · V95";
+const appReleaseLabel = "v0.1.96 · V96";
 const weatherControlText: Record<WeatherMode, string> = {
   off: "关闭",
   rain: "小雨",
@@ -227,57 +224,6 @@ function weatherIcon(layer: ResolvedWeatherLayer | WeatherMode, size = 16) {
   return <CloudOff size={size} />;
 }
 
-function nodeToneColor(tone?: NodeTone) {
-  return nodeToneOptions.find((option) => option.tone === tone)?.color ?? nodeToneOptions[3].color;
-}
-
-function compactMarkerLeft(position: number) {
-  return `clamp(8px, ${position * 100}%, calc(100% - 8px))`;
-}
-
-type RouteMarkerCluster = {
-  events: TimelineEvent[];
-  id: string;
-  label: string;
-  phase?: TimelineEvent["phase"];
-  position: number;
-};
-
-const routeMarkerClusterThreshold = 0.008;
-
-function groupRouteMarkers(events: TimelineEvent[]): RouteMarkerCluster[] {
-  return [...events]
-    .sort((a, b) => a.position - b.position)
-    .reduce<RouteMarkerCluster[]>((groups, event) => {
-      const previousGroup = groups[groups.length - 1];
-      const phaseMatches =
-        !previousGroup?.phase || !event.phase || previousGroup.phase === event.phase;
-
-      if (
-        previousGroup &&
-        phaseMatches &&
-        Math.abs(previousGroup.position - event.position) <= routeMarkerClusterThreshold
-      ) {
-        previousGroup.events.push(event);
-        previousGroup.id = `${previousGroup.id}-${event.id}`;
-        previousGroup.label = previousGroup.events.map((item) => item.label).join("、");
-        previousGroup.phase = previousGroup.events.some((item) => item.phase !== "leaving")
-          ? "entering"
-          : "leaving";
-        return groups;
-      }
-
-      groups.push({
-        events: [event],
-        id: event.id,
-        label: event.label,
-        phase: event.phase,
-        position: event.position,
-      });
-      return groups;
-    }, []);
-}
-
 function closeFloatingMenus(except?: HTMLDetailsElement) {
   document.querySelectorAll<HTMLDetailsElement>("details[data-floating-menu][open]").forEach((menu) => {
     if (menu !== except) {
@@ -305,9 +251,9 @@ export function App() {
     return selectedPreset?.lineId ?? lines[0]?.id ?? defaultLines[0].id;
   });
   const [now, setNow] = useState(() => new Date());
-  const [isJourneyExpanded, setJourneyExpanded] = useState(() => loadExpandedState());
-  const [activeSheet, setActiveSheet] = useState<"presets" | "settings" | null>(null);
+  const [activeSheet, setActiveSheet] = useState<"presets" | "settings" | "reminders" | null>(null);
   const [isDesktopShell] = useState(() => "__TAURI_INTERNALS__" in window);
+  const [isJourneyExpanded, setJourneyExpanded] = useState(() => loadExpandedState(!isDesktopShell));
   const [toast, setToast] = useState<string | null>(null);
   const [isImportPanelOpen, setImportPanelOpen] = useState(false);
   const [isImportChoosing, setImportChoosing] = useState(false);
@@ -321,6 +267,7 @@ export function App() {
     initialWeatherReport ? "ready" : "idle"
   );
   const [isReminderPulsing, setReminderPulsing] = useState(false);
+  const [notificationReady, setNotificationReady] = useState(!isDesktopShell);
   const [notificationsEnabled, setNotificationsEnabled] = useState(
     () =>
       loadNotificationGlobalState() &&
@@ -339,11 +286,21 @@ export function App() {
   const linePresets = presets.filter((item) => item.lineId === selectedLine.id);
   const selectedPreset =
     presets.find((item) => item.id === selectedId) ?? linePresets[0] ?? presets[0] ?? defaultPresets[0];
-  const snapshot = useMemo(
-    () => createSnapshot(selectedPreset, now),
-    [selectedPreset, now]
+  const services = useMemo<StationService[]>(
+    () => presets.map((preset) => ({
+      preset,
+      snapshot: createSnapshot(preset, now),
+      code: serviceCode(preset, now, presets),
+      displayName: serviceDisplayName(preset),
+      lineName: lines.find((line) => line.id === preset.lineId)?.name ?? "未分组线路",
+    })),
+    [presets, lines, now]
   );
-  const titleProgress = Math.round(snapshot.effectiveProgress * 100);
+  const snapshot = useMemo(
+    () => services.find((service) => service.preset.id === selectedPreset.id)?.snapshot ?? createSnapshot(selectedPreset, now),
+    [services, selectedPreset, now]
+  );
+  const titleProgress = Math.floor(snapshot.effectiveProgress * 100);
   const selectedServiceCode = useMemo(
     () => serviceCode(selectedPreset, now, presets),
     [now, presets, selectedPreset]
@@ -420,6 +377,8 @@ export function App() {
         }
       } catch {
         // Browser notification fallback remains available when the desktop plugin is unavailable.
+      } finally {
+        if (!cancelled) setNotificationReady(true);
       }
     }
 
@@ -457,8 +416,8 @@ export function App() {
   }, [desktopTooltip, isDesktopShell]);
 
   useEffect(() => {
-    saveNotificationGlobalState(notificationsEnabled);
-  }, [notificationsEnabled]);
+    if (notificationReady) saveNotificationGlobalState(notificationsEnabled);
+  }, [notificationReady, notificationsEnabled]);
 
   useEffect(() => {
     saveDesktopAllSpacesState(desktopAllSpacesEnabled);
@@ -605,8 +564,11 @@ export function App() {
         const widget = document.querySelector<HTMLElement>(".journey-widget");
 
         if (widget) {
+          // Include the hidden rows when expanding from a short desktop window.
+          const body = widget.querySelector(".station-body");
+          const overflow = body ? body.scrollHeight - body.clientHeight : 0;
           return resolveDesktopHeight({
-            measuredHeight: widget.getBoundingClientRect().height,
+            measuredHeight: widget.scrollHeight + overflow,
             state,
             width,
           });
@@ -629,9 +591,15 @@ export function App() {
         }
 
         const currentWindow = getCurrentWindow();
-        const [currentSize, scaleFactor] = await Promise.all([currentWindow.innerSize(), currentWindow.scaleFactor()]);
+        const [currentSize, scaleFactor, monitor] = await Promise.all([
+          currentWindow.innerSize(), currentWindow.scaleFactor(), currentMonitor(),
+        ]);
+        if (cancelled) return;
         const width = Math.round(currentSize.width / scaleFactor);
-        const height = measuredDesktopHeight(width);
+        const requestedHeight = measuredDesktopHeight(width);
+        const height = monitor
+          ? fitDesktopHeightToWorkArea(requestedHeight, monitor.workArea.size.height / scaleFactor)
+          : requestedHeight;
         const previousSize = desktopLastSize.current;
 
         if (!previousSize || Math.abs(previousSize.width - width) >= 2 || Math.abs(previousSize.height - height) >= 2) {
@@ -639,10 +607,7 @@ export function App() {
           desktopLastSize.current = { width, height };
         }
 
-        const [monitor, position] = await Promise.all([
-          currentMonitor(),
-          currentWindow.outerPosition(),
-        ]);
+        const position = await currentWindow.outerPosition();
 
         if (!monitor || cancelled) {
           return;
@@ -687,7 +652,7 @@ export function App() {
       }, delay);
     }
 
-    scheduleDesktopSizeSync(isJourneyExpanded || activeSheet ? 0 : 220);
+    scheduleDesktopSizeSync(0);
 
     if ("ResizeObserver" in window) {
       resizeObserver = new ResizeObserver(() => scheduleDesktopSizeSync(isJourneyExpanded || activeSheet ? 0 : 30));
@@ -817,8 +782,15 @@ export function App() {
   }, [isDesktopShell, selectedPreset.id, selectedPreset.visual.compactWidth]);
 
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 1000);
-    return () => window.clearInterval(timer);
+    const refreshClock = () => setNow(new Date());
+    const timer = window.setInterval(refreshClock, 1000);
+    document.addEventListener("visibilitychange", refreshClock);
+    window.addEventListener("focus", refreshClock);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refreshClock);
+      window.removeEventListener("focus", refreshClock);
+    };
   }, []);
 
   useEffect(() => {
@@ -828,34 +800,33 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (!notificationsEnabled || snapshot.state === "upcoming" || snapshot.state === "complete") {
+    if (!notificationReady || !notificationsEnabled) {
       return;
     }
 
-    const pendingReminders = collectPendingDueReminders({
+    const batches = collectServiceReminderBatches({
       date: now,
-      presetId: selectedPreset.id,
-      reminders: snapshot.dueReminders,
+      services,
       sentKeys: sentReminderNotificationKeys.current,
     });
 
-    if (pendingReminders.length === 0) {
+    if (batches.length === 0) {
       return;
     }
 
-    const trainCode = selectedServiceCode;
     setReminderPulsing(true);
     window.clearTimeout(reminderPulseTimer.current);
     reminderPulseTimer.current = window.setTimeout(() => setReminderPulsing(false), 5000);
 
-    void sendUserNotification(
-      formatReminderNotificationTitle(trainCode),
-      formatReminderNotificationBody({
-        reminders: pendingReminders,
-        serviceName: selectedPreset.name,
-      })
-    );
-  }, [notificationsEnabled, now, selectedPreset, selectedServiceCode, snapshot.dueReminders, snapshot.state]);
+    batches.forEach(({ presetId, reminders }) => {
+      const service = services.find((item) => item.preset.id === presetId);
+      if (!service) return;
+      void sendUserNotification(
+        formatReminderNotificationTitle(service.code),
+        formatReminderNotificationBody({ reminders, serviceName: service.preset.name })
+      );
+    });
+  }, [notificationReady, notificationsEnabled, now, services]);
 
   function updateSelectedPreset(nextPreset: JourneyPreset) {
     setPresets((items) => items.map((item) => (item.id === nextPreset.id ? nextPreset : item)));
@@ -871,8 +842,12 @@ export function App() {
       nextPreset.endsAt = normalizeServiceEnd(nextPreset.startsAt, nextPreset.endsAt);
       nextPreset.nodes = nextPreset.nodes.map((node) => ({
         ...node,
-        startsAt: clampTimeToService(node.startsAt, nextPreset),
-        endsAt: node.endsAt ? clampTimeToService(node.endsAt, nextPreset) : nextPreset.endsAt,
+        startsAt: node.mode === "recurring" && node.startsAt === selectedPreset.startsAt
+          ? nextPreset.startsAt
+          : clampTimeToService(node.startsAt, nextPreset),
+        endsAt: !node.endsAt || node.endsAt === selectedPreset.endsAt
+          ? nextPreset.endsAt
+          : clampTimeToService(node.endsAt, nextPreset),
       }));
     }
 
@@ -921,6 +896,15 @@ export function App() {
     }
 
     setNow(new Date());
+  }
+
+  function selectPreset(id: string) {
+    const preset = presets.find((item) => item.id === id);
+    if (!preset) return;
+    setSelectedLineId(preset.lineId);
+    setSelectedId(id);
+    setNow(new Date());
+    setActiveSheet(null);
   }
 
   function addBreak() {
@@ -1479,37 +1463,8 @@ export function App() {
     }
   }
 
-  function resizeDesktopToEstimatedState(state: DesktopHeightState, delay = 0) {
-    if (!isDesktopShell) {
-      return;
-    }
-
-    window.setTimeout(() => {
-      void (async () => {
-        try {
-          const { getCurrentWindow, LogicalSize } = await import("@tauri-apps/api/window");
-          const currentWindow = getCurrentWindow();
-          const [currentSize, scaleFactor] = await Promise.all([
-            currentWindow.innerSize(),
-            currentWindow.scaleFactor(),
-          ]);
-          const width = Math.round(currentSize.width / scaleFactor);
-          const height = estimateDesktopHeight(width, state);
-
-          await currentWindow.setSize(new LogicalSize(width, height));
-          desktopLastSize.current = { width, height };
-        } catch {
-          // The regular ResizeObserver-driven sync remains the fallback.
-        }
-      })();
-    }, delay);
-  }
-
   function toggleJourneyExpanded() {
-    const nextValue = !isJourneyExpanded;
-
-    resizeDesktopToEstimatedState(nextValue ? "expanded" : "collapsed", nextValue ? 0 : 260);
-    setJourneyExpanded(nextValue);
+    setJourneyExpanded((expanded) => !expanded);
   }
 
   return (
@@ -1524,11 +1479,12 @@ export function App() {
         } as React.CSSProperties
       }
     >
-      <section className="phone-shell" aria-label="Time Journey app">
+      <section className="phone-shell" data-expanded={isJourneyExpanded} aria-label="Time Journey app">
         <JourneyWidget
           line={selectedLine}
           now={now}
           preset={selectedPreset}
+          services={services}
           serviceCodeText={selectedServiceCode}
           snapshot={snapshot}
           expanded={isJourneyExpanded}
@@ -1539,8 +1495,13 @@ export function App() {
           onToggleExpanded={toggleJourneyExpanded}
           onOpenPresets={() => setActiveSheet("presets")}
           onOpenSettings={() => setActiveSheet("settings")}
+          onOpenReminders={() => setActiveSheet("reminders")}
           onRequestNotifications={requestNotifications}
           onDesktopWindowCommand={runDesktopWindowCommand}
+          onSelectService={selectPreset}
+          onCreateService={createPreset}
+          onToggleBreak={(item) => updateBreak(item.id, { notify: !item.notify })}
+          onToggleNode={(node) => updateNode(node.id, { enabled: !node.enabled })}
         />
       </section>
 
@@ -1559,17 +1520,7 @@ export function App() {
           selectedLineId={selectedLine.id}
           selectedId={selectedPreset.id}
           onSelectLine={selectLine}
-          onSelect={(id) => {
-            const preset = presets.find((item) => item.id === id);
-
-            if (preset) {
-              setSelectedLineId(preset.lineId);
-              setSelectedId(id);
-            }
-
-            setNow(new Date());
-            setActiveSheet(null);
-          }}
+          onSelect={selectPreset}
           onCreate={createPreset}
           onCreateLine={createLine}
           onDuplicate={duplicatePreset}
@@ -1584,7 +1535,8 @@ export function App() {
       </Sheet>
 
       <Sheet
-        open={activeSheet === "settings"}
+        open={activeSheet === "settings" || activeSheet === "reminders"}
+        showReminders={activeSheet === "reminders"}
         title="班次配置"
         onClose={() => setActiveSheet(null)}
       >
@@ -1633,11 +1585,55 @@ export function App() {
 type SheetProps = {
   children: React.ReactNode;
   open: boolean;
+  showReminders?: boolean;
   title: string;
   onClose: () => void;
 };
 
-function Sheet({ children, open, title, onClose }: SheetProps) {
+function Sheet({ children, open, title, onClose, showReminders }: SheetProps) {
+  const sheetRef = useRef<HTMLElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    if (!open) return;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const sheet = sheetRef.current;
+    sheet?.focus();
+    if (showReminders) {
+      sheet?.querySelector(".break-editor")?.scrollIntoView({ block: "start" });
+    }
+
+    function handleDialogKey(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+      if (event.key !== "Tab" || !sheet) return;
+      const controls = Array.from(sheet.querySelectorAll<HTMLElement>(
+        'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex="0"]'
+      )).filter((element) => element.getClientRects().length > 0);
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (!first) {
+        event.preventDefault();
+      } else if (event.shiftKey && (document.activeElement === first || document.activeElement === sheet)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    document.addEventListener("keydown", handleDialogKey);
+    return () => {
+      document.removeEventListener("keydown", handleDialogKey);
+      if (previousFocus?.isConnected) previousFocus.focus();
+    };
+  }, [open, showReminders]);
+
   if (!open) {
     return null;
   }
@@ -1645,10 +1641,10 @@ function Sheet({ children, open, title, onClose }: SheetProps) {
   return (
     <div className="sheet-layer" role="presentation">
       <button className="sheet-scrim" type="button" aria-label="关闭" onClick={onClose} />
-      <section className="sheet" aria-label={title}>
-        <span className="sheet-handle" />
+      <section className="sheet" role="dialog" aria-modal="true" aria-label={title} ref={sheetRef} tabIndex={-1}>
         <header className="sheet-header">
           <h2>{title}</h2>
+          {title === "班次配置" ? <small>自动保存</small> : null}
           <button className="icon-button" type="button" onClick={onClose} title="关闭">
             <X size={18} />
           </button>
@@ -1816,15 +1812,14 @@ function PresetPanel({
       >
         <div className="departure-board-header">
           <span>{selectedLine.name}</span>
-          <span>{linePresets.length} SERVICES</span>
+          <span>共 {linePresets.length} 班</span>
         </div>
 
         <div className="preset-list">
           {linePresets.map((preset) => {
             const code = serviceCode(preset, now, presets);
             const presetSnapshot = createSnapshot(preset, now);
-            const progressPercent = Math.round(presetSnapshot.effectiveProgress * 100);
-            const cardStateText = formatPresetCardState(preset, presetSnapshot, now);
+            const cardStateText = formatPresetCardState(presetSnapshot);
             const isOvernight = isOvernightService(preset);
             const isPendingDelete = pendingDelete?.type === "preset" && pendingDelete.id === preset.id;
 
@@ -1852,7 +1847,7 @@ function PresetPanel({
               >
                 <span className="preset-code">{code}</span>
                 <span className="preset-main">
-                  <strong>{preset.name}</strong>
+                  <strong>{serviceDisplayName(preset)}</strong>
                   <small>{preset.description}</small>
                 </span>
                 <span className="preset-time">
@@ -1976,6 +1971,7 @@ type JourneyWidgetProps = {
   line: JourneyLine;
   now: Date;
   preset: JourneyPreset;
+  services: StationService[];
   serviceCodeText: string;
   snapshot: ReturnType<typeof createSnapshot>;
   expanded: boolean;
@@ -1986,14 +1982,20 @@ type JourneyWidgetProps = {
   onToggleExpanded: () => void;
   onOpenPresets: () => void;
   onOpenSettings: () => void;
+  onOpenReminders: () => void;
   onRequestNotifications: () => void;
   onDesktopWindowCommand: (action: "minimize" | "close" | "quit") => void;
+  onSelectService: (id: string) => void;
+  onCreateService: () => void;
+  onToggleBreak: (item: BreakWindow) => void;
+  onToggleNode: (node: JourneyNode) => void;
 };
 
 function JourneyWidget({
   line,
   now,
   preset,
+  services,
   serviceCodeText,
   snapshot,
   expanded,
@@ -2004,44 +2006,21 @@ function JourneyWidget({
   onToggleExpanded,
   onOpenPresets,
   onOpenSettings,
+  onOpenReminders,
   onRequestNotifications,
   onDesktopWindowCommand,
+  onSelectService,
+  onCreateService,
+  onToggleBreak,
+  onToggleNode,
 }: JourneyWidgetProps) {
   const visualMode = preset.visual.mode ?? "rail";
-  const isOvernight = isOvernightService(preset);
   const weatherSetting = preset.visual.weather ?? "off";
   const weatherLayer = resolveWeatherLayer(weatherSetting, weatherReport);
   const sceneryMode = preset.visual.scenery ?? (visualMode === "scenic" ? "low" : "off");
   const motionMode = preset.visual.motion ?? "normal";
   const showScenery = visualMode === "scenic" && sceneryMode !== "off";
   const showWeather = weatherLayer !== "off" && weatherLayer !== "clear" && visualMode !== "calm";
-  const progressPercent = Math.round(snapshot.effectiveProgress * 100);
-  const breakEvents = snapshot.events.filter((event) => event.type === "break");
-  const markerEvents = snapshot.events.filter((event) => event.type !== "break");
-  const markerClusters = groupRouteMarkers(markerEvents);
-  const nextDepartureText = formatNextDepartureText(preset, now);
-  const nextStopText =
-    snapshot.state === "upcoming"
-      ? `待发车 · ${nextDepartureText}`
-      : snapshot.state === "complete"
-        ? `已抵达 · ${nextDepartureText}`
-        : snapshot.activeBreak
-          ? formatActiveBreakText(snapshot.activeBreak)
-          : snapshot.nextBreak
-            ? formatNextBreakText(snapshot.nextBreak)
-            : "直达终点";
-  const reminderText =
-    snapshot.state === "upcoming"
-      ? "提醒随发车启动"
-      : snapshot.state === "complete"
-        ? "下一班提醒待启动"
-        : snapshot.nextReminder
-          ? formatNextReminderText(snapshot.nextReminder)
-          : "暂无提醒";
-  const footMetaText =
-    snapshot.state === "upcoming" || snapshot.state === "complete"
-      ? ""
-      : formatDuration(snapshot.remainingActiveMinutes);
   const weatherText =
     weatherSetting === "auto"
       ? weatherReport
@@ -2049,34 +2028,10 @@ function JourneyWidget({
         : "本地天气待同步"
       : formatManualWeatherText(weatherLayer);
   const showWeatherGlyph = Boolean(weatherText) && weatherLayer !== "off";
-  const currentTimeText = formatClock(now.getHours() * 60 + now.getMinutes());
-  const controlPanelMessages = buildControlPanelMessages({
-    snapshot,
-    weatherLayer,
-    weatherReport,
-    weatherText,
-  });
-  const scrollingPanelMessages =
-    controlPanelMessages.length > 1 ? [...controlPanelMessages, ...controlPanelMessages] : controlPanelMessages;
-  const [panelMotion, setPanelMotion] = useState<"idle" | "opening" | "closing">("idle");
-  const previousExpandedRef = useRef(expanded);
   const desktopDragWindowRef = useRef<DesktopDragWindow | null>(null);
   const desktopDragCommandRef = useRef<DesktopDragCommand | null>(null);
   const suppressNextToggleRef = useRef(false);
   const [quitConfirmArmed, setQuitConfirmArmed] = useState(false);
-
-  useEffect(() => {
-    if (previousExpandedRef.current === expanded) {
-      return;
-    }
-
-    const nextMotion = expanded ? "opening" : "closing";
-    previousExpandedRef.current = expanded;
-    setPanelMotion(nextMotion);
-
-    const timer = window.setTimeout(() => setPanelMotion("idle"), expanded ? 280 : 240);
-    return () => window.clearTimeout(timer);
-  }, [expanded]);
 
   useEffect(() => {
     if (!isDesktopShell) {
@@ -2155,6 +2110,7 @@ function JourneyWidget({
       return;
     }
 
+    suppressNextToggleRef.current = false;
     const startX = event.clientX;
     const startY = event.clientY;
     let dragStarted = false;
@@ -2177,7 +2133,7 @@ function JourneyWidget({
       }
 
       dragStarted = true;
-      suppressNextToggleRef.current = true;
+      suppressNextToggleRef.current = !expanded;
       moveEvent.preventDefault();
       triggerDesktopDrag();
       cleanup();
@@ -2196,14 +2152,67 @@ function JourneyWidget({
     onToggleExpanded();
   }
 
-  function handleCoreKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-    if (event.key !== "Enter" && event.key !== " ") {
-      return;
-    }
+  const routeElement = (
+    <LedRoute key={preset.id} snapshot={snapshot} compact={!expanded} vehicle={preset.visual.vehicle}>
+      {showScenery || showWeather ? (
+        <div className="route-scenery" data-scenery={sceneryMode} aria-hidden="true">
+          {showScenery ? (
+            <>
+              <span className="scenery-tree one" />
+              <span className="scenery-station-mini" />
+              <span className="scenery-house one" />
+              <span className="scenery-tree two" />
+              {sceneryMode === "full" ? (
+                <>
+                  <span className="scenery-tree three" />
+                  <span className="scenery-house two" />
+                </>
+              ) : null}
+            </>
+          ) : null}
+          {showWeather ? <span className={`weather-layer weather-${weatherLayer}`} /> : null}
+        </div>
+      ) : null}
+    </LedRoute>
+  );
 
-    event.preventDefault();
-    onToggleExpanded();
-  }
+  const dashboardActions = (
+    <div className="widget-actions">
+      <button type="button" onClick={(event) => runAction(event, onOpenPresets)}>
+        <List size={17} />
+        班次
+      </button>
+      <button type="button" onClick={(event) => runAction(event, onOpenSettings)}>
+        <SlidersHorizontal size={17} />
+        配置
+      </button>
+      <button type="button" aria-pressed={notificationsEnabled} title={notificationsEnabled ? "关闭系统通知" : "开启所有班次的系统通知"} onClick={(event) => runAction(event, onRequestNotifications)}>
+        {notificationsEnabled ? <Bell size={17} /> : <BellOff size={17} />}
+        {notificationsEnabled ? "通知已开" : "开启通知"}
+      </button>
+      {isDesktopShell ? (
+        <>
+          <button type="button" onClick={(event) => runAction(event, () => onDesktopWindowCommand("minimize"))}>
+            <Minus size={17} />
+            最小化
+          </button>
+          <button type="button" onClick={(event) => runAction(event, () => onDesktopWindowCommand("close"))}>
+            <X size={17} />
+            隐藏
+          </button>
+          <button
+            type="button"
+            data-danger={quitConfirmArmed}
+            onClick={runQuitAction}
+            title={quitConfirmArmed ? "再次点击退出应用" : "退出应用"}
+          >
+            <Power size={17} />
+            {quitConfirmArmed ? "确认退出" : "退出"}
+          </button>
+        </>
+      ) : null}
+    </div>
+  );
 
   return (
     <section
@@ -2215,11 +2224,8 @@ function JourneyWidget({
           "--accent": preset.visual.accent,
           "--line-accent": line.accent,
           "--compact-width": `${preset.visual.compactWidth}px`,
-          "--island-progress": snapshot.effectiveProgress,
-          "--vehicle-x": `${snapshot.vehiclePosition * 100}%`,
         } as React.CSSProperties
       }
-      data-panel-motion={panelMotion}
       data-mode={visualMode}
       data-motion={motionMode}
       data-weather={weatherLayer}
@@ -2227,235 +2233,35 @@ function JourneyWidget({
       data-scenery={sceneryMode}
       aria-label="Train service progress"
     >
-      <div
-        className="train-island-core"
-        data-expanded={expanded}
-        role="button"
-        tabIndex={0}
-        aria-label={expanded ? "收起班次岛" : "展开班次岛"}
-        aria-expanded={expanded}
-        onClick={handleCoreClick}
-        onMouseDown={isDesktopShell ? beginDesktopDragGesture : undefined}
-        onKeyDown={handleCoreKeyDown}
-      >
-        <div className="service-topline">
-          <span
-            className="service-code"
-          >
-            {serviceCodeText}
-          </span>
-          <span className="service-time">
-            <span className="service-line-mark" aria-hidden="true" />
-            <span className="service-now-compact" aria-label={`现在 ${currentTimeText}`}>
-              <span className="service-now-prefix">现在</span>
-              <span className="service-now-time">{currentTimeText}</span>
-            </span>
-            <span className="service-time-label">
-              {line.name} · {isOvernight ? "夜行 · " : ""}
-              {preset.startsAt} - {preset.endsAt}
-              {isOvernight ? " +1" : ""}
-            </span>
-          </span>
-          <span className="status-chip" data-state={snapshot.state}>
-            {statusText[snapshot.state]}
-          </span>
-        </div>
-
-        <div className="service-mainline">
-          <h2>{serviceDisplayName(preset)}</h2>
-          <div
-            className="route-control-panel"
-            data-scrolling={controlPanelMessages.length > 1}
-            aria-hidden={expanded}
-          >
-            <span className="control-panel-track">
-              {scrollingPanelMessages.map((message, index) => (
-                <span className="control-panel-message" key={`${message}-${index}`}>
-                  {message}
-                </span>
-              ))}
-            </span>
-          </div>
-          <strong>{progressPercent}%</strong>
-        </div>
-
-        <div
-          className="route"
-          data-mode={visualMode}
-          data-state={snapshot.state}
-          data-vehicle={preset.visual.vehicle}
-          data-weather={weatherLayer}
-          data-weather-setting={weatherSetting}
-          data-scenery={sceneryMode}
-        >
-          {showScenery || showWeather ? (
-            <div className="route-scenery" data-scenery={sceneryMode} aria-hidden="true">
-              {showScenery ? (
-                <>
-                  <span className="scenery-tree one" />
-                  <span className="scenery-station-mini" />
-                  <span className="scenery-house one" />
-                  <span className="scenery-tree two" />
-                  {sceneryMode === "full" ? (
-                    <>
-                      <span className="scenery-tree three" />
-                      <span className="scenery-house two" />
-                    </>
-                  ) : null}
-                </>
-              ) : null}
-              {showWeather ? <span className={`weather-layer weather-${weatherLayer}`} /> : null}
-            </div>
-          ) : null}
-          <div className="route-line">
-            <span className="route-fill" style={{ width: `${snapshot.vehiclePosition * 100}%` }} />
-            {breakEvents.map((event) => (
-              <span
-                className="break-range"
-                key={event.id}
-                style={{
-                  left: `${event.position * 100}%`,
-                  width: `${Math.max(2, ((event.rangeEnd ?? event.position) - event.position) * 100)}%`,
-                }}
-              />
-            ))}
-            {markerClusters.map((cluster) => {
-              const event = cluster.events[0];
-
-              if (cluster.events.length === 1) {
-                return (
-                  <span
-                    className={`event-tick ${event.type}`}
-                    data-phase={event.phase}
-                    data-tone={event.tone}
-                    key={cluster.id}
-                    aria-hidden="true"
-	                    title={event.label}
-	                    style={{
-	                      left: compactMarkerLeft(event.position),
-	                      "--node-color": nodeToneColor(event.tone),
-	                    } as React.CSSProperties}
-	                  />
-                );
-              }
-
-              return (
-                <span
-                  className="event-cluster"
-                  data-count={cluster.events.length}
-                  data-phase={cluster.phase}
-                  key={cluster.id}
-	                  aria-hidden="true"
-	                  title={cluster.label}
-	                  style={{ left: compactMarkerLeft(cluster.position) }}
-	                >
-                  {cluster.events.slice(0, 4).map((item) => (
-                    <span
-                      className="event-cluster-dot"
-                      data-tone={item.tone}
-                      key={item.id}
-                      style={{ "--node-color": nodeToneColor(item.tone) } as React.CSSProperties}
-                    />
-                  ))}
-                </span>
-              );
-            })}
-            {breakEvents.map((event) => (
-              snapshot.activeBreak?.id === event.id ? null : (
-                <span
-                  className="station"
-                  key={`${event.id}-station`}
-                  aria-hidden="true"
-                  style={{ left: `${event.position * 100}%` }}
-                />
-              )
-            ))}
-            <span className="station start" />
-            <span className="station end" />
-            <span className="vehicle" aria-hidden="true">
-              {preset.visual.vehicle === "train" ? <Train size={17} /> : null}
-            </span>
-          </div>
-        </div>
-
-        <div className="service-footline">
-          <span>现在 {currentTimeText} · {nextStopText}</span>
-          {showWeatherGlyph || footMetaText ? (
-            <span className="foot-meta">
-              {showWeatherGlyph ? <span className="weather-mini">{weatherIcon(weatherLayer, 13)}</span> : null}
-              {footMetaText}
-            </span>
-          ) : null}
-        </div>
-      </div>
-
       {expanded ? (
-        <div className="island-expanded-panel" onClick={(event) => event.stopPropagation()}>
-          <div className="metric-row">
-            <div>
-              <span className="metric-value">{progressPercent}%</span>
-              <span className="metric-label">运行进度</span>
-            </div>
-            <div>
-              <span className="metric-value">{formatDuration(snapshot.remainingActiveMinutes)}</span>
-              <span className="metric-label">剩余有效里程</span>
-            </div>
-          </div>
-
-          <div className="journey-status">
-            <div>
-              <Clock3 size={16} />
-              <span>{nextStopText}</span>
-            </div>
-            <div>
-              <Droplets size={16} />
-              <span>{reminderText}</span>
-            </div>
-            {weatherText ? (
-              <div>
-                {weatherIcon(weatherLayer)}
-                <span>{weatherText}</span>
-              </div>
-            ) : null}
-          </div>
-
-          <div className="widget-actions">
-            <button type="button" onClick={(event) => runAction(event, onOpenPresets)}>
-              <List size={17} />
-              班次
-            </button>
-            <button type="button" onClick={(event) => runAction(event, onOpenSettings)}>
-              <SlidersHorizontal size={17} />
-              配置
-            </button>
-            <button type="button" onClick={(event) => runAction(event, onRequestNotifications)}>
-              {notificationsEnabled ? <Bell size={17} /> : <BellOff size={17} />}
-              {notificationsEnabled ? "全局通知" : "通知关闭"}
-            </button>
-            {isDesktopShell ? (
-              <>
-                <button type="button" onClick={(event) => runAction(event, () => onDesktopWindowCommand("minimize"))}>
-                  <Minus size={17} />
-                  最小化
-                </button>
-                <button type="button" onClick={(event) => runAction(event, () => onDesktopWindowCommand("close"))}>
-                  <X size={17} />
-                  隐藏
-                </button>
-                <button
-                  type="button"
-                  data-danger={quitConfirmArmed}
-                  onClick={runQuitAction}
-                  title={quitConfirmArmed ? "再次点击退出应用" : "退出应用"}
-                >
-                  <Power size={17} />
-                  {quitConfirmArmed ? "确认退出" : "退出"}
-                </button>
-              </>
-            ) : null}
-          </div>
-        </div>
-      ) : null}
+        <StationDashboard
+          now={now}
+          service={{ preset, snapshot, code: serviceCodeText, displayName: serviceDisplayName(preset), lineName: line.name }}
+          services={services}
+          route={routeElement}
+          actions={dashboardActions}
+          weather={showWeatherGlyph ? <span className="station-weather" title={weatherText}>{weatherIcon(weatherLayer, 12)}{weatherText}</span> : null}
+          notificationsEnabled={notificationsEnabled}
+          onCollapse={onToggleExpanded}
+          onSelectService={onSelectService}
+          onCreateService={onCreateService}
+          onOpenReminders={onOpenReminders}
+          onToggleBreak={onToggleBreak}
+          onToggleNode={onToggleNode}
+          onDragGesture={isDesktopShell ? beginDesktopDragGesture : undefined}
+        />
+      ) : (
+        <CompactJourney
+          name={serviceDisplayName(preset)}
+          code={serviceCodeText}
+          preset={preset}
+          snapshot={snapshot}
+          route={routeElement}
+          weatherText={weatherText}
+          onExpand={handleCoreClick}
+          onDragGesture={isDesktopShell ? beginDesktopDragGesture : undefined}
+        />
+      )}
     </section>
   );
 }
@@ -2474,135 +2280,25 @@ function serviceDisplayName(preset: JourneyPreset) {
   const withoutCode = preset.name
     .replace(/^(\d{1,2}月\d{1,2}日)?[a-z]\d{2,4}(?:-\d+)?(?:次)?[\s·-]*/i, "")
     .trim();
-  return withoutCode || preset.name;
+  return withoutCode || preset.name.trim() || "未命名班次";
 }
 
 function servicePrefix(vehicle: JourneyPreset["visual"]["vehicle"]) {
   return vehicle === "dot" ? "D" : "G";
 }
 
-function buildControlPanelMessages({
-  snapshot,
-  weatherLayer,
-  weatherReport,
-  weatherText,
-}: {
-  snapshot: ReturnType<typeof createSnapshot>;
-  weatherLayer: ResolvedWeatherLayer;
-  weatherReport: WeatherReport | null;
-  weatherText: string;
-}) {
-  const messages: string[] = [];
-
-  if (snapshot.activeBreak) {
-    messages.push(`停靠中：${formatInlineLabel(snapshot.activeBreak.label, "停靠站")}`);
-  } else if (snapshot.nextBreak) {
-    const minutesUntilBreak = minutesUntilServiceTime(snapshot, snapshot.nextBreak.startsAt);
-
-    if (
-      minutesUntilBreak >= 0 &&
-      minutesUntilBreak <= controlPanelNoticeThresholdMinutes
-    ) {
-      messages.push(`下一站：${formatInlineLabel(snapshot.nextBreak.label, "停靠站")}`);
-    }
-  }
-
-  if (snapshot.nextReminder) {
-    const minutesUntilReminder = snapshot.nextReminder.dueAtMinute - snapshot.nowMinute;
-
-    if (
-      minutesUntilReminder >= 0 &&
-      minutesUntilReminder <= controlPanelNoticeThresholdMinutes
-    ) {
-      const reminderLabel = formatInlineLabel(snapshot.nextReminder.label, "提醒");
-      const countdownText = formatCountdownMinutes(minutesUntilReminder);
-      messages.push(countdownText === "即将" ? `${reminderLabel} 即将` : `${reminderLabel} ${countdownText}后`);
-    }
-  }
-
-  const weatherLabel = formatControlPanelWeather(weatherLayer, weatherReport, weatherText);
-
-  if (weatherLabel) {
-    messages.push(`天气：${weatherLabel}`);
-  }
-
-  if (weatherReport?.temperature !== undefined) {
-    messages.push(`气温：${weatherReport.temperature}°C`);
-  }
-
-  return messages.length > 0 ? messages : ["运行正常"];
-}
-
-function minutesUntilServiceTime(
-  snapshot: ReturnType<typeof createSnapshot>,
-  clock: string
-) {
-  let targetMinute = parseTime(clock);
-
-  if (snapshot.endMinute > dayMinutes && targetMinute < snapshot.startMinute) {
-    targetMinute += dayMinutes;
-  }
-
-  return targetMinute - snapshot.nowMinute;
-}
-
-function formatCountdownMinutes(minutes: number) {
-  const safeMinutes = Math.max(0, Math.ceil(minutes));
-  return safeMinutes === 0 ? "即将" : `${safeMinutes}min`;
-}
-
-function formatInlineLabel(value: string | undefined, fallback: string) {
-  return value?.trim() || fallback;
-}
-
-function formatControlPanelWeather(
-  weatherLayer: ResolvedWeatherLayer,
-  weatherReport: WeatherReport | null,
-  weatherText: string
-) {
-  if (weatherLayer === "off" || weatherLayer === "clear") {
-    return "";
-  }
-
-  if (weatherLayer === "rain" || weatherLayer === "snow" || weatherLayer === "fog") {
-    return weatherControlText[weatherLayer];
-  }
-
-  if (weatherLayer === "cloud") {
-    return "多云";
-  }
-
-  return weatherReport?.label.replace(/^本地/, "") || weatherText.replace(/^手动/, "");
-}
-
-function formatPresetCardState(
-  preset: JourneyPreset,
-  snapshot: ReturnType<typeof createSnapshot>,
-  date: Date
-) {
-  const progressPercent = Math.round(snapshot.effectiveProgress * 100);
+function formatPresetCardState(snapshot: ReturnType<typeof createSnapshot>) {
+  const progressPercent = Math.floor(snapshot.effectiveProgress * 100);
 
   if (snapshot.state === "upcoming") {
-    return formatNextDepartureText(preset, date);
+    return "待发车";
   }
 
   if (snapshot.state === "complete") {
-    return `下一班 · ${formatNextDepartureText(preset, date)}`;
+    return "已抵达";
   }
 
   return `${statusText[snapshot.state]} · ${progressPercent}%`;
-}
-
-function formatNextDepartureText(preset: JourneyPreset, date: Date) {
-  const startsAt = safeServiceStart(preset.startsAt);
-  const startMinute = parseTime(startsAt);
-  const currentMinute = date.getHours() * 60 + date.getMinutes();
-  const isToday = currentMinute < startMinute;
-  const minutesToDeparture = isToday
-    ? startMinute - currentMinute
-    : startMinute + dayMinutes - currentMinute;
-
-  return `${isToday ? "今日" : "明日"} ${startsAt} 发车 · ${formatDuration(minutesToDeparture)}`;
 }
 
 function isInteractiveDragTarget(target: EventTarget | null) {
@@ -2780,15 +2476,9 @@ function EditorPanel({
 
   return (
     <section className="editor-panel" aria-label="Service editor">
-      <div className="panel-heading">
-        <span>班次配置</span>
-        <span>已本地保存 · {appReleaseLabel}</span>
-      </div>
-
       <section className="editor-section line-editor">
         <div className="section-title">
           <span>所属线路</span>
-          <span>文件夹</span>
         </div>
 
         <div className="line-folder-card" style={{ "--line-accent": selectedLine.accent } as React.CSSProperties}>
@@ -2844,7 +2534,7 @@ function EditorPanel({
         </label>
       </div>
 
-      <section className="editor-section">
+      <section className="editor-section break-editor">
         <div className="section-title">
           <span>停靠站</span>
           <button
@@ -2886,6 +2576,16 @@ function EditorPanel({
                 />
                 <span className="inline-time-suffix">止</span>
               </label>
+              <button
+                type="button"
+                className="break-notify icon-button small"
+                aria-pressed={Boolean(item.notify)}
+                aria-label={`${item.label || "停靠站"}开始提醒`}
+                title={item.notify ? "关闭停靠提醒" : "停靠时提醒我"}
+                onClick={() => onUpdateBreak(item.id, { notify: !item.notify })}
+              >
+                {item.notify ? <Bell size={15} /> : <BellOff size={15} />}
+              </button>
               <button className="icon-button small" type="button" onClick={() => onRemoveBreak(item.id)} title="删除">
                 <Trash2 size={15} />
               </button>
@@ -2896,7 +2596,7 @@ function EditorPanel({
 
       <section className="editor-section node-editor">
         <div className="section-title">
-          <span>线路节点</span>
+          <span>沿途提醒与标记</span>
           <span>{activeNodeCount}/{preset.nodes.length} 启用</span>
         </div>
 
@@ -3049,6 +2749,9 @@ function EditorPanel({
           ) : null}
         </div>
       </details>
+      <div className="panel-heading">
+        <span>已本地保存 · {appReleaseLabel}</span>
+      </div>
     </section>
   );
 }
@@ -3166,6 +2869,7 @@ function NodeRow({ node, preset, onChange, onRemove }: NodeRowProps) {
       <label className="toggle">
         <input
           type="checkbox"
+          aria-label={`启用${node.label || "节点"}`}
           checked={node.enabled}
           onChange={(event) => onChange({ enabled: event.target.checked })}
         />
